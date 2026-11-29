@@ -70,6 +70,12 @@
           ...snap.data()
         };
 
+        // Fire-and-forget: log histórico (rmpf_logs_acesso / rmpf_logs_paginas)
+        // para a aba "Acessos RMPF" do admin do VISA — ver js/acesso-log.js
+        if (typeof window.rmpfRegistrarAcessoLog === 'function') {
+          window.rmpfRegistrarAcessoLog(window.currentUser);
+        }
+
         // Fire-and-forget: atualiza último acesso e dados do dispositivo
         (async () => {
           try {
