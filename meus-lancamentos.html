@@ -198,6 +198,22 @@
   let _user = null;
   let _manuais = [];
   let _fechamento = null;
+  // Dia vindo do calendário do Dashboard (?dia=AAAA-MM-DD): após carregar, a
+  // tabela rola até o 1º lançamento dele. Consumido uma vez só.
+  let _diaAlvo = null;
+
+  function posicionarNoDia(dia) {
+    const tr = document.querySelector('#tbody-lista tr[data-dia="' + dia + '"]');
+    if (!tr) return;   // lançamento retirado nesse meio-tempo: abre só a competência
+    // Salto direto (sem rolagem suave): no celular cada lançamento é um cartão
+    // mais alto que a tela e a lista pode ter dezenas deles. O topo do cartão/
+    // linha fica logo abaixo do cabeçalho fixo (scroll-margin-top no CSS).
+    requestAnimationFrame(() => {
+      tr.scrollIntoView({ behavior: 'auto', block: 'start' });
+      tr.classList.add('linha-destaque');
+      setTimeout(() => tr.classList.remove('linha-destaque'), 3000);
+    });
+  }
 
   function showAlert(type, msg) {
     document.getElementById('alert-area').innerHTML = alerta(type, msg);
@@ -262,6 +278,7 @@
       _alertas.push(window.alertaRecusadosHtml(_manuais.filter(m => m.status === 'recusado')));
       document.getElementById('alert-area').innerHTML = _alertas.join('');
       renderTabela();
+      if (_diaAlvo) { posicionarNoDia(_diaAlvo); _diaAlvo = null; }
     } catch(e) {
       tbody.innerHTML = `<tr class="empty-row"><td colspan="17">${alerta('danger','Não conseguimos carregar seus lançamentos agora (' + escHtml(e.message) + '). Confira a conexão e clique em Carregar de novo.')}</td></tr>`;
     }
@@ -273,7 +290,11 @@
       tbody.innerHTML = '<tr class="empty-row"><td colspan="17">Nenhum lançamento nesta competência</td></tr>';
       return;
     }
-    tbody.innerHTML = [..._manuais].sort((a, b) => (a.data || '').localeCompare(b.data || '')).map(m => {
+    // Data e, no mesmo dia, controle — o mesmo critério do calendário e da
+    // lista do Dashboard, para "o 1º lançamento do dia" ser o mesmo nos dois.
+    tbody.innerHTML = [..._manuais].sort((a, b) =>
+      String(a.data || '').localeCompare(String(b.data || '')) ||
+      String(a.controle || '').localeCompare(String(b.controle || ''))).map(m => {
       const tipo = TIPOS_ATIVIDADE.find(t => t.codigo === m.tipo_codigo) || {};
       const motivoOSNorm = (m.motivo_os || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
       const isVigilanciaAtiva = motivoOSNorm === 'VIGILANCIA ATIVA';
@@ -341,7 +362,7 @@
         ? (isVigilanciaAtiva ? `<span class="text-vigilancia-ativa">${escHtml(m.motivo_os)}</span>` : escHtml(m.motivo_os))
         : '—';
 
-      return `<tr>
+      return `<tr data-dia="${escHtml(String(m.data || '').slice(0, 10))}">
         <td data-label="Controle" class="td-controle"><span class="ctrl-num" title="${escHtml(m.controle || '—')}">${escHtml(m.controle || '—')}</span></td>
         <td data-label="Data" class="td-nowrap">${fmtData(m.data)}</td>
         <td data-label="Tipo">${tipo.nome ? escHtml(tipo.nome) : escHtml(m.tipo_codigo || '—')}</td>
@@ -495,11 +516,31 @@
       console.warn('[MeusLancamentos] Falha ao carregar config do alerta CNAE 9999-9/99:', e);
     }
 
-    try {
-      const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência. Verifique sua conexão.')), 8000));
-      ({ mes: _um, ano: _ua } = await Promise.race([db_getProximaCompetencia(user.email), _toCmp]));
+    // Vindo do calendário do Dashboard: ?mes=M&ano=AAAA&dia=AAAA-MM-DD abre
+    // essa competência (sem consultar a próxima) e posiciona no dia.
+    const _qs = new URLSearchParams(window.location.search);
+    const _qMes = Number(_qs.get('mes')), _qAno = Number(_qs.get('ano'));
+    const _veioDoCalendario = Number.isInteger(_qMes) && _qMes >= 1 && _qMes <= 12 &&
+      Number.isInteger(_qAno) && _qAno >= 2000 && _qAno <= 2100;
+    if (_veioDoCalendario) {
+      _um = _qMes; _ua = _qAno;
+      const _dia = _qs.get('dia') || '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(_dia)) _diaAlvo = _dia;
+      const selAno = document.getElementById('sel-ano');
+      if (![...selAno.options].some(o => Number(o.value) === _ua)) {
+        const o = document.createElement('option');
+        o.value = _ua; o.textContent = _ua;
+        selAno.appendChild(o);
+      }
+      // F5 ou "Carregar" depois do salto não devem saltar de novo.
+      try { history.replaceState(null, '', 'meus-lancamentos.html'); } catch (e) { /* sem history */ }
+    } else {
+      try {
+        const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência. Verifique sua conexão.')), 8000));
+        ({ mes: _um, ano: _ua } = await Promise.race([db_getProximaCompetencia(user.email), _toCmp]));
+      }
+      catch (e) { console.warn('[MeusLancamentos] Falha ao obter próxima competência:', e); }
     }
-    catch (e) { console.warn('[MeusLancamentos] Falha ao obter próxima competência:', e); }
     document.getElementById('sel-mes').value = _um;
     document.getElementById('sel-ano').value = _ua;
     loadManuais();

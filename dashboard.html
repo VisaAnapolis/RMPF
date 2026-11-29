@@ -102,6 +102,10 @@
     .calr-ag-dia.hoje { border: 2px solid var(--azul); }
     .calr-ag-tit { font-weight: 700; display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 3px; }
     .calr-ag-dia .calr-chip { margin-top: 3px; }
+    /* Dia com lançamento: abre Meus Lançamentos no 1º lançamento do dia. */
+    .calr-dia.clicavel, .calr-ag-dia.clicavel { cursor: pointer; }
+    .calr-dia.clicavel:hover, .calr-ag-dia.clicavel:hover { border-color: var(--azul); }
+    .calr-dia.clicavel:focus-visible, .calr-ag-dia.clicavel:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
     @media (max-width: 700px) {
       .calr-grade { display: none; }
       .calr-agenda { display: block; }
@@ -803,14 +807,20 @@
       const total = lista.reduce((s, m) => s + valorResumo(m), 0);
       totalMes += total;
       if (lista.length) diasComLanc++;
+      // Dia com lançamento leva a Meus Lançamentos, já no 1º lançamento do dia
+      // (a navegação fica na delegação de eventos de #cal-fiscal, no init).
+      const clsLink = lista.length ? ' clicavel' : '';
+      const attrLink = lista.length
+        ? ` data-dia="${iso}" role="link" tabindex="0" title="Ver os lançamentos de ${pad(dia)}/${pad(mes)} em Meus Lançamentos"`
+        : '';
       const classes = ['calr-dia', util ? '' : 'naoutil', iso === hoje ? 'hoje' : ''].join(' ');
       const selo = iso === hoje ? '<span class="calr-hoje">hoje</span>' : '';
       const chips = lista.map(chipLancamento).join('');
       const rodape = lista.length > 1 ? `<div class="calr-total">Σ ${formatPontos(total)}</div>` : '';
-      grade += `<div class="${classes}"><div class="calr-num"><span>${dia}</span>${selo}</div>${chips}${rodape}</div>`;
+      grade += `<div class="${classes}${clsLink}"${attrLink}><div class="calr-num"><span>${dia}</span>${selo}</div>${chips}${rodape}</div>`;
       if (lista.length) {
         const dow = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-        agenda += `<div class="calr-ag-dia ${iso === hoje ? 'hoje' : ''}">
+        agenda += `<div class="calr-ag-dia ${iso === hoje ? 'hoje' : ''}${clsLink}"${attrLink}>
           <div class="calr-ag-tit"><span>${pad(dia)}/${pad(mes)} · ${dow}</span>${lista.length > 1 ? `<span class="calr-total">Σ ${formatPontos(total)}</span>` : ''}</div>
           ${chips}</div>`;
       }
@@ -1045,6 +1055,27 @@
       aplicarVistaResumo(vistaResumo());
       document.querySelectorAll('.resumo-vista button').forEach(b =>
         b.addEventListener('click', () => aplicarVistaResumo(b.dataset.vista)));
+      // Clique/toque (ou Enter/Espaço) num dia com lançamento → Meus Lançamentos
+      // na competência à vista, posicionado no 1º lançamento daquele dia.
+      // Delegação: o calendário é redesenhado a cada "Carregar".
+      const calFiscal = document.getElementById('cal-fiscal');
+      const irParaDia = alvo => {
+        const mes = Number(document.getElementById('sel-mes').value);
+        const ano = Number(document.getElementById('sel-ano').value);
+        window.location.href = 'meus-lancamentos.html?mes=' + mes + '&ano=' + ano +
+          '&dia=' + encodeURIComponent(alvo.dataset.dia);
+      };
+      calFiscal.addEventListener('click', e => {
+        const alvo = e.target.closest('[data-dia]');
+        if (alvo) irParaDia(alvo);
+      });
+      calFiscal.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const alvo = e.target.closest('[data-dia]');
+        if (!alvo) return;
+        e.preventDefault();
+        irParaDia(alvo);
+      });
       let _um = new Date().getMonth() + 1, _ua = new Date().getFullYear();
       try { ({ mes: _um, ano: _ua } = await db_getProximaCompetencia(user.email)); }
       catch (e) { console.warn('[Dashboard] Falha ao obter próxima competência:', e); }
