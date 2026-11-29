@@ -347,6 +347,20 @@ table.rmpf-table {
    classe — nelas um min-width criaria rolagem à toa.
    Reposto para 0 no layout de cartão (≤600px), onde não há colunas. */
 table.rmpf-table--lancamentos { min-width: 1480px; }
+/* Botões das colunas Anexo e Ações (Meus Lançamentos): empilhados, um por
+   linha, centralizados e sem quebrar o rótulo — antes ficavam lado a lado e o
+   "📎 Anexar" invadia a coluna vizinha no tablet. */
+.celula-botoes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.celula-botoes .btn { white-space: nowrap; }
+.celula-botoes .form-hint { text-align: center; }
+@media (max-width: 600px) {
+  .celula-botoes { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+}
 .rmpf-table thead tr { background: var(--cinzaB); }
 .rmpf-table thead th {
   padding: 8px 6px;
