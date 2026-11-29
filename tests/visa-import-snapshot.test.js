@@ -398,6 +398,74 @@ test('3º fiscal autorizado pelo gestor não volta a pendente na reimportação'
   assert.equal(dC.terceiro_autorizado, true);
 });
 
+test('autorização do 3º fiscal vale para a equipe: fiscal incluído no WCVS revoga', async () => {
+  const base = await montarBanco();
+  const idC = window.db_visaDocId(1015, C.email, '1111-1/01');
+  const m0 = base._col('manuais');
+  const db = clonar(base);
+  db._col('manuais').set(idC, {
+    ...m0.get(idC), status: 'enviado', motivo_pendencia: null,
+    terceiro_autorizado: true, terceiro_autorizado_por: 'gestor@teste',
+    terceiro_autorizado_equipe: window.equipeChave([A.nome, B.nome, C.nome]),
+  });
+  window.db = db; servirCSVs(INSP_V2);
+  // Mesma equipe: a autorização fica.
+  await rodar(importarNovo);
+  assert.equal(db._col('manuais').get(idC).status, 'enviado');
+  // Davi entra como 4º fiscal (inspecoes_fiscais.csv): equipe mudou → C volta
+  // a pendente (nova autorização).
+  const servir0 = window.fetchGitHubCSV;
+  window.fetchGitHubCSV = async (p) => (p === 'data/inspecoes_fiscais.csv'
+    ? 'CONTROLE;VISITA_CTRL;FISCAL\n1;1015;' + D.nome : servir0(p));
+  await rodar(importarNovo);
+  const dC = db._col('manuais').get(idC);
+  assert.equal(dC.status, 'pendente');
+  assert.equal(dC.terceiro_autorizado, false);
+  assert.equal(dC.motivo_pendencia, window.MOTIVO_EQUIPE_ALTERADA);
+  // (Davi não ganha lançamento neste cenário: a competência dele está fechada.)
+});
+
+test('equipeChave / autorizacaoTerceiroVigente', () => {
+  assert.equal(window.equipeChave(['Ána  Alves', 'bruno braga']), window.equipeChave(['BRUNO BRAGA', 'ANA ALVES']));
+  const aut = { terceiro_autorizado: true, terceiro_autorizado_equipe: window.equipeChave(['A', 'B', 'C']) };
+  assert.equal(window.autorizacaoTerceiroVigente(aut, ['C', 'A', 'B']), true);     // só a ordem mudou
+  assert.equal(window.autorizacaoTerceiroVigente(aut, ['A', 'B', 'C', 'D']), false); // incluído
+  assert.equal(window.autorizacaoTerceiroVigente(aut, ['A', 'B', 'D']), false);      // trocado
+  // Autorização antiga (sem a chave): referência é a equipe anterior do lançamento.
+  const legado = { terceiro_autorizado: true, fiscais_participantes: ['A', 'B', 'C'] };
+  assert.equal(window.autorizacaoTerceiroVigente(legado, ['A', 'B', 'C']), true);
+  assert.equal(window.autorizacaoTerceiroVigente(legado, ['A', 'B', 'C', 'D']), false);
+  assert.equal(window.autorizacaoTerceiroVigente({ status: 'pendente' }, ['A', 'B', 'C']), false);
+});
+
+test('Conferência: decisão em transação recusa lançamento alterado pelo fiscal', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  db.semear('manuais', 'm1', { fiscal_email: A.email, status: 'enviado', pontos: 10, revisao_fiscal: 1 });
+  db.semear('manuais', 'm2', { fiscal_email: B.email, status: 'enviado', pontos: 10 });
+  // Gestor viu a revisão 1; o fiscal editou (revisão 2) antes da decisão.
+  db._col('manuais').set('m1', { ...db._col('manuais').get('m1'), revisao_fiscal: 2, pontos: 12 });
+  await assert.rejects(window.db_decidirManuais([
+    { id: 'm1', esperado: { status: 'enviado', revisao_fiscal: 1 }, patch: { status: 'aceito', pontos_homologado: 10 } },
+    { id: 'm2', esperado: { status: 'enviado', revisao_fiscal: 0 }, patch: { status: 'aceito', pontos_homologado: 10 } },
+  ]), e => e.code === 'LANCAMENTO_ALTERADO');
+  assert.equal(db._col('manuais').get('m2').status, 'enviado', 'nada gravado (tudo ou nada)');
+  await window.db_decidirManuais([
+    { id: 'm1', esperado: { status: 'enviado', revisao_fiscal: 2 }, patch: { status: 'aceito', pontos_homologado: 12 } },
+  ]);
+  assert.equal(db._col('manuais').get('m1').status, 'aceito');
+});
+
+test('prazo de lançamento: 0 dias da Parametrização não vira 7', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  db.semear('app_config', 'fiscal_deadline', { dias_prazo: 0, ativo: true });
+  assert.equal((await window.db_getDeadlineConfig()).dias_prazo, 0);
+  const ontem = new Date(Date.now() - 86400000);
+  const iso = `${ontem.getFullYear()}-${String(ontem.getMonth() + 1).padStart(2, '0')}-${String(ontem.getDate()).padStart(2, '0')}`;
+  assert.equal((await window.db_validateDeadlineReleaseDate(iso)).permitido, false);
+});
+
 test('resumoPontosAguardando separa enviados de aguardando autorização', () => {
   vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'js/calculo.js'), 'utf8'), { filename: 'js/calculo.js' });
   const r = window.resumoPontosAguardando([

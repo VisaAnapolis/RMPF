@@ -164,7 +164,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-360-003** CVS e 360 **convivem**: a mesma inspeção pelos dois caminhos recebe o alerta **CVS×360** na Conferência e o gestor homologa um e recusa o outro. *Evidência: `js/utils.js` (`idsDuplicidade360`).*
 
-**RN-360-004** O fiscal edita/exclui **até a decisão do gestor**; decidido algum lançamento da inspeção (homologado, recusado ou fechado), a inspeção inteira fica **só leitura**, como o lançamento manual — para corrigir, o gestor a devolve à fila ("↩ Pendente"). O prazo do lançamento manual não se aplica; 3º fiscal em diante entra pendente. *Evidência: `js/insp360.js`.*
+**RN-360-004** O fiscal edita/exclui **até a decisão do gestor** (cada regravação conta como revisão do fiscal — `revisao_fiscal`, selo ✏️ na Conferência, RN-CNF-009); decidido algum lançamento da inspeção (homologado, recusado ou fechado), a inspeção inteira fica **só leitura**, como o lançamento manual — para corrigir, o gestor a devolve à fila ("↩ Pendente"). O prazo do lançamento manual não se aplica; 3º fiscal em diante entra pendente. *Evidência: `js/insp360.js`.*
 
 ---
 
@@ -172,13 +172,15 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-MAN-001** O fiscal lança só os tipos **PLT, CUR, SRV e OPF**; os demais são exclusivos da importação. *Evidência: `lancamento.html` (`somenteCsv`).*
 
-**RN-MAN-002** **Prazo de lançamento**: a data da atividade não pode ter mais de **N dias** em relação a hoje (padrão **7**; configurável e desligável em Parametrização, `app_config/fiscal_deadline`). *Evidência: `js/firestore.js` (`db_validateDeadlineReleaseDate`).*
+**RN-MAN-002** **Prazo de lançamento**: a data da atividade não pode ter mais de **N dias** em relação a hoje (padrão **7** só quando o parâmetro não existe; configurável — inclusive **0**, só o próprio dia — e desligável em Parametrização, `app_config/fiscal_deadline`). Na **edição** o prazo só é reconferido se a **data da atividade mudar**. *Evidência: `js/firestore.js` (`db_validateDeadlineReleaseDate`), `lancamento.html`.*
 
 **RN-MAN-003** Bloqueado em **competência fechada** — inclusive quando um mês posterior já foi fechado. *Evidência: `lancamento.html`.*
 
 **RN-MAN-004** Bloqueado em **dia coberto por ocorrência aceita**, sem exceção de pontos (o antigo teto de 24 pts/dia foi abolido). *Evidência: `lancamento.html`; changelog v1.14.4.*
 
 **RN-MAN-005** Pode ser salvo como **rascunho** ou **enviado**; anexo opcional (PDF ou imagem). Recusado volta ao fiscal para **corrigir e reenviar**. *Evidência: `lancamento.html`, `meus-lancamentos.html`.*
+
+**RN-MAN-006** **Edição até a decisão do gestor** (mesmo modelo da importação do CSV e do Lançamento 360: até a decisão, vale o último dado). O fiscal altera o próprio lançamento manual em **rascunho**, **enviado** (aguardando homologação) e **recusado** ("Corrigir e Reenviar") pelo **mesmo formulário** do lançamento novo (`lancamento.html?editar=ID`), com **todas** as validações refeitas a cada salvamento (competência fechada — a nova e a original —, plantão × vistoria, plantão fora da escala, OPF × vistoria, dia inteiro, ocorrência aceita, prazo se a data mudou), excluindo o próprio lançamento das checagens do dia. Tipo/item podem mudar (o controle é regerado se o tipo mudar). Anexo pode ser trocado até a decisão. Fora do rascunho, cada edição grava `revisao_fiscal` + 1, `alterado_fiscal_em/por`, e o gestor vê o selo **✏️ Alterado** na Conferência. Homologado/fechado: só leitura — o gestor devolve à fila ("↩ Pendente"). *Evidência: `lancamento.html` (`carregarEdicao`, `motivoNaoEditavel`), `meus-lancamentos.html`, `js/utils.js` (`alteradoFiscalHtml`), `VISA/firestore.rules`.*
 
 ---
 
@@ -210,7 +212,9 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-CNF-005** Aceitar documento com 3º fiscal pendente **autoriza** e homologa todos juntos (confirmação explícita). *Evidência: `conferencia.html`.*
 
-**RN-CNF-008** **A autorização do 3º fiscal em diante é definitiva**: "🔔 Autorizar" (ou homologar o documento com pendentes) grava `terceiro_autorizado = true` (+ `_em`, `_por`) em cada lançamento autorizado — todos os pendentes do mesmo documento (3º, 4º, 5º… e cada CNAE) de uma vez — `visa_controle` no CVS, `insp360_numero` no 360. A reimportação do CSV e a regravação do 360 respeitam a marca e **não voltam o lançamento a `pendente`**, mesmo sem OS/Ofício autorizado nos CSVs. Lançamento já homologado e depois reaberto conta como autorizado. *Evidência: `conferencia.html` (`homologar`), `js/visa-import.js`, `js/insp360.js` (`salvarInspecao360`); teste em `tests/visa-import-snapshot.test.js`.*
+**RN-CNF-009** **Decisão sobre a versão que o gestor viu**: aceitar, recusar, autorizar e devolver gravam em **transação** (`db_decidirManuais`), conferindo que cada lançamento do documento ainda tem o **status** e a **`revisao_fiscal`** exibidos. Se o fiscal (ou a importação) alterou algo depois que a tela carregou, **nada é gravado** e a Conferência pede para recarregar. *Evidência: `js/firestore.js` (`decidirManuais`), `conferencia.html` (`homologar`); teste em `tests/visa-import-snapshot.test.js`.*
+
+**RN-CNF-008** **A autorização do 3º fiscal em diante é definitiva para a equipe autorizada**: "🔔 Autorizar" (ou homologar o documento com pendentes) grava `terceiro_autorizado = true` (+ `_em`, `_por`) em cada lançamento autorizado — todos os pendentes do mesmo documento (3º, 4º, 5º… e cada CNAE) de uma vez — `visa_controle` no CVS, `insp360_numero` no 360. A reimportação do CSV e a regravação do 360 respeitam a marca e **não voltam o lançamento a `pendente`**, mesmo sem OS/Ofício autorizado nos CSVs. Lançamento já homologado e depois reaberto conta como autorizado. **A autorização vale para a equipe** (`terceiro_autorizado_equipe` = nomes normalizados e ordenados): fiscal **incluído, trocado ou retirado** — no WCVS ou no 360 — **revoga** a autorização e o 3º fiscal em diante volta a `pendente` ("Equipe da inspeção alterada depois da autorização do gestor"), até nova autorização. Só a ordem dos nomes, CNAE, documento ou nº **não** revogam. Autorização anterior a esta regra (sem a chave) usa como referência a equipe anterior do próprio lançamento. Com `inspecoes_fiscais.csv` indisponível na rodada (RN-IMP-008), nada é revogado. O fiscal-360 não consegue gravar a marca por conta própria (rules). *Evidência: `conferencia.html` (`homologar`), `js/utils.js` (`equipeChave`, `autorizacaoTerceiroVigente`), `js/visa-import.js`, `js/insp360.js` (`salvarInspecao360`); testes em `tests/visa-import-snapshot.test.js` e `tests/insp360-calculo.test.js`.*
 
 **RN-CNF-006** **Rever** decisão: "↩ Pendente" devolve à fila (zera homologado, apaga motivo, avisa o fiscal); "Aceitar" só grava se os pontos mudarem (notifica "Lançamento Sobrescrito"). *Evidência: `conferencia.html` (v1.33.0).*
 

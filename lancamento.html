@@ -41,8 +41,9 @@
   </nav>
 
   <main class="app-main">
-    <div class="page-title">✏️ Lançar Nova Atividade</div>
+    <div class="page-title" id="page-title">✏️ Lançar Nova Atividade</div>
     <div id="alert-area"></div>
+    <div id="edicao-banner" style="display:none"></div>
     <div id="comp-fechado-alert" style="display:none"></div>
 
     <div class="card" style="max-width:680px">
@@ -113,6 +114,7 @@
           <label class="form-label" for="f-pdf">Anexo (opcional, máx. 10 MB)</label>
           <input type="file" class="form-control" id="f-pdf" accept=".pdf,application/pdf,image/*">
           <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). O upload ocorre após salvar o lançamento.</div>
+          <div class="form-hint" id="anexo-atual" style="display:none"></div>
         </div>
 
         <div id="upload-pdf-progress" class="progress-wrap" style="display:none">
@@ -128,6 +130,7 @@
         <div class="btn-group mt-3">
           <button type="button" class="btn btn-default" id="btn-rascunho">💾 Salvar Rascunho</button>
           <button type="button" class="btn btn-primary" id="btn-enviar">📤 Enviar para Supervisão</button>
+          <a href="meus-lancamentos.html" class="btn btn-default" id="btn-cancelar-edicao" style="display:none">Cancelar</a>
         </div>
       </form>
     </div>
@@ -278,6 +281,35 @@
     }
   }
 
+  // ── Edição (lancamento.html?editar=ID) ─────────────────────────────────
+  // O mesmo formulário e as mesmas validações do lançamento novo servem para
+  // editar o próprio lançamento manual ENQUANTO o gestor não decidiu:
+  // rascunho, enviado (aguardando homologação) e recusado ("Corrigir e
+  // Reenviar"). Depois de homologado/fechado, só o gestor devolve à fila
+  // ("↩ Pendente" na Conferência). Mesmo modelo da importação do CSV e do
+  // Lançamento 360: até a decisão, vale o último dado informado.
+  let _edicao = null;   // documento original em edição (null = lançamento novo)
+  const ORIGENS_NAO_MANUAIS = ['visa_csv', 'sim_csv', 'insp360', 'ocorrencia', 'ferias_visa'];
+
+  // Motivo pelo qual o lançamento NÃO pode ser editado pelo fiscal, ou null.
+  function motivoNaoEditavel(m, user) {
+    if (!m) return 'Lançamento não encontrado.';
+    if (m.fiscal_email !== user.email) return 'Este lançamento não é seu.';
+    if (ORIGENS_NAO_MANUAIS.includes(m.origem)) {
+      return m.origem === 'insp360'
+        ? 'Lançamento 360 — altere pela página Lançamento 360.'
+        : 'Lançamento importado — somente leitura (corrija na origem).';
+    }
+    if (!['rascunho', 'enviado', 'recusado'].includes(m.status)) {
+      return 'Este lançamento já foi decidido pelo gestor e não pode mais ser alterado. ' +
+        'Para corrigir, peça ao gestor que o devolva para a fila ("↩ Pendente") na Conferência.';
+    }
+    if (m.status !== 'recusado' && m.pontos_homologado != null) {
+      return 'Este lançamento já tem pontuação homologada e não pode mais ser alterado.';
+    }
+    return null;
+  }
+
   // Save
   async function salvar(status) {
     const tipoId  = Number(document.getElementById('f-tipo').value);
@@ -304,7 +336,10 @@
     const tabRow  = TABELA_PONTUACAO.find(r => r.item === itemNum);
     const user    = window.currentUser;
 
-    const controle = await gerarControle(tipo.codigo, mes, ano, user.email);
+    const controle = (_edicao && _edicao.tipo_codigo === tipo.codigo && _edicao.controle)
+      ? _edicao.controle
+      : await gerarControle(tipo.codigo, mes, ano, user.email);
+    const editId = _edicao ? _edicao.id : null;
 
     const doc = {
       controle,
@@ -332,15 +367,21 @@
     btns.forEach(b => { b.disabled = true; });
 
     // Verificar se a competência já foi fechada (direta ou implicitamente)
-    const fechado = await db_isMesFechado(user.email, mes, ano);
+    const fechado = await db_isMesFechado(user.email, mes, ano) ||
+      (_edicao && await db_isMesFechado(user.email, Number(_edicao.mes), Number(_edicao.ano)));
     if (fechado) {
       showAlert('warn', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada e não aceita novos lançamentos.`);
       btns.forEach(b => { b.disabled = false; });
       return;
     }
 
-    // Validar prazo de lançamento
-    const validacaoPrazo = await db_validateDeadlineReleaseDate(data);
+    // Validar prazo de lançamento (parâmetro da gerência, Parametrização).
+    // Na edição, o prazo só é reconferido se a DATA da atividade mudou: o
+    // lançamento já entrou no prazo, e corrigir descrição, pontos ou anexo
+    // depois não pode ser barrado pelo tempo que o gestor levou para decidir.
+    const validacaoPrazo = (_edicao && _edicao.data === data)
+      ? { permitido: true }
+      : await db_validateDeadlineReleaseDate(data);
     if (!validacaoPrazo.permitido) {
       showAlert('danger', `⏰ ${validacaoPrazo.mensagem}`);
       btns.forEach(b => { b.disabled = false; });
@@ -352,7 +393,7 @@
     // pode ser garantida quando o plantão é lançado antes da importação).
     // Vistorias zeradas (ex.: origem da demanda "PLANTÃO FISCAL") não impedem.
     if (tipo.codigo === 'PLT') {
-      const vistorias = await window.vistoriasImportadasNoDia(user.email, data);
+      const vistorias = await window.vistoriasImportadasNoDia(user.email, data, editId);
       if (vistorias.length) {
         showAlert('danger',
           `🚫 Impossível lançar plantão em data com vistoria(s) do CVS, SIM ou Lançamento 360 com pontuação. ` +
@@ -382,7 +423,7 @@
     // ── Operação fiscal (OPF) não cumulativa com vistoria (Decreto item 18) ──
     // Não permite lançar OPF em data que já possui vistoria importada (VISA/SIM).
     if (tipo.codigo === 'OPF') {
-      const vistorias = await window.vistoriasNoDia(user.email, data);
+      const vistorias = await window.vistoriasNoDia(user.email, data, editId);
       if (vistorias.length) {
         showAlert('danger',
           `🚫 Impossível lançar operação fiscal em data com vistoria(s). ` +
@@ -400,7 +441,7 @@
     // PERMITIDO, em qualquer ordem (Anexo VII não veda o item 17 com o 18).
     // Vale só entre lançamentos manuais — importadas (VISA/SIM) não são afetadas.
     if (['PLT', 'OPF', 'SRV'].includes(tipo.codigo)) {
-      const diaInteiro = await window.atividadesDiaInteiroNoDia(user.email, data, null, tipo.codigo);
+      const diaInteiro = await window.atividadesDiaInteiroNoDia(user.email, data, editId, tipo.codigo);
       if (diaInteiro.length) {
         const existente = diaInteiro[0];
         showAlert('danger',
@@ -433,11 +474,38 @@
     }
 
     try {
-      const docId = await db_createManual(doc);
+      let docId;
+      if (_edicao) {
+        // Relê para não gravar por cima de uma decisão tomada enquanto o
+        // formulário estava aberto (as rules também barram).
+        const atual = await db_getManualPorId(_edicao.id);
+        const motivo = motivoNaoEditavel(atual, user);
+        if (motivo) {
+          showAlert('warn', escHtml(motivo));
+          btns.forEach(b => { b.disabled = false; });
+          return;
+        }
+        if (atual.status !== 'rascunho' && status === 'rascunho') status = atual.status === 'recusado' ? 'enviado' : atual.status;
+        doc.status = status;
+        // Fora do rascunho, toda alteração do fiscal é uma nova revisão: a
+        // Conferência confere a revisão ao decidir e mostra o selo ✏️.
+        doc.revisao_fiscal = (Number(atual.revisao_fiscal) || 0) + 1;
+        if (atual.status !== 'rascunho') {
+          doc.alterado_fiscal_em = new Date().toISOString();
+          doc.alterado_fiscal_por = user.email;
+        }
+        if (atual.status === 'recusado') doc.motivo_recusa = null;
+        await db_updateManual(_edicao.id, doc);
+        docId = _edicao.id;
+        _edicao = { ...atual, ...doc, id: _edicao.id };
+      } else {
+        docId = await db_createManual(doc);
+      }
 
       // ── Upload do anexo (opcional) ──────────────────────
       const pdfInput = document.getElementById('f-pdf');
       const pdfFile  = pdfInput && pdfInput.files[0];
+      let uploadFalhou = false;
       if (pdfFile) {
         const progressWrap  = document.getElementById('upload-pdf-progress');
         const progressFill  = document.getElementById('upload-pdf-fill');
@@ -445,6 +513,9 @@
         const progressLabel = document.getElementById('upload-pdf-label');
         progressWrap.style.display = '';
         try {
+          if (_edicao && _edicao.anexo_path) {
+            await db_removeAnexoManual(docId, _edicao.anexo_path);   // substitui o anterior
+          }
           await db_uploadAnexoManual(docId, pdfFile, pct => {
             progressFill.style.width = pct + '%';
             progressPct.textContent  = pct + '%';
@@ -454,12 +525,20 @@
           showAlert('ok', `Atividade <strong>${controle}</strong> salva com status <em>${status}</em> e anexo enviado! <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
         } catch (uploadErr) {
           progressWrap.style.display = 'none';
+          uploadFalhou = true;
           showAlert('warn', `Atividade salva, mas houve um erro ao enviar o anexo: ${escHtml(uploadErr.message)}`);
         }
       } else {
         showAlert('ok', `Atividade <strong>${controle}</strong> salva com status <em>${status}</em>! <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
       }
 
+      if (_edicao && uploadFalhou) return;
+      if (_edicao) {
+        const txt = { rascunho: 'salvo como rascunho', enviado: 'atualizado e enviado para supervisão' }[status] || 'atualizado';
+        showAlert('ok', `Lançamento <strong>${escHtml(controle)}</strong> ${txt}. Voltando para Meus Lançamentos…`);
+        setTimeout(() => { window.location.href = 'meus-lancamentos.html'; }, 1500);
+        return;
+      }
       document.getElementById('form-lancamento').reset();
       document.getElementById('item-group').style.display = 'none';
       document.getElementById('f-data').value = data;
@@ -563,7 +642,76 @@
     });
     document.getElementById('btn-rascunho').addEventListener('click', () => salvar('rascunho'));
     document.getElementById('btn-enviar').addEventListener('click',   () => salvar('enviado'));
+
+    const editarId = new URLSearchParams(window.location.search).get('editar');
+    if (editarId) await carregarEdicao(editarId, user);
   });
+
+  // Preenche o formulário com o lançamento a editar e adapta os botões:
+  //   rascunho → "Salvar Rascunho" / "Enviar para Supervisão"
+  //   enviado  → "Salvar alterações" (continua aguardando homologação)
+  //   recusado → "Corrigir e Reenviar" (volta para a fila do gestor)
+  async function carregarEdicao(id, user) {
+    const form = document.getElementById('form-lancamento');
+    const bloquear = (msg) => {
+      showAlert('warn', escHtml(msg) + ' <a href="meus-lancamentos.html">Voltar para Meus Lançamentos</a>');
+      form.querySelectorAll('input,select,textarea').forEach(el => { el.disabled = true; });
+      // Esconde (não só desabilita): a checagem de competência fechada, que
+      // roda em paralelo no carregamento, reabilita os botões.
+      ['btn-rascunho', 'btn-enviar'].forEach(b => { document.getElementById(b).style.display = 'none'; });
+    };
+    let m = null;
+    try { m = await db_getManualPorId(id); } catch (e) { bloquear('Erro ao carregar o lançamento: ' + e.message); return; }
+    const motivo = motivoNaoEditavel(m, user);
+    if (motivo) { bloquear(motivo); return; }
+    _edicao = m;
+
+    document.getElementById('page-title').textContent = `✏️ Editar Lançamento ${m.controle || ''}`.trim();
+    document.title = 'Editar Lançamento — RMPF';
+    document.querySelectorAll('.sidebar-link.active').forEach(a => a.classList.remove('active'));
+    document.getElementById('f-mes').value = m.mes;
+    document.getElementById('f-ano').value = m.ano;
+    const tipoSel = document.getElementById('f-tipo');
+    tipoSel.value = m.tipo_id;
+    tipoSel.dispatchEvent(new Event('change'));
+    const itemSel = document.getElementById('f-item');
+    itemSel.value = m.item_pontuacao;
+    itemSel.dispatchEvent(new Event('change'));
+    document.getElementById('f-data').value   = m.data || '';
+    document.getElementById('f-horas').value  = m.horas || '';
+    document.getElementById('f-desc').value   = m.descricao || '';
+    document.getElementById('f-pontos').value = m.pontos ?? '';
+    document.getElementById('f-obs').value    = m.obs || '';
+
+    if (m.anexo_url) {
+      const el = document.getElementById('anexo-atual');
+      el.innerHTML = `Anexo atual: <a href="${escHtml(m.anexo_url)}" target="_blank" rel="noopener">${escHtml(m.anexo_nome || 'arquivo')}</a> — ` +
+        'escolher outro arquivo substitui o atual.';
+      el.style.display = '';
+    }
+
+    const btnRascunho = document.getElementById('btn-rascunho');
+    const btnEnviar   = document.getElementById('btn-enviar');
+    document.getElementById('btn-cancelar-edicao').style.display = '';
+    const banner = document.getElementById('edicao-banner');
+    if (m.status === 'enviado') {
+      btnRascunho.style.display = 'none';
+      btnEnviar.textContent = '💾 Salvar alterações';
+      banner.innerHTML = alerta('info',
+        '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a homologação. Você pode alterá-lo ' +
+        'até o gestor decidir: as validações são refeitas e o gestor vê o selo <strong>✏️ Alterado</strong>.');
+    } else if (m.status === 'recusado') {
+      btnRascunho.style.display = 'none';
+      btnEnviar.textContent = '📤 Corrigir e Reenviar';
+      banner.innerHTML = alerta('warn',
+        '<strong>⚠️ Lançamento recusado.</strong>' +
+        (m.motivo_recusa ? ' Motivo: ' + escHtml(m.motivo_recusa) : '') +
+        '<br>Corrija e reenvie: ele volta para a fila de homologação.');
+    } else {
+      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong>.');
+    }
+    banner.style.display = '';
+  }
 </script>
 </body>
 </html>

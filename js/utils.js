@@ -1541,3 +1541,59 @@ window.motivoRecusaHtml          = motivoRecusaHtml;
 window.abrirMotivoRecusa         = abrirMotivoRecusa;
 window.alertaRecusadosHtml       = alertaRecusadosHtml;
 window.visaAppSidebarLink        = visaAppSidebarLink;
+
+// ─────────────────────────────────────────────────────────────
+// Autorização do 3º fiscal em diante × composição da equipe
+// ─────────────────────────────────────────────────────────────
+// A autorização do gestor vale para a EQUIPE que ele viu ao autorizar, não
+// para o lançamento: incluir, trocar ou retirar fiscal (no WCVS ou no
+// Lançamento 360) revoga a autorização, e o 3º fiscal em diante volta a
+// `pendente` até nova autorização. Mudar CNAE, documento ou nº não revoga.
+// A chave é a lista de nomes normalizada e ORDENADA (a ordem em que os
+// fiscais foram digitados não importa — só quem está na equipe).
+function equipeChave(nomes) {
+  if (!Array.isArray(nomes) || !nomes.length) return '';
+  return nomes
+    .map(n => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toUpperCase().replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .sort()
+    .join('|');
+}
+
+// A autorização gravada em `existente` ainda vale para a equipe `nomesAtuais`?
+// Sem a chave gravada (autorização anterior a esta regra), a referência é a
+// equipe que o lançamento tinha antes desta gravação (`fiscais_participantes`
+// do próprio documento): a equipe mudou agora → revoga.
+function autorizacaoTerceiroVigente(existente, nomesAtuais) {
+  if (!existente || existente.terceiro_autorizado !== true) return false;
+  const atual = equipeChave(nomesAtuais);
+  const referencia = existente.terceiro_autorizado_equipe ||
+    equipeChave(existente.fiscais_participantes);
+  if (!referencia || !atual) return true;   // sem como comparar: preserva
+  return referencia === atual;
+}
+
+const MOTIVO_EQUIPE_ALTERADA =
+  'Equipe da inspeção alterada depois da autorização do gestor — nova autorização necessária';
+
+window.equipeChave                 = equipeChave;
+window.autorizacaoTerceiroVigente  = autorizacaoTerceiroVigente;
+window.MOTIVO_EQUIPE_ALTERADA      = MOTIVO_EQUIPE_ALTERADA;
+
+// Selo "✏️" na Conferência: o fiscal alterou o lançamento DEPOIS de enviá-lo
+// (manual em lancamento.html?editar=ID; 360 na regravação da inspeção). Só
+// enquanto aguarda decisão — decidido, a informação deixa de importar.
+function alteradoFiscalHtml(m) {
+  if (!m || !m.alterado_fiscal_em || !['enviado', 'pendente'].includes(m.status)) return '';
+  const d = new Date(m.alterado_fiscal_em);
+  const quando = isNaN(d) ? '' : d.toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone: 'America/Sao_Paulo' });
+  const n = Number(m.revisao_fiscal) || 0;
+  const titulo = `Alterado pelo fiscal depois do envio${quando ? ' em ' + quando : ''}` +
+    (n > 1 ? ` (${n} alterações)` : '');
+  return ` <span class="badge" style="background:#fff3cd;color:#7a5a00;border:1px solid #ffc107"` +
+    ` title="${escHtml(titulo)}">✏️ Alterado</span>`;
+}
+window.alteradoFiscalHtml = alteradoFiscalHtml;
