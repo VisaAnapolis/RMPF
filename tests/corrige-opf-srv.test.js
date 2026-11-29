@@ -82,7 +82,7 @@ const opf = (id, email, data, extra) => ({ id, fiscal_email: email, fiscal_nome:
 const vis = (id, email, data, extra) => ({ id, fiscal_email: email, mes: MES, ano: ANO, data, tipo_codigo: 'VIS',
   origem: 'insp360', status: 'enviado', pontos: 0, zerado_motivo: 'Operação fiscal manual…', ...extra });
 
-test('classificação: só OPF em dia de inspeção; SRV/plantão no dia, homologada e fechada ficam', () => {
+test('classificação: só OPF em dia de inspeção; SRV/plantão no dia e fechada ficam; homologada converte', () => {
   const todos = [
     opf('o1', A, '2026-11-16'), vis('v1', A, '2026-11-16'),                         // converte
     opf('o2', A, '2026-11-17'), vis('v2', A, '2026-11-17'),
@@ -99,7 +99,7 @@ test('classificação: só OPF em dia de inspeção; SRV/plantão no dia, homolo
   assert.equal(por.o1.acao, 'converter');
   assert.equal(por.o1.vistorias.length, 1);
   assert.equal(por.o2.acao, 'manter'); assert.match(por.o2.motivo, /Serviço técnico/);
-  assert.equal(por.o4.acao, 'manter'); assert.match(por.o4.motivo, /homologada/);
+  assert.equal(por.o4.acao, 'converter'); assert.equal(por.o4.homologada, true);
   assert.equal(por.o5.acao, 'manter'); assert.match(por.o5.motivo, /fechada/);
 });
 
@@ -131,7 +131,145 @@ test('conversão grava SRV com o mesmo ponto, controle novo sem colisão e trilh
   assert.equal(d.controle_anterior, 'OPF-2026-11-001');
   assert.equal(d.convertido_de, 'OPF');
   assert.match(d.dispositivo_legal, /Item 17 do Anexo VII/);
-  assert.match(d.obs, /^nota — Convertido de Operação fiscal/);
+  assert.equal(d.obs, 'nota', 'nenhuma observação nova é gravada');
+  assert.equal(d.pontos_homologado, undefined, 'não decidida continua sem homologação');
   // Depois de convertida, nada mais a converter.
   assert.equal(window.classificarOpfEmDiaDeInspecao(db.todos('manuais'), new Set()).length, 0);
+});
+
+// ── Já homologadas: SRV homologado + inspeção do dia com a pontuação devida ──
+const visH = (id, email, data, origem, extra) => vis(id, email, data, {
+  origem, status: 'aceito', pontos: 0, pontos_homologado: 0,
+  zerado_motivo: 'Operação fiscal manual em 16/11/2026 — não cumulativo com vistoria (Anexo VII, item 18).',
+  ...extra });
+
+test('OPF homologada: SRV homologado com 48 e inspeções 360/SIM/CVS pontuadas', () => {
+  const todos = [
+    opf('o1', A, '2026-11-16', { status: 'aceito', pontos_homologado: 48 }),
+    visH('v1', A, '2026-11-16', 'insp360', { pontos_nominal: 24, dispositivo_legal_nominal: 'Item 2 …' }),
+    visH('v2', A, '2026-11-16', 'sim_csv', { item_pontuacao: 1 }),
+    visH('v3', A, '2026-11-16', 'visa_csv'),
+    vis('v4', A, '2026-11-16', { status: 'aceito', pontos: 12, pontos_homologado: 12, zerado_motivo: null }), // pontuando
+  ];
+  const [i] = window.classificarOpfEmDiaDeInspecao(todos, new Set());
+  assert.equal(i.acao, 'converter');
+  assert.deepEqual(i.restaurar.map(v => v.id).sort(), ['v1', 'v2', 'v3']);
+
+  const p = window.montarPatchConversao(todos[0], 'SRV-2026-11-001', 'g@t', false);
+  assert.equal(p.tipo_codigo, 'SRV');
+  assert.equal(p.pontos_homologado, 48);
+  assert.equal(p.status, undefined, 'status homologado fica');
+  assert.equal(p.obs, undefined);
+
+  const r1 = window.montarPatchRestauroVistoria(todos[1], 'g@t', false);
+  assert.equal(r1.modo, 'direto');
+  assert.equal(r1.patch.pontos, 24); assert.equal(r1.patch.pontos_homologado, 24);
+  assert.equal(r1.patch.zerado_motivo, null); assert.equal(r1.patch.dispositivo_legal, 'Item 2 …');
+  const r2 = window.montarPatchRestauroVistoria(todos[2], 'g@t', false);
+  assert.equal(r2.patch.pontos, 48); assert.equal(r2.patch.pontos_homologado, 48);
+  const r3 = window.montarPatchRestauroVistoria(todos[3], 'g@t', false);
+  assert.equal(r3.modo, 'importacao');
+  assert.equal(r3.patch.restaurar_pontos_opf_srv, true);
+  assert.equal(r3.patch.restaurar_fator_opf_srv, 1);
+});
+
+test('fator 30h e relatório técnico de alta no dia', () => {
+  const ehAntes = window.ehFiscal30h;
+  window.ehFiscal30h = (e) => e === A;
+  try {
+    const p = window.montarPatchConversao(opf('o1', A, '2026-11-16', { status: 'aceito', pontos_homologado: 48 }),
+      'SRV-2026-11-001', 'g@t', true);
+    assert.equal(p.pontos_homologado, 64);
+  } finally { window.ehFiscal30h = ehAntes; }
+  const todos = [opf('o1', A, '2026-11-16', { status: 'aceito', pontos_homologado: 48 }),
+    visH('v1', A, '2026-11-16', 'insp360', { pontos_nominal: 24 }),
+    { id: 'r1', fiscal_email: A, data: '2026-11-16', origem: 'visa_csv', tipo_codigo: 'REL', item_pontuacao: 10, status: 'aceito' }];
+  const [i] = window.classificarOpfEmDiaDeInspecao(todos, new Set());
+  assert.equal(i.acao, 'converter');
+  assert.equal(i.restaurar.length, 0, 'REL alta no dia continua zerando a vistoria');
+});
+
+test('reaberta pelo conflito volta a homologada e os alertas somem', () => {
+  const reab = { status: 'enviado', pontos_homologado: null, reaberto_tipo: 'incompatibilidade',
+    reaberto_motivo: 'passou a existir vistoria…', reaberto_em: 'x', reaberto_pontos_homologado_anterior: 48 };
+  const o = opf('o1', A, '2026-11-16', reab);
+  const v = visH('v1', A, '2026-11-16', 'insp360', { pontos_nominal: 24, ...reab, reaberto_pontos_homologado_anterior: 24 });
+  const [i] = window.classificarOpfEmDiaDeInspecao([o, v], new Set());
+  assert.equal(i.homologada, true);
+  assert.equal(i.restaurar.length, 1);
+  const p = window.montarPatchConversao(o, 'SRV-2026-11-001', 'g@t', false);
+  assert.equal(p.status, 'aceito'); assert.equal(p.pontos_homologado, 48);
+  assert.equal(p.reaberto_tipo, null); assert.equal(p.reaberto_motivo, null);
+  assert.equal(p.reaberto_pontos_homologado_anterior, null);
+  const r = window.montarPatchRestauroVistoria(v, 'g@t', false);
+  assert.equal(r.patch.status, 'aceito'); assert.equal(r.patch.pontos_homologado, 24);
+  assert.equal(r.patch.reaberto_tipo, null); assert.equal(r.patch.zerado_motivo, null);
+  assert.equal(r.patch.restaurado_pontos_homologado_anterior, 24);
+});
+
+test('OPF convertida antes: inspeção homologada com 0 vira pendente de restauro; observação é retirada', () => {
+  const srv = { id: 'o1', fiscal_email: A, data: '2026-11-16', tipo_codigo: 'SRV', convertido_de: 'OPF', status: 'enviado',
+    obs: 'nota — ' + window.OBS_CONVERSAO_OPF_SRV };
+  const srv2 = { id: 'o2', fiscal_email: B, data: '2026-11-16', tipo_codigo: 'SRV', convertido_de: 'OPF', status: 'enviado',
+    obs: window.OBS_CONVERSAO_OPF_SRV };
+  const todos = [srv, srv2, visH('v1', A, '2026-11-16', 'insp360', { pontos_nominal: 24 }),
+    visH('v2', A, '2026-11-17', 'insp360', { pontos_nominal: 24 }),          // dia sem conversão: fora
+    visH('v3', C, '2026-11-16', 'insp360', { pontos_nominal: 24 })];         // C fechado: fora
+  assert.deepEqual(window.vistoriasPendentesDeRestauro(todos, new Set([C])).map(v => v.id), ['v1']);
+  assert.deepEqual(window.comObsConversao(todos).map(m => m.id), ['o1', 'o2']);
+  assert.equal(window.obsSemConversao(srv.obs), 'nota');
+  assert.equal(window.obsSemConversao(srv2.obs), '');
+});
+
+// ── Importação do CVS: vistoria marcada recebe os pontos do CNAE homologados ──
+test('importação: CVS marcada pela correção fica homologada com os pontos, sem reabrir', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  fake.congelarRelogio(Date.UTC(2026, 10, 20, 12));
+  const F = { email: 'f@teste', nome: 'Fabio Faria' };
+  const arquivos = {
+    'data/inspecoes.csv': ['CONTROLE;DT_VISITA;Atividade;tipo;Modalidade;OS;Oficio;Protocolo;Denuncia;NUMERO;Fiscal1;Fiscal2;Fiscal3;CODIGO;entrega',
+      '2001;16.11.2026;1111-1/01;VISTORIA;;;;;;12001;Fabio Faria;;;R2001;',
+      '2002;17.11.2026;1111-1/01;VISTORIA;;;;;;12002;Fabio Faria;;;R2002;'].join('\n'),
+    'data/cnae.csv': 'Subclasse;Atividade;Complexidade;equipe\n1111-1/01;Atividade media;Media;XX',
+    'data/inspecoes_cnae.csv': 'CONTROLE;VISITA_CTRL;SUBCLASSE',
+    'data/inspecoes_fiscais.csv': 'CONTROLE;VISITA_CTRL;FISCAL',
+  };
+  window.fetchGitHubCSV = async (p) => (p in arquivos ? arquivos[p] : null);
+  const rodar = () => window.importarInspecoesVISA({ fiscalEmail: null, mes: MES, ano: ANO, allFiscais: [F],
+    onProgress() {}, onProgressBar() {} });
+  // OPF nos dois dias: as duas vistorias nascem zeradas e são homologadas com 0.
+  for (const [id, data] of [['opf1', '2026-11-16'], ['opf2', '2026-11-17']]) {
+    db.semear('manuais', id, { fiscal_email: F.email, fiscal_nome: F.nome, mes: MES, ano: ANO, data,
+      origem: 'manual', tipo_codigo: 'OPF', status: 'aceito', pontos: 48, pontos_homologado: 48 });
+  }
+  await rodar();
+  const idV = (c) => window.db_visaDocId(c, F.email, '1111-1/01');
+  for (const c of [2001, 2002]) {
+    const d = db._col('manuais').get(idV(c));
+    assert.equal(d.pontos, 0);
+    db._col('manuais').set(idV(c), { ...d, status: 'aceito', pontos_homologado: 0 });
+  }
+  // Correção: as duas OPF viram SRV; só a vistoria 2001 recebe a marca.
+  for (const id of ['opf1', 'opf2']) {
+    const o = db._col('manuais').get(id);
+    db._col('manuais').set(id, { ...o, ...window.montarPatchConversao({ ...o, id }, 'SRV-2026-11-00' + id.slice(-1), 'g@t', false) });
+  }
+  const v1 = db._col('manuais').get(idV(2001));
+  assert.ok(window.vistoriaZeradaPelaOpf(v1));
+  const r = window.montarPatchRestauroVistoria({ ...v1, id: idV(2001) }, 'g@t', false);
+  db._col('manuais').set(idV(2001), { ...v1, ...r.patch });
+
+  await rodar();
+  const d1 = db._col('manuais').get(idV(2001));
+  assert.ok(d1.pontos > 0);
+  assert.equal(d1.status, 'aceito');
+  assert.equal(d1.pontos_homologado, d1.pontos);
+  assert.equal(d1.zerado_motivo, null);
+  assert.ok(!d1.reaberto_tipo, 'sem alerta de reabertura');
+  assert.equal(d1.restaurar_pontos_opf_srv, null);
+  // Sem a marca, o fluxo de sempre: reabre para a Conferência.
+  const d2 = db._col('manuais').get(idV(2002));
+  assert.equal(d2.status, 'enviado');
+  assert.equal(d2.reaberto_tipo, 'incompatibilidade');
 });

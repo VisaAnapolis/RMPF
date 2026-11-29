@@ -57,7 +57,8 @@
         Correção da transição CSV → Lançamento 360. Localiza as <strong>Operações fiscais</strong>
         (OPF, item 18) lançadas no <strong>mesmo dia de uma inspeção</strong> do mesmo fiscal (CVS, SIM
         ou 360) e as converte em <strong>Serviços técnicos</strong> (SRV, item 17 — os mesmos 48 pontos),
-        para a inspeção do dia voltar a pontuar.
+        para a inspeção do dia voltar a pontuar. Vale também para as <strong>já homologadas</strong>:
+        o Serviço técnico fica homologado e a inspeção do dia, homologada com 0, recebe a pontuação devida.
       </p>
     </div>
 
@@ -74,11 +75,18 @@
         </div>
       </div>
       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
-        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Converte só a OPF <strong>ainda não
-        decidida</strong> (rascunho, enviada ou pendente) e de competência aberta, e <strong>só se o fiscal
-        não tiver outro Serviço técnico</strong> (nem Plantão) no dia. Homologadas, fechadas e as que
-        conflitam ficam na lista com o motivo. O fiscal <strong>não</strong> é notificado. Pontos e status
-        não mudam; o controle passa a <code>SRV-…</code> e o anterior fica gravado.
+        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Converte a OPF de competência
+        <strong>aberta</strong>, <strong>só se o fiscal não tiver outro Serviço técnico</strong> (nem Plantão)
+        no dia; fechadas e as que conflitam ficam na lista com o motivo. O fiscal <strong>não</strong> é
+        notificado. O status não muda; o controle passa a <code>SRV-…</code> e o anterior fica gravado.
+        Nenhuma observação é gravada no lançamento (a das conversões anteriores é retirada).<br>
+        <strong>Já homologadas:</strong> o SRV fica homologado com 48 pontos (com o fator 30h, quando a regra
+        está ativa) e a inspeção do dia homologada com 0 pela OPF recebe a pontuação que deveria ter —
+        <strong>360 e SIM</strong> na hora; <strong>CVS</strong> na próxima <em>Importar Todos os Fiscais</em>
+        (é a importação que calcula os pontos do CNAE), já homologada, sem voltar à Conferência.
+        Vale também para o lançamento que era homologado e a revalidação <strong>reabriu</strong> por esse
+        conflito: volta a homologado. Os alertas desses lançamentos (⚠️ pontuação zerada e 🔄 reaberto
+        por incompatibilidade) são limpos.
       </div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantas serão convertidas)</button>
@@ -90,6 +98,8 @@
           <div><div class="resumo-num" id="cnt-total">0</div><div style="font-size:.8rem;color:var(--cinzaT)">OPF em dia de inspeção</div></div>
           <div><div class="resumo-num" id="cnt-converter">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Serão convertidas</div></div>
           <div><div class="resumo-num resumo-skip" id="cnt-manter">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Ficam como estão</div></div>
+          <div><div class="resumo-num" id="cnt-restaurar">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Inspeções homologadas a pontuar</div></div>
+          <div><div class="resumo-num" id="cnt-obs">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Observações a retirar</div></div>
         </div>
         <div id="tabela"></div>
       </div>
@@ -97,6 +107,8 @@
       <div id="resultado" style="display:none" class="resumo-card">
         <div style="display:flex;gap:32px;flex-wrap:wrap">
           <div><div class="resumo-num" id="res-ok">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Convertidas</div></div>
+          <div><div class="resumo-num" id="res-rest">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Inspeções pontuadas</div></div>
+          <div><div class="resumo-num" id="res-obs">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Observações retiradas</div></div>
           <div><div class="resumo-num resumo-skip" id="res-skip">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Mantidas</div></div>
           <div><div class="resumo-num resumo-erro" id="res-erro">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Erros</div></div>
         </div>
@@ -164,32 +176,74 @@
       try { if (await window.db_isMesFechado(e, mes, ano)) fechados.add(e); }
       catch (_) { fechados.add(e); }   // na dúvida, não mexe
     }
-    return { todos, itens: window.classificarOpfEmDiaDeInspecao(todos, fechados) };
+    // Vistorias pendentes de restauro (OPF já convertida antes): apura o
+    // fechamento desses fiscais também.
+    for (const v of todos) {
+      const e = v.fiscal_email;
+      if (!e || emails.includes(e) || !window.vistoriaZeradaPelaOpf(v)) continue;
+      emails.push(e);
+      try { if (await window.db_isMesFechado(e, mes, ano)) fechados.add(e); }
+      catch (_) { fechados.add(e); }
+    }
+    let regra30h = false;
+    try { regra30h = (await window.db_getFiscais30hConfig()).ativo; } catch (_) {}
+    return {
+      todos, regra30h,
+      itens: window.classificarOpfEmDiaDeInspecao(todos, fechados),
+      pendentes: window.vistoriasPendentesDeRestauro(todos, fechados),
+      comObs: window.comObsConversao(todos).filter(m => !fechados.has(m.fiscal_email)),
+    };
+  }
+
+  const _origem = (v) => v.origem === 'insp360' ? '360' : v.origem === 'sim_csv' ? 'SIM' : 'CVS';
+  function descRestauro(v) {
+    const r = window.montarPatchRestauroVistoria(v, null, false);
+    if (!r) return `${_origem(v)} ${escHtml(v.controle || v.id)}: sem pontuação de referência — rever na Conferência`;
+    return r.modo === 'direto'
+      ? `${_origem(v)} ${escHtml(v.controle || v.id)} → ${formatPontos(r.pontos)} pts homologados`
+      : `${_origem(v)} ${escHtml(v.controle || v.id)} → pontos do CNAE na próxima importação, homologados`;
   }
 
   function descVistorias(vs) {
     return vs.map(v => {
-      const orig = v.origem === 'insp360' ? '360' : v.origem === 'sim_csv' ? 'SIM' : 'CVS';
-      return `${orig} ${escHtml(v.controle || v.id)} (${formatPontos(Number(v.pontos) || 0)} pts${v.zerado_motivo ? ', zerada' : ''})`;
+      const hom = (v.status === 'aceito' || v.status === 'homologado') ? ', homologada'
+        : (v.reaberto_tipo === 'incompatibilidade' && v.reaberto_pontos_homologado_anterior != null ? ', reaberta' : '');
+      return `${_origem(v)} ${escHtml(v.controle || v.id)} (${formatPontos(Number(v.pontos) || 0)} pts${v.zerado_motivo ? ', zerada' : ''}${hom})`;
     }).join('<br>');
   }
 
-  function renderTabela(itens) {
+  function renderTabela(itens, pendentes, comObs) {
+    let html = '';
     if (!itens.length) {
-      document.getElementById('tabela').innerHTML = '<p style="margin:12px 0 0">Nenhuma operação fiscal em dia de inspeção nesta competência. 🎉</p>';
-      return;
+      html += '<p style="margin:12px 0 0">Nenhuma operação fiscal em dia de inspeção nesta competência. 🎉</p>';
+    } else {
+      html += '<div class="table-wrap"><table class="tab-opf"><thead><tr><th>Fiscal</th><th>Data</th><th>Controle</th>' +
+        '<th>Status</th><th>Inspeções do dia</th><th>Ação</th><th>Pontuação devida</th></tr></thead><tbody>' +
+        itens.map(i => `<tr>
+          <td>${escHtml(nomeCurto(i.opf.fiscal_nome || i.opf.fiscal_email || '—'))}</td>
+          <td>${fmtData(i.opf.data)}</td>
+          <td>${escHtml(i.opf.controle || i.opf.id)}</td>
+          <td>${badge(i.opf.status)}</td>
+          <td>${descVistorias(i.vistorias)}</td>
+          <td class="${i.acao === 'converter' ? 'acao-converter' : 'acao-manter'}">${i.acao === 'converter' ? '✔ converter' + (i.homologada ? ' (homologada)' : '') : '— ' + escHtml(i.motivo)}</td>
+          <td>${i.restaurar.length ? i.restaurar.map(descRestauro).join('<br>') : '—'}</td>
+        </tr>`).join('') + '</tbody></table></div>';
     }
-    document.getElementById('tabela').innerHTML =
-      '<div class="table-wrap"><table class="tab-opf"><thead><tr><th>Fiscal</th><th>Data</th><th>Controle</th>' +
-      '<th>Status</th><th>Inspeções do dia</th><th>Ação</th></tr></thead><tbody>' +
-      itens.map(i => `<tr>
-        <td>${escHtml(nomeCurto(i.opf.fiscal_nome || i.opf.fiscal_email || '—'))}</td>
-        <td>${fmtData(i.opf.data)}</td>
-        <td>${escHtml(i.opf.controle || i.opf.id)}</td>
-        <td>${badge(i.opf.status)}</td>
-        <td>${descVistorias(i.vistorias)}</td>
-        <td class="${i.acao === 'converter' ? 'acao-converter' : 'acao-manter'}">${i.acao === 'converter' ? '✔ converter' : '— ' + escHtml(i.motivo)}</td>
-      </tr>`).join('') + '</tbody></table></div>';
+    if (pendentes.length) {
+      html += '<h3 style="font-size:.95rem;margin:18px 0 0">Inspeções homologadas com 0 — OPF já convertida antes</h3>' +
+        '<div class="table-wrap"><table class="tab-opf"><thead><tr><th>Fiscal</th><th>Data</th><th>Inspeção</th><th>Pontuação devida</th></tr></thead><tbody>' +
+        pendentes.map(v => `<tr>
+          <td>${escHtml(nomeCurto(v.fiscal_nome || v.fiscal_email || '—'))}</td>
+          <td>${fmtData(v.data)}</td>
+          <td>${escHtml(v.controle || v.id)}</td>
+          <td>${descRestauro(v)}</td>
+        </tr>`).join('') + '</tbody></table></div>';
+    }
+    if (comObs.length) {
+      html += `<p style="margin:14px 0 0;font-size:.85rem">📝 ${comObs.length} lançamento(s) convertido(s) antes ainda trazem a ` +
+        'observação “Convertido de Operação fiscal…” — será retirada.</p>';
+    }
+    document.getElementById('tabela').innerHTML = html;
   }
 
   document.getElementById('btn-dryrun').addEventListener('click', async () => {
@@ -201,8 +255,9 @@
     document.getElementById('btn-executar').style.display = 'none';
     try {
       log(`[INFO] Buscando operações fiscais em dia de inspeção — ${mes}/${ano}…`, 'log-info');
-      const { itens } = await apurar(mes, ano);
+      const { itens, pendentes, comObs } = await apurar(mes, ano);
       const conv = itens.filter(i => i.acao === 'converter');
+      const nRest = conv.reduce((n, i) => n + i.restaurar.length, 0) + pendentes.length;
       for (const i of itens) {
         log(`[${i.acao === 'converter' ? 'CONVERTER' : 'MANTER'}] ${nomeCurto(i.opf.fiscal_nome || i.opf.fiscal_email)}  ` +
             `${fmtData(i.opf.data)}  ${i.opf.controle || i.opf.id}  → ${i.motivo}`,
@@ -211,12 +266,18 @@
       document.getElementById('cnt-total').textContent = itens.length;
       document.getElementById('cnt-converter').textContent = conv.length;
       document.getElementById('cnt-manter').textContent = itens.length - conv.length;
-      renderTabela(itens);
+      document.getElementById('cnt-restaurar').textContent = nRest;
+      document.getElementById('cnt-obs').textContent = comObs.length;
+      for (const v of pendentes) {
+        log(`[PONTUAR] ${nomeCurto(v.fiscal_nome || v.fiscal_email)}  ${fmtData(v.data)}  ${v.controle || v.id}  → OPF já convertida; inspeção homologada com 0`, 'log-ok');
+      }
+      renderTabela(itens, pendentes, comObs);
       document.getElementById('resumo').style.display = 'block';
       _ultima = { mes, ano, itens };
-      if (conv.length) {
+      if (conv.length || pendentes.length || comObs.length) {
         document.getElementById('btn-executar').style.display = 'inline-flex';
-        log(`\n[INFO] ${conv.length} operação(ões) fiscal(is) serão convertidas. Confira a lista e clique em "Executar conversão".`, 'log-info');
+        log(`\n[INFO] ${conv.length} conversão(ões), ${nRest} inspeção(ões) homologada(s) a pontuar e ` +
+            `${comObs.length} observação(ões) a retirar. Confira a lista e clique em "Executar conversão".`, 'log-info');
       } else {
         log('\n[INFO] Nada a converter.', 'log-info');
       }
@@ -231,40 +292,88 @@
     if (!_ultima) return;
     const { mes, ano } = _ultima;
     const n = _ultima.itens.filter(i => i.acao === 'converter').length;
-    if (!confirm(`Converter ${n} operação(ões) fiscal(is) em Serviços técnicos em ${mes}/${ano}?`)) return;
+    if (!confirm(`Executar a correção em ${mes}/${ano}? (${n} conversão(ões) de Operação fiscal em Serviços técnicos, ` +
+                 'mais a pontuação das inspeções homologadas com 0 e a retirada das observações)')) return;
     const btnEx = document.getElementById('btn-executar');
     const btnDr = document.getElementById('btn-dryrun');
     btnEx.disabled = true; btnDr.disabled = true; btnEx.textContent = '⏳ Convertendo…';
     logBox.innerHTML = '';
-    let ok = 0, skip = 0, erros = 0;
+    let ok = 0, skip = 0, erros = 0, rest = 0, restCvs = 0, obsOk = 0;
+
+    // Inspeção homologada zerada pela OPF: relê e grava a pontuação devida.
+    const restaurar = async (v, regra30h) => {
+      try {
+        const atual = await window.db_getManualPorId(v.id);
+        if (!atual || !window.vistoriaZeradaPelaOpf(atual)) {
+          log(`[SKIP]  inspeção ${v.controle || v.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
+          return;
+        }
+        const r = window.montarPatchRestauroVistoria(atual, _user.email, regra30h);
+        if (!r) {
+          log(`[SKIP]  inspeção ${v.controle || v.id}  → sem pontuação de referência; rever na Conferência`, 'log-skip');
+          return;
+        }
+        await window.db_updateManual(v.id, r.patch);
+        rest++;
+        if (r.modo === 'direto') {
+          log(`[OK]    inspeção ${v.controle || v.id}  → ${formatPontos(r.patch.pontos_homologado)} pts homologados`, 'log-ok');
+        } else {
+          restCvs++;
+          log(`[OK]    inspeção ${v.controle || v.id}  → marcada: a próxima importação grava os pontos do CNAE, homologados`, 'log-ok');
+        }
+      } catch (err) {
+        log(`[ERRO]  inspeção ${v.controle || v.id}  ${err.message}`, 'log-erro');
+        erros++;
+      }
+    };
+
     try {
       // Reapura na hora: algo pode ter mudado desde a simulação.
-      const { todos, itens } = await apurar(mes, ano);
+      const { todos, itens, pendentes, comObs, regra30h } = await apurar(mes, ano);
       const usados = new Set();
       for (const i of itens) {
         if (i.acao !== 'converter') { skip++; continue; }
         const opf = i.opf;
         try {
           const atual = await window.db_getManualPorId(opf.id);
-          if (!atual || atual.tipo_codigo !== 'OPF' || atual.status !== opf.status || atual.pontos_homologado != null) {
+          const homAntes = opf.pontos_homologado == null ? null : Number(opf.pontos_homologado);
+          const homAgora = !atual || atual.pontos_homologado == null ? null : Number(atual.pontos_homologado);
+          if (!atual || atual.tipo_codigo !== 'OPF' || atual.status !== opf.status || homAgora !== homAntes) {
             log(`[SKIP]  ${opf.controle || opf.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
             skip++; continue;
           }
           const controle = window.proximoControleSrv(todos, opf.fiscal_email, mes, ano, usados);
-          await window.db_updateManual(opf.id, window.montarPatchConversao(atual, controle, _user.email));
-          log(`[OK]    ${nomeCurto(opf.fiscal_nome || opf.fiscal_email)}  ${fmtData(opf.data)}  ${opf.controle || opf.id} → ${controle}`, 'log-ok');
+          await window.db_updateManual(opf.id, window.montarPatchConversao(atual, controle, _user.email, regra30h));
+          log(`[OK]    ${nomeCurto(opf.fiscal_nome || opf.fiscal_email)}  ${fmtData(opf.data)}  ${opf.controle || opf.id} → ${controle}` +
+              (i.homologada ? ' (homologado)' : ''), 'log-ok');
           ok++;
         } catch (err) {
           log(`[ERRO]  ${opf.controle || opf.id}  ${err.message}`, 'log-erro');
           erros++;
+          continue;
+        }
+        for (const v of i.restaurar) await restaurar(v, regra30h);
+      }
+      for (const v of pendentes) await restaurar(v, regra30h);
+
+      // Observação "Convertido de Operação fiscal…" das conversões anteriores.
+      for (const m of comObs) {
+        try {
+          await window.db_updateManual(m.id, { obs: window.obsSemConversao(m.obs) || null });
+          obsOk++;
+        } catch (err) {
+          log(`[ERRO]  observação de ${m.controle || m.id}  ${err.message}`, 'log-erro');
+          erros++;
         }
       }
-      log(`\n[INFO] Concluído: ${ok} convertida(s), ${skip} mantida(s), ${erros} erro(s).`, 'log-info');
+      if (obsOk) log(`[OK]    ${obsOk} observação(ões) “Convertido de Operação fiscal…” retirada(s)`, 'log-ok');
+      log(`\n[INFO] Concluído: ${ok} convertida(s), ${skip} mantida(s), ${rest} inspeção(ões) pontuada(s), ` +
+          `${obsOk} observação(ões) retirada(s), ${erros} erro(s).`, 'log-info');
 
       // Sem a OPF, as vistorias do dia deixam de estar em conflito: a
       // revalidação devolve os pontos das vistorias 360 não homologadas.
       let pos = '';
-      if (ok > 0) {
+      if (ok > 0 || rest > 0) {
         try {
           log('[INFO] Revalidando o mês (regras do dia)…', 'log-info');
           await window.revalidarMesVISA({ mes, ano, quemEmail: _user.email, quemNome: _user.nome || _user.email,
@@ -275,12 +384,15 @@
         }
         pos = '✅ Lançamentos 360 revalidados. <strong>Próximo passo:</strong> em ' +
           '<a href="parametrizacao.html">Parametrização</a>, clique em <strong>📥 Importar Todos os Fiscais</strong> ' +
-          'para as vistorias do CVS do mesmo dia voltarem a pontuar. Vistoria já <strong>homologada</strong> com 0 ' +
-          'continua como está — reveja na Conferência se for o caso.';
+          'para as vistorias do CVS do mesmo dia voltarem a pontuar' +
+          (restCvs ? ` — as ${restCvs} já homologadas com 0 recebem os pontos do CNAE e ficam homologadas, sem voltar à Conferência` : '') +
+          '.';
       }
       document.getElementById('res-ok').textContent = ok;
       document.getElementById('res-skip').textContent = skip;
       document.getElementById('res-erro').textContent = erros;
+      document.getElementById('res-rest').textContent = rest;
+      document.getElementById('res-obs').textContent = obsOk;
       document.getElementById('pos-conversao').innerHTML = pos;
       document.getElementById('resultado').style.display = 'block';
       btnEx.style.display = 'none';
