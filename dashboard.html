@@ -342,7 +342,7 @@
             <tr class="empty-row"><td colspan="4">Selecione uma competência e clique em Carregar</td></tr>
           </tbody>
         </table>
-        <div class="fiscal-resumo-legenda">✅ Homologado &nbsp;·&nbsp; ⏳ Pendente &nbsp;·&nbsp; ❌ Recusado &nbsp;·&nbsp; <a href="meus-lancamentos.html">Ver detalhes em Meus Lançamentos</a></div>
+        <div class="fiscal-resumo-legenda">✅ Homologado &nbsp;·&nbsp; ⏳ Na conferência &nbsp;·&nbsp; 📝 Devolvido &nbsp;·&nbsp; <a href="meus-lancamentos.html">Ver detalhes em Meus Lançamentos</a></div>
       </div>
     </div>
 
@@ -708,14 +708,14 @@
     const t = TIPOS_ATIVIDADE.find(x => x.codigo === codigo);
     return t ? t.nome : (codigo || '—');
   }
-  // aceito/homologado → ✅; recusado → ❌; demais (enviado, pendente,
+  // aceito/homologado → ✅; recusado → 📝 ("devolvido"); demais (enviado, pendente,
   // rascunho, reaberto) ainda não homologados → ⏳.
   function statusResumo(m) {
     if (m.status === 'aceito' || m.status === 'homologado')
       return { icone: '✅', titulo: 'Homologado', homologado: true };
     if (m.status === 'recusado')
-      return { icone: '❌', titulo: 'Recusado' + (m.motivo_recusa ? ': ' + escHtml(m.motivo_recusa) : '') };
-    return { icone: '⏳', titulo: m.status === 'rascunho' ? 'Pendente (rascunho)' : 'Pendente' };
+      return { icone: '📝', titulo: 'Devolvido pela chefia' + (m.motivo_recusa ? ' — ' + escHtml(m.motivo_recusa) : '') };
+    return { icone: '⏳', titulo: m.status === 'rascunho' ? 'Rascunho (ainda não enviado)' : 'Na fila de conferência' };
   }
 
   // ── Resumo em calendário ──────────────────────────────────
@@ -813,7 +813,7 @@
 
     alvo.innerHTML = `<div class="calr-grade">${grade}</div>
       <div class="calr-agenda">${agenda || '<p class="empty-row">Nenhum lançamento nesta competência</p>'}</div>
-      <div class="calr-rodape">${manuais.length} lançamento(s) em ${diasComLanc} dia(s) · ${formatPontos(totalMes)} pontos (recusados não somam)${
+      <div class="calr-rodape">${manuais.length} lançamento(s) em ${diasComLanc} dia(s) · ${formatPontos(totalMes)} pontos (devolvidos não somam)${
         _aguardCal.autorizacao > 0
           ? ` — inclui ${formatPontos(_aguardCal.autorizacao)} pts aguardando autorização do 3º fiscal`
           : ''}</div>`;
@@ -845,11 +845,11 @@
       document.getElementById('m-aut').textContent = formatPontos(aguard.autorizacao);
 
       let alerts = '';
-      if (result.atingiuTetoPV)    alerts += alerta('info',  'PV atingiu o teto de 1.000 pontos — excedente descartado.');
-      if (result.atingiuTetoFinal) alerts += alerta('info',  'Apuração atingiu o teto de 200%.');
+      if (result.atingiuTetoPV)    alerts += alerta('ok',  'Você atingiu o teto de 1.000 pontos 🎉 — o que passar disso não entra na conta do mês.');
+      if (result.atingiuTetoFinal) alerts += alerta('ok',  'Sua apuração chegou ao máximo de 200% 🎉');
       const pendentes = manuais.filter(m => m.status === 'enviado').length;
-      if (pendentes > 0)           alerts += alerta('warn',  `Você tem <strong>${pendentes}</strong> lançamento(s) aguardando homologação.`);
-      if (aguard.qtdAutorizacao > 0) alerts += alerta('warn', `Você tem <strong>${aguard.qtdAutorizacao}</strong> lançamento(s) (<strong>${formatPontos(aguard.autorizacao)}</strong> pts) aguardando a autorização do gestor para o 3º fiscal em diante.`);
+      if (pendentes > 0)           alerts += alerta('info',  `<strong>${pendentes}</strong> lançamento(s) seu(s) estão na fila de conferência da chefia.`);
+      if (aguard.qtdAutorizacao > 0) alerts += alerta('info', `<strong>${aguard.qtdAutorizacao}</strong> lançamento(s) (<strong>${formatPontos(aguard.autorizacao)}</strong> pts) de inspeções com mais de dois fiscais aguardam a autorização da chefia — não é preciso fazer nada.`);
       document.getElementById('alert-fiscal').innerHTML = alerts;
 
       if (!manuais.length) {
@@ -860,7 +860,7 @@
 
       renderCalendarioFiscal(manuais, mes, ano).catch(e => {
         console.warn('[Dashboard] Falha ao montar o calendário:', e);
-        calEl.innerHTML = alerta('danger', 'Não foi possível montar o calendário: ' + escHtml(e.message));
+        calEl.innerHTML = alerta('warn', 'O calendário não carregou agora (' + escHtml(e.message) + '). Tente atualizar a página.');
       });
 
       const ordenados = manuais.slice().sort((a, b) =>
@@ -879,8 +879,8 @@
         </tr>`;
       }).join('');
     } catch (e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${alerta('danger','Erro ao carregar dados: ' + escHtml(e.message))}</td></tr>`;
-      calEl.innerHTML = alerta('danger', 'Erro ao carregar dados: ' + escHtml(e.message));
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${alerta('danger','Não conseguimos carregar seus dados agora (' + escHtml(e.message) + '). Tente atualizar a página.')}</td></tr>`;
+      calEl.innerHTML = alerta('danger', 'Não conseguimos carregar seus dados agora (' + escHtml(e.message) + '). Tente atualizar a página.');
     }
   }
 

@@ -349,12 +349,13 @@ for item in pendentes:
     fiscal_email = (field_value(item, "fiscal_email") or "").strip()
     fiscal_nome  = field_value(item, "fiscal_nome") or fiscal_email
     controle     = field_value(item, "controle") or manual_id
-    motivo       = field_value(item, "motivo_recusa") or "(motivo não informado)"
+    motivo       = field_value(item, "motivo_recusa") or "(sem observação)"
 
-    titulo = "⚠️ Lançamento Recusado"
-    corpo  = (f"O lançamento {controle} foi recusado. Motivo: {motivo}. "
-              f"Corrigir a inspeção no WCVS não reabre automaticamente — "
-              f"para reavaliação, procure o gestor.")
+    # Mesmo texto do aviso enviado pela Conferência (conferencia.html) — mudar junto.
+    titulo = "📝 Lançamento devolvido pela chefia"
+    corpo  = (f"O lançamento {controle} foi devolvido. Observação da chefia: {motivo}. "
+              f"Se for lançamento manual, é só ajustar e reenviar em Meus Lançamentos; "
+              f"se veio do CVS, converse com a chefia para a reavaliação.")
 
     if DRY_RUN:
         n_tokens = len(tokens_fcm(fiscal_email)) if ENVIA_PUSH else 0

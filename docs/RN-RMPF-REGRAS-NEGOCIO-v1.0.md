@@ -94,7 +94,9 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-NCU-005** Bloqueios na entrada manual: Plantão em data com inspeção **que pontua**; OPF em data com **qualquer** inspeção. Inspeção zerada não bloqueia plantão. *Evidência: `lancamento.html`, `meus-lancamentos.html`.*
 
-**RN-NCU-006** Toda zeragem grava `zerado_motivo`, exibido em ⚠️ clicável ao fiscal e ao administrador. *Evidência: `js/utils.js` (`zeradoWarningHtml`).*
+**RN-NCU-006** Toda zeragem grava `zerado_motivo`, exibido em ℹ️ clicável ao fiscal e ao administrador, com explicação em linguagem simples. *Evidência: `js/utils.js` (`zeradoWarningHtml`).*
+
+**RN-NCU-008** **Base legal sob demanda e tom das mensagens**: a citação legal (Decreto 49.723/2023, LC 548/2023) não aparece solta nas telas — fica no link discreto **"ver base legal"**, fechado por padrão, dentro das janelas de detalhe (pontuação zerada, nova conferência, "detalhes" do lançamento homologado e da ocorrência), para fiscal e gestor. O `dispositivo_legal` continua gravado igual (vai ao PDF do fechamento). Textos gravados antigos (`zerado_motivo`, `reaberto_motivo`, `motivo_pendencia`) são suavizados **na exibição** — sem citação, sem MAIÚSCULAS de ênfase, "WCVS" como "CVS" —, sem regravar o banco. Bloqueio de regra é aviso (`info`/`warn`), nunca erro (`danger`, só para falha técnica); para o fiscal, "recusado" aparece como **Devolvido**. *Evidência: `js/utils.js` (`semCitacaoLegal`, `baseLegalLinkHtml`, `detalhesLancamentoHtml`, `motivoPendenciaFiscal`).*
 
 **RN-NCU-007** Lançamento já homologado **não é zerado** em silêncio: a conferência revalida e, havendo conflito, o administrador decide; conflito entre manual e importado depois da homologação **reabre os dois**. *Evidência: `js/visa-import.js` (`revalidarCruzadoMes`), `conferencia.html`.*
 

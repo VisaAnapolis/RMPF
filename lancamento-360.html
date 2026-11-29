@@ -373,7 +373,7 @@
     } catch (e) {
       if (seq !== _seqCalc) return;
       console.error(e);
-      $('calculo').innerHTML = alerta('danger', 'Não foi possível calcular: ' + escHtml(e.message));
+      $('calculo').innerHTML = alerta('warn', 'O cálculo não saiu agora (' + escHtml(e.message) + '). Confira os campos e tente de novo.');
     }
     atualizarBotaoSalvar();
   }
@@ -382,51 +382,51 @@
     const pend = validar(insp, false);
     let html = '';
     if (pend.length) {
-      html += alerta('warn', '<strong>Pendências para salvar:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
+      html += alerta('info', '<strong>Para salvar, ainda falta:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
     }
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       `<strong>Modalidade:</strong> ${escHtml(MODALIDADE_360)} · <strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (calc.extrasDesconsiderados.length) {
       html += alerta('info', (calc.tipoInfo.tipo_codigo === 'VIS'
-        ? 'Documento não entregue: os CNAEs extras não são considerados — pontua só o CNAE informado (mesma regra do CVS). '
-        : 'CNAEs extras só contam em vistoria; neste documento pontua só o CNAE informado. ') +
-        'Desconsiderado(s): ' + calc.extrasDesconsiderados.map(escHtml).join(', '));
+        ? 'Como o documento não foi entregue, conta só o CNAE informado (mesma regra do CVS). '
+        : 'Neste tipo de documento conta só o CNAE informado — os extras valem apenas em vistoria. ') +
+        'Ficaram de fora: ' + calc.extrasDesconsiderados.map(escHtml).join(', '));
     }
     if (calc.semCompetencia.length) {
-      html += alerta('warn', 'CNAE(s) extra(s) sem competência da vigilância, ignorado(s): ' + calc.semCompetencia.map(escHtml).join(', '));
+      html += alerta('info', 'Estes CNAEs extras não são da competência da vigilância, por isso não entram no cálculo: ' + calc.semCompetencia.map(escHtml).join(', '));
     }
     if (calc.naoLancados.length) {
-      html += alerta('info', 'Não lançado(s) por ultrapassar o teto de 48 pontos por inspeção: ' + calc.naoLancados.map(escHtml).join(', '));
+      html += alerta('info', 'A inspeção já chegou ao teto de 48 pontos, então estes não somam mais: ' + calc.naoLancados.map(escHtml).join(', '));
     }
     if (!calc.alvos.length) {
-      html += alerta('warn', 'Esta inspeção não gera lançamento de produção.');
+      html += alerta('info', 'Com estes dados, a inspeção não gera pontos de produção.');
     }
     for (const f of calc.porFiscal) {
       const selo = f.eh360 ? ' <span class="badge badge-360">360</span>' : ' <span class="badge badge-cvs">CVS</span>';
       let nota = '';
-      if (f.ignoradoMotivo) nota = `⚠️ Sem lançamento: ${escHtml(f.ignoradoMotivo)}.`;
-      else if (!f.eh360) nota = 'Não participa da transição — a produção dele continua vindo da importação do CVS (prévia apenas).';
-      else if (!f.regrasDoDia) nota = 'Regras do dia (plantão, OPF, relatório técnico, ocorrência) deste colega são conferidas pela revalidação automática da importação.';
+      if (f.ignoradoMotivo) nota = `ℹ️ Sem lançamento: ${escHtml(f.ignoradoMotivo)}.`;
+      else if (!f.eh360) nota = 'Ainda não participa da transição — a produção continua chegando pela importação do CVS (aqui é só prévia).';
+      else if (!f.regrasDoDia) nota = 'As regras do dia deste colega (plantão, operação, relatório, ocorrência) são conferidas automaticamente depois.';
       html += `<div style="margin-top:12px"><strong>${escHtml(f.nome)}</strong>${selo}` +
-        `${f.isTerceiro ? ' <span class="badge badge-pendente-fiscal">3º fiscal+ · pendente</span>' : ''}` +
+        `${f.isTerceiro ? ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>' : ''}` +
         `<span style="float:right" class="i360-total">${formatPontos(f.totalPontos)} pts</span>` +
         (nota ? `<div class="i360-nota">${nota}</div>` : '') +
         '<div class="table-wrap"><table class="rmpf-table" style="margin-top:6px">' +
-        '<colgroup><col style="width:15%"><col style="width:12%"><col style="width:6%"><col style="width:8%">' +
-        '<col style="width:10%"><col style="width:9%"><col style="width:40%"></colgroup><thead><tr>' +
-        '<th>CNAE</th><th>Complexidade</th><th>Item</th><th>Área m²</th><th>Dupla/trio</th><th>Pontos</th><th>Dispositivo</th>' +
+        '<colgroup><col style="width:30%"><col style="width:18%"><col style="width:10%"><col style="width:12%">' +
+        '<col style="width:15%"><col style="width:15%"></colgroup><thead><tr>' +
+        '<th>CNAE</th><th>Complexidade</th><th>Item</th><th>Área m²</th><th>Dupla/trio</th><th>Pontos</th>' +
         '</tr></thead><tbody>' +
         f.lancamentos.map(l => `<tr>
           <td data-label="CNAE" title="${escHtml(l.descricao)}">${escHtml(l.alvo.cnae || '—')} <span class="text-muted">${escHtml(l.alvo.cnae_origem === 'CAE' ? 'extra' : '')}</span></td>
-          <td data-label="Complexidade">${escHtml(formatComplexidade(l.alvo.complexidade))}${l.alvo.complexidade_origem ? ' <span class="text-muted" title="Decreto 49.723/2023">(decreto)</span>' : ''}</td>
+          <td data-label="Complexidade">${escHtml(formatComplexidade(l.alvo.complexidade))}${l.alvo.complexidade_origem ? ' <span class="text-muted" title="Complexidade ajustada pela tabela de pontuação">(ajustada)</span>' : ''}</td>
           <td data-label="Item">${escHtml(String(l.tipoInfoA.item_pontuacao))}</td>
           <td data-label="Área m²">${l.alvo.visa_area != null ? escHtml(String(l.alvo.visa_area)) : '—'}</td>
           <td data-label="Dupla/trio">${l.alvo.qtd_fiscais != null ? escHtml(String(l.alvo.qtd_fiscais)) + ' fiscais' : '—'}</td>
-          <td data-label="Pontos"><strong>${formatPontos(l.pontos)}</strong>${l.zeradoMotivo ? ` <span title="${escHtml(l.zeradoMotivo)}">⚠️</span>` : ''}</td>
-          <td data-label="Dispositivo" style="font-size:.75rem">${escHtml(l.dispositivo_legal || '—')}</td>
+          <td data-label="Pontos"><strong>${formatPontos(l.pontos)}</strong>${l.zeradoMotivo ? ` <span title="${escHtml(window.semCitacaoLegal(l.zeradoMotivo).texto)}">ℹ️</span>` : ''}</td>
         </tr>`).join('') +
-        '</tbody></table></div></div>';
+        '</tbody></table></div>' +
+        window.baseLegalLinkHtml(f.lancamentos.map(l => l.dispositivo_legal)) + '</div>';
     }
     $('calculo').innerHTML = html;
   }
@@ -435,7 +435,7 @@
     // Para o participante 360 o botão fica sempre ativo: o clique valida e
     // lista o que falta (desabilitado, ele não diria por quê).
     $('btn-salvar').disabled = !podeSalvar;
-    $('btn-salvar').title = podeSalvar ? '' : 'Salvamento restrito aos fiscais da fase de transição 360';
+    $('btn-salvar').title = podeSalvar ? '' : 'O salvamento está liberado para os fiscais da fase de transição 360';
   }
 
   // ── Salvar ─────────────────────────────────────────────
@@ -445,7 +445,7 @@
     // para conferir tem de estar informado.
     const pendencias = validar(lerFormulario(), true);
     if (pendencias.length) {
-      showAlert('warn', '<strong>Corrija antes de salvar:</strong><br>' +
+      showAlert('info', '<strong>Quase lá — para salvar, falta:</strong><br>' +
         pendencias.map(e => '• ' + escHtml(e.msg)).join('<br>'));
       const primeiro = pendencias.find(e => e.campo);
       if (primeiro && $(primeiro.campo).focus) $(primeiro.campo).focus();
@@ -459,29 +459,29 @@
     clearTimeout(_timerCalc);
     await calcular();
     if (!ultimoCalc) {
-      showAlert('warn', 'Não foi possível calcular a produção com os dados informados — confira o formulário.');
+      showAlert('info', 'O cálculo não fechou com os dados informados — dê uma conferida no formulário.');
       return;
     }
     const { insp, calc } = ultimoCalc;
     const [ano, mes] = insp.data.split('-').map(Number);
     try {
       if (await db_isMesFechado(user.email, mes, ano)) {
-        showAlert('warn', `A competência <strong>${MESES[mes - 1]}/${ano}</strong> já foi fechada e não aceita novos lançamentos.`);
+        showAlert('info', `A competência <strong>${MESES[mes - 1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
         return;
       }
     } catch (e) { console.warn('[360] Falha ao verificar fechamento:', e); }
     const geram = calc.porFiscal.filter(f => f.geraLancamento && f.lancamentos.length);
-    if (!geram.length && !confirm('Nenhum lançamento de produção será gerado para esta inspeção. Salvar mesmo assim?')) return;
+    if (!geram.length && !confirm('Com estes dados a inspeção não gera pontos de produção. Deseja salvar assim mesmo?')) return;
 
     const btn = $('btn-salvar');
     btn.disabled = true; btn.textContent = '⏳ Salvando…';
     try {
       const r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
-      let msg = `Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
-        `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Os lançamentos seguem para a Conferência.`;
+      let msg = `Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
+        `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
       if (r.preservados.length) {
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
-          'foram mantidos sem alteração.';
+          'já conferidos ficaram como estavam.';
       }
       showAlert('ok', msg);
       limpar(true);
@@ -489,8 +489,8 @@
       listar();
     } catch (e) {
       console.error(e);
-      showAlert('danger', 'Não foi possível salvar: ' + escHtml(e.message) +
-        (/permission/i.test(e.message) ? ' — verifique se sua marcação de participante 360 está ativa no Admin do VISA.' : ''));
+      showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
+        (/permission/i.test(e.message) ? ' Pode ser a sua marcação de participante 360 — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
     } finally {
       btn.textContent = '💾 Salvar inspeção';
       atualizarBotaoSalvar();
@@ -550,14 +550,14 @@
 
   async function editar(numero) {
     const i = await db_getInsp360(numero);
-    if (!i) { showAlert('warn', 'Inspeção não encontrada.'); return; }
+    if (!i) { showAlert('info', 'Não encontramos esta inspeção — ela pode ter sido retirada.'); return; }
     // Decidida pelo gestor (homologada/recusada/fechada): só leitura, como o
     // lançamento manual. salvarInspecao360 confere de novo ao gravar.
     try {
       const decidido = await window.insp360LancamentoDecidido(i);
       if (decidido) { showAlert('info', '🔒 ' + escHtml(window.insp360MsgDecidida(decidido))); return; }
     } catch (e) {
-      showAlert('danger', 'Não foi possível conferir a situação da inspeção: ' + escHtml(e.message));
+      showAlert('danger', 'Não conseguimos conferir a situação da inspeção agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
       return;
     }
     editando = i;
@@ -578,7 +578,7 @@
     for (const f of (i.fiscais || [])) addLinhaFiscal(f.email, false);
     if ((i.fiscais || []).length < 2) addLinhaFiscal('');
     $('alert-area').innerHTML = alerta('info', `Editando a inspeção <strong>${escHtml(i.numero)}</strong>. ` +
-      'Depois que o gestor homologar ou recusar, a inspeção não poderá mais ser alterada.');
+      'Você pode ajustá-la à vontade até a chefia decidir.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     calcular();
   }
@@ -586,10 +586,10 @@
   async function excluir(numero) {
     const i = _lista.find(x => x.numero === numero) || await db_getInsp360(numero);
     if (!i) return;
-    if (!confirm(`Excluir a inspeção ${numero} e os lançamentos dela? Esta ação não pode ser desfeita.`)) return;
+    if (!confirm(`Retirar a inspeção ${numero} e os lançamentos dela? Depois de retirada, ela não volta.`)) return;
     try {
       const n = await excluirInspecao360(i);
-      showAlert('ok', `Inspeção <strong>${escHtml(numero)}</strong> excluída (${n} lançamento(s) removido(s)).`);
+      showAlert('ok', `Inspeção <strong>${escHtml(numero)}</strong> retirada (${n} lançamento(s)).`);
       if (editando && editando.numero === numero) limpar(true);
       listar();
     } catch (e) {
@@ -613,8 +613,8 @@
       ? alerta('ok', '<strong>Participante da transição 360.</strong> As inspeções salvas aqui geram lançamentos de produção ' +
           '(selo <span class="badge badge-360">360</span>) que vão para a Conferência. Enquanto o CVS continuar em uso, a mesma ' +
           'inspeção pode chegar também pela importação do CVS — o gestor homologa uma e recusa a outra.')
-      : alerta('info', '<strong>Modo familiarização.</strong> Você pode preencher e conferir o cálculo da produção; ' +
-          'o salvamento é restrito aos fiscais da fase de transição 360 (marcação no Admin de usuários do VISA).');
+      : alerta('info', '<strong>Modo familiarização.</strong> Fique à vontade para preencher e ver o cálculo da produção. ' +
+          'O salvamento está liberado, por enquanto, para os fiscais da fase de transição 360.');
 
     $('f-modalidade').value = MODALIDADE_360;
     $('f-documento').innerHTML = '<option value="">— selecione —</option>' +

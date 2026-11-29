@@ -294,18 +294,18 @@
   // Motivo pelo qual o lançamento NÃO pode ser editado pelo fiscal, ou null.
   function motivoNaoEditavel(m, user) {
     if (!m) return 'Lançamento não encontrado.';
-    if (m.fiscal_email !== user.email) return 'Este lançamento não é seu.';
+    if (m.fiscal_email !== user.email) return 'Este lançamento pertence a outro fiscal.';
     if (ORIGENS_NAO_MANUAIS.includes(m.origem)) {
       return m.origem === 'insp360'
-        ? 'Lançamento 360 — altere pela página Lançamento 360.'
-        : 'Lançamento importado — somente leitura (corrija na origem).';
+        ? 'Este lançamento é do Lançamento 360 — ajuste-o por aquela página.'
+        : 'Este lançamento vem do CVS/SIM — os ajustes são feitos no sistema de origem.';
     }
     if (!['rascunho', 'enviado', 'recusado'].includes(m.status)) {
-      return 'Este lançamento já foi decidido pelo gestor e não pode mais ser alterado. ' +
-        'Para corrigir, peça ao gestor que o devolva para a fila ("↩ Pendente") na Conferência.';
+      return 'Este lançamento já foi conferido pela chefia. Se precisar de algum ajuste, ' +
+        'peça à chefia para devolvê-lo à conferência — aí ele volta a ficar editável.';
     }
     if (m.status !== 'recusado' && m.pontos_homologado != null) {
-      return 'Este lançamento já tem pontuação homologada e não pode mais ser alterado.';
+      return 'Este lançamento já foi homologado. Se precisar de algum ajuste, peça à chefia para devolvê-lo à conferência.';
     }
     return null;
   }
@@ -320,18 +320,18 @@
     const mes     = Number(document.getElementById('f-mes').value);
     const ano     = Number(document.getElementById('f-ano').value);
 
-    if (!tipoId)  { showAlert('warn', 'Selecione o tipo de atividade.'); return; }
+    if (!tipoId)  { showAlert('info', 'Falta escolher o tipo de atividade.'); return; }
 
     const tipo    = TIPOS_ATIVIDADE.find(t => t.id === tipoId);
     if (tipo && tipo.somenteCsv) {
-      showAlert('warn', `O tipo <strong>[${tipo.codigo}] ${tipo.nome}</strong> só pode ser importado via CSV do VISA e não pode ser lançado manualmente.`);
+      showAlert('info', `O tipo <strong>[${tipo.codigo}] ${tipo.nome}</strong> chega automaticamente pela importação do CVS, então não precisa ser lançado aqui.`);
       return;
     }
 
-    if (!itemNum) { showAlert('warn', 'Selecione o item de pontuação.'); return; }
-    if (!data)    { showAlert('warn', 'Informe a data da atividade.'); return; }
-    if (!desc)    { showAlert('warn', 'Informe uma descrição.'); return; }
-    if (pontos === '') { showAlert('warn', 'Informe os pontos.'); return; }
+    if (!itemNum) { showAlert('info', 'Falta escolher o item de pontuação.'); return; }
+    if (!data)    { showAlert('info', 'Falta informar a data da atividade.'); return; }
+    if (!desc)    { showAlert('info', 'Falta uma breve descrição da atividade.'); return; }
+    if (pontos === '') { showAlert('info', 'Falta informar os pontos.'); return; }
 
     const tabRow  = TABELA_PONTUACAO.find(r => r.item === itemNum);
     const user    = window.currentUser;
@@ -370,7 +370,7 @@
     const fechado = await db_isMesFechado(user.email, mes, ano) ||
       (_edicao && await db_isMesFechado(user.email, Number(_edicao.mes), Number(_edicao.ano)));
     if (fechado) {
-      showAlert('warn', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada e não aceita novos lançamentos.`);
+      showAlert('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
       btns.forEach(b => { b.disabled = false; });
       return;
     }
@@ -383,7 +383,7 @@
       ? { permitido: true }
       : await db_validateDeadlineReleaseDate(data);
     if (!validacaoPrazo.permitido) {
-      showAlert('danger', `⏰ ${validacaoPrazo.mensagem}`);
+      showAlert('warn', `⏰ ${validacaoPrazo.mensagem}`);
       btns.forEach(b => { b.disabled = false; });
       return;
     }
@@ -395,10 +395,11 @@
     if (tipo.codigo === 'PLT') {
       const vistorias = await window.vistoriasImportadasNoDia(user.email, data, editId);
       if (vistorias.length) {
-        showAlert('danger',
-          `🚫 Impossível lançar plantão em data com vistoria(s) do CVS, SIM ou Lançamento 360 com pontuação. ` +
-          `O dia <strong>${fmtData(data)}</strong> já possui <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) que geram pontos.`);
+        showAlert('info',
+          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
+          `vistoria(s) com pontuação (CVS, SIM ou Lançamento 360). O plantão fiscal não soma com ` +
+          `vistorias no mesmo dia, por isso não dá para lançá-lo nesta data. ` +
+          `Se alguma dessas vistorias foi registrada por engano, corrigindo-a o plantão fica liberado.`);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -410,10 +411,10 @@
       if (typeof window.fiscalEscaladoNoDia === 'function') {
         const escala = await window.fiscalEscaladoNoDia(user.nome || '', data);
         if (escala.status === 'nao_escalado') {
-          showAlert('danger',
-            `🚫 Você não consta na escala de plantão da gerência (VISA) no dia <strong>${fmtData(data)}</strong>. ` +
-            `O lançamento de Plantão fiscal só é permitido para o fiscal escalado na data. ` +
-            `Havendo troca ou substituição, solicite à gerência a atualização da escala antes de lançar.`);
+          showAlert('info',
+            `A escala de plantão de <strong>${fmtData(data)}</strong> ainda não traz o seu nome. ` +
+            `Se houve troca ou substituição, é só pedir à gerência para atualizar a escala — ` +
+            `depois disso o lançamento do plantão fica liberado.`);
           btns.forEach(b => { b.disabled = false; });
           return;
         }
@@ -425,10 +426,10 @@
     if (tipo.codigo === 'OPF') {
       const vistorias = await window.vistoriasNoDia(user.email, data, editId);
       if (vistorias.length) {
-        showAlert('danger',
-          `🚫 Impossível lançar operação fiscal em data com vistoria(s). ` +
-          `O dia <strong>${fmtData(data)}</strong> já possui <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) (CVS, SIM ou Lançamento 360) — operação fiscal não é cumulativa com vistoria no mesmo dia.`);
+        showAlert('info',
+          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
+          `vistoria(s) (CVS, SIM ou Lançamento 360). A operação fiscal não soma com vistorias no ` +
+          `mesmo dia, por isso não dá para lançá-la nesta data.`);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -444,11 +445,11 @@
       const diaInteiro = await window.atividadesDiaInteiroNoDia(user.email, data, editId, tipo.codigo);
       if (diaInteiro.length) {
         const existente = diaInteiro[0];
-        showAlert('danger',
-          `🚫 Já existe <strong>${existente.tipo_nome || existente.tipo_codigo}</strong> lançado(a) em ` +
-          `<strong>${fmtData(data)}</strong>. O Plantão fiscal não é cumulativo com Operação fiscal ` +
-          `nem com Serviços técnicos, e cada uma dessas atividades de dia inteiro (48 pontos) só pode ` +
-          `ser lançada uma vez por dia. Operação fiscal e Serviços técnicos podem ser lançados no mesmo dia.`);
+        showAlert('info',
+          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${escHtml(existente.tipo_nome || existente.tipo_codigo)}</strong> lançado(a). ` +
+          `Plantão, operação fiscal e serviços técnicos contam como um dia inteiro (48 pontos), então ` +
+          `cada um entra uma vez por dia e o plantão não soma com os outros dois. ` +
+          `Operação fiscal e serviços técnicos podem, sim, ficar no mesmo dia.`);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -456,7 +457,7 @@
 
     const pontosNum = Number(pontos);
     if (Number.isNaN(pontosNum)) {
-      showAlert('warn', 'Informe os pontos corretamente.');
+      showAlert('info', 'Confira o valor dos pontos — ele precisa ser um número.');
       btns.forEach(b => { b.disabled = false; });
       return;
     }
@@ -465,9 +466,10 @@
     const validacaoOcorr = await validarLimitePontosOcorrenciaDia(user.email, mes, ano, data);
     if (!validacaoOcorr.ok) {
       const tipoLabel = TIPO_LABELS_OCR[validacaoOcorr.ocorrencia.tipo] || validacaoOcorr.ocorrencia.tipo;
-      showAlert('danger',
-        `🚫 O dia <strong>${fmtData(data)}</strong> está coberto pela ocorrência aceita de ` +
-        `<strong>${tipoLabel}</strong>. Não é permitido lançar atividades em dias cobertos por ocorrência.`
+      showAlert('info',
+        `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
+        `já registrado, então esse dia não recebe outros lançamentos. Se a data da ocorrência ` +
+        `estiver errada, fale com a chefia para ajustá-la.`
       );
       btns.forEach(b => { b.disabled = false; });
       return;
@@ -522,20 +524,20 @@
             progressLabel.textContent = `Enviando arquivo… ${pct}%`;
           });
           progressWrap.style.display = 'none';
-          showAlert('ok', `Atividade <strong>${controle}</strong> salva com status <em>${status}</em> e anexo enviado! <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
+          showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}, com o anexo. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
         } catch (uploadErr) {
           progressWrap.style.display = 'none';
           uploadFalhou = true;
-          showAlert('warn', `Atividade salva, mas houve um erro ao enviar o anexo: ${escHtml(uploadErr.message)}`);
+          showAlert('warn', `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus Lançamentos.`);
         }
       } else {
-        showAlert('ok', `Atividade <strong>${controle}</strong> salva com status <em>${status}</em>! <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
+        showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
       }
 
       if (_edicao && uploadFalhou) return;
       if (_edicao) {
-        const txt = { rascunho: 'salvo como rascunho', enviado: 'atualizado e enviado para supervisão' }[status] || 'atualizado';
-        showAlert('ok', `Lançamento <strong>${escHtml(controle)}</strong> ${txt}. Voltando para Meus Lançamentos…`);
+        const txt = { rascunho: 'guardado como rascunho', enviado: 'atualizado e enviado para conferência' }[status] || 'atualizado';
+        showAlert('ok', `Pronto! O lançamento <strong>${escHtml(controle)}</strong> foi ${txt}. Voltando para Meus Lançamentos…`);
         setTimeout(() => { window.location.href = 'meus-lancamentos.html'; }, 1500);
         return;
       }
@@ -545,7 +547,7 @@
       document.getElementById('f-mes').value  = mes;
       document.getElementById('f-ano').value  = ano;
     } catch (e) {
-      showAlert('danger', 'Erro ao salvar: ' + e.message);
+      showAlert('danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + '). Confira a conexão e tente de novo — nada do que você digitou foi perdido.');
     } finally {
       btns.forEach(b => { b.disabled = false; });
     }
@@ -582,7 +584,7 @@
         const fechado = await db_isMesFechado(user.email, mes, ano);
         if (fechado) {
           document.getElementById('comp-fechado-alert').innerHTML =
-            alerta('warn', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada e não aceita novos lançamentos.`);
+            alerta('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
           document.getElementById('comp-fechado-alert').style.display = '';
           document.getElementById('grupo-anexo-pdf').style.display = 'none';
         } else {
@@ -617,9 +619,9 @@
       const ocorrConflito = await verificarOcorrenciaParaData(user.email, mes, ano, data);
       if (ocorrConflito) {
         const tipoLabel = TIPO_LABELS_OCR[ocorrConflito.tipo] || ocorrConflito.tipo;
-        alertDataEl.innerHTML = alerta('danger',
-          `🚫 O dia <strong>${fmtData(data)}</strong> está coberto pela ocorrência aceita de ` +
-          `<strong>${tipoLabel}</strong>. Não é permitido lançar atividades nesse dia.`
+        alertDataEl.innerHTML = alerta('info',
+          `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
+          `já registrado, então esse dia não recebe outros lançamentos.`
         );
         alertDataEl.style.display = '';
       } else {
@@ -654,14 +656,14 @@
   async function carregarEdicao(id, user) {
     const form = document.getElementById('form-lancamento');
     const bloquear = (msg) => {
-      showAlert('warn', escHtml(msg) + ' <a href="meus-lancamentos.html">Voltar para Meus Lançamentos</a>');
+      showAlert('info', escHtml(msg) + ' <a href="meus-lancamentos.html">Voltar para Meus Lançamentos</a>');
       form.querySelectorAll('input,select,textarea').forEach(el => { el.disabled = true; });
       // Esconde (não só desabilita): a checagem de competência fechada, que
       // roda em paralelo no carregamento, reabilita os botões.
       ['btn-rascunho', 'btn-enviar'].forEach(b => { document.getElementById(b).style.display = 'none'; });
     };
     let m = null;
-    try { m = await db_getManualPorId(id); } catch (e) { bloquear('Erro ao carregar o lançamento: ' + e.message); return; }
+    try { m = await db_getManualPorId(id); } catch (e) { bloquear('Não conseguimos abrir o lançamento agora (' + e.message + '). Tente de novo em instantes.'); return; }
     const motivo = motivoNaoEditavel(m, user);
     if (motivo) { bloquear(motivo); return; }
     _edicao = m;
@@ -698,15 +700,15 @@
       btnRascunho.style.display = 'none';
       btnEnviar.textContent = '💾 Salvar alterações';
       banner.innerHTML = alerta('info',
-        '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a homologação. Você pode alterá-lo ' +
-        'até o gestor decidir: as validações são refeitas e o gestor vê o selo <strong>✏️ Alterado</strong>.');
+        '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a conferência. Você pode ajustá-lo ' +
+        'à vontade até a chefia decidir — a chefia verá que ele foi atualizado.');
     } else if (m.status === 'recusado') {
       btnRascunho.style.display = 'none';
       btnEnviar.textContent = '📤 Corrigir e Reenviar';
-      banner.innerHTML = alerta('warn',
-        '<strong>⚠️ Lançamento recusado.</strong>' +
-        (m.motivo_recusa ? ' Motivo: ' + escHtml(m.motivo_recusa) : '') +
-        '<br>Corrija e reenvie: ele volta para a fila de homologação.');
+      banner.innerHTML = alerta('info',
+        '<strong>📝 Lançamento devolvido pela chefia.</strong>' +
+        (m.motivo_recusa ? ' Observação: ' + escHtml(m.motivo_recusa) : '') +
+        '<br>Ajuste o que for preciso e reenvie — ele volta para a conferência.');
     } else {
       banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong>.');
     }
