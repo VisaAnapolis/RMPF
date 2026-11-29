@@ -354,7 +354,7 @@ for item in pendentes:
     # Mesmo texto do aviso enviado pela Conferência (conferencia.html) — mudar junto.
     titulo = "📝 Lançamento devolvido pela chefia"
     corpo  = (f"O lançamento {controle} foi devolvido. Observação da chefia: {motivo}. "
-              f"Se for lançamento manual, é só ajustar e reenviar em Meus Lançamentos; "
+              f"Se for uma atividade extra inspeção, é só ajustar e reenviar em Meus Lançamentos; "
               f"se veio do CVS, converse com a chefia para a reavaliação.")
 
     if DRY_RUN:
