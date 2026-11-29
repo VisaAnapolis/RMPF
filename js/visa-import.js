@@ -2018,7 +2018,42 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               // volta à conferência — é o que fecha o furo de alterações feitas
               // no transacional depois da homologação.
               const _homologado = existing.status === 'aceito' || existing.status === 'homologado';
-              if (_homologado) {
+              // ── Correção OPF → SRV (corrige-opf-srv.html, RN-NCU-009) ──
+              // Vistoria homologada (ou reaberta por esse conflito) que a OPF do
+              // dia zerou; a OPF virou Serviço técnico e a vistoria volta a
+              // pontuar. Decisão da gerência: grava a pontuação devida JÁ
+              // homologada, sem devolver à conferência, e limpa os alertas de
+              // zeragem/reabertura. Só quando a única diferença da origem é a
+              // pontuação e nada mais zera a vistoria; senão a marca cai e segue
+              // o fluxo normal (o administrador decide na Conferência).
+              const _marcaOpfSrv = existing.restaurar_pontos_opf_srv === true;
+              const _restauraOpfSrv = _marcaOpfSrv && !zeradoMotivo &&
+                (Number(updateData.pontos) || 0) > 0 &&
+                visaDiffOrigem(existing, updateData).every(d => d.campo === 'pontos');
+              if (_marcaOpfSrv) {
+                updateData.restaurar_pontos_opf_srv = null;
+                updateData.restaurar_fator_opf_srv = null;
+              }
+              if (_restauraOpfSrv) {
+                const _fatorR = Number(existing.restaurar_fator_opf_srv) || 1;
+                updateData.status = 'aceito';
+                updateData.pontos_homologado = Math.round(Number(updateData.pontos) * _fatorR * 100) / 100;
+                updateData.reaberto_tipo = null;
+                updateData.reaberto_motivo = null;
+                updateData.reaberto_diff = null;
+                updateData.reaberto_em = null;
+                updateData.reaberto_pontos_homologado_anterior = null;
+                updateData.restaurado_opf_srv_importacao_em = new Date().toISOString();
+                anota('restaurar_opf_srv', {
+                  controle: controleVisa, fiscal: emailFiscal, cnae: alvo.cnae, data: dataISO,
+                  status_atual: existing.status,
+                  motivo: 'Operação fiscal do dia convertida em Serviços técnicos: pontuação devida (' +
+                          updateData.pontos + ' pt) gravada e homologada (correção da transição 360)',
+                });
+                onProgress(
+                  `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: operação fiscal do dia virou ` +
+                  `Serviços técnicos — vistoria homologada com ${updateData.pontos} pt.`, 'info');
+              } else if (_homologado) {
                 const _diff = visaDiffOrigem(existing, updateData);
                 if (!_diff.length) {
                   // Nada que justifique reabrir. Ainda assim os campos
