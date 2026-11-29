@@ -1095,3 +1095,20 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
   .i360-fiscal-linha { grid-template-columns: 1fr auto; }
   .i360-fiscal-linha > label { grid-column: 1 / -1; }
 }
+
+/* Meus Lançamentos: lançamento alcançado pelo calendário do Dashboard
+   (?dia=…). Pisca em azul e some — na linha da tabela e no cartão do celular. */
+@keyframes rmpf-linha-destaque {
+  0%, 60% { background: var(--azulP); box-shadow: 0 0 0 2px var(--azul) inset; }
+  100%    { background: transparent;  box-shadow: 0 0 0 0 transparent inset; }
+}
+.rmpf-table tbody tr[data-dia] { scroll-margin-top: 140px; }   /* cabeçalho fixo + cabeçalho da tabela */
+.rmpf-table tbody tr.linha-destaque,
+.rmpf-table tbody tr.linha-destaque:hover { animation: rmpf-linha-destaque 3s ease-out; }
+@media (max-width: 700px) { .rmpf-table tbody tr[data-dia] { scroll-margin-top: 76px; } }
+@media (prefers-reduced-motion: reduce) {
+  .rmpf-table tbody tr.linha-destaque,
+  .rmpf-table tbody tr.linha-destaque:hover {
+    animation: none; background: var(--azulP); box-shadow: 0 0 0 2px var(--azul) inset;
+  }
+}
