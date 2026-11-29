@@ -195,6 +195,37 @@ function _visaAutoToastHide(delayMs) {
 
 // Verifica se o CSV de inspeções mudou desde a última importação automática e,
 // em caso afirmativo, importa para todos os fiscais na competência aberta.
+// Revalidação do mês disparada por mudança no Lançamento 360 (sem reimportar
+// CSV). Usada quando os CSVs não mudaram e também quando os SHAs do GitHub não
+// puderam ser apurados — o 360 não depende dos CSVs.
+async function _visaRevalidar360(user, mes, ano, state, rev360) {
+  if (typeof window.revalidarMesVISA !== 'function') return;
+  const _t0 = Date.now();
+  const _r0 = (typeof window.rmReadsSession === 'function') ? window.rmReadsSession() : 0;
+  if (typeof window.rmSetReadContext === 'function') window.rmSetReadContext('revalida_360');
+  try {
+    const r = await window.revalidarMesVISA({
+      mes, ano, onProgress: () => {},
+      quemEmail: user.email, quemNome: user.nome || user.email,
+    });
+    await registrarImportStateVisa(r, mes, ano, null, {
+      tipo: 'revalida_360', dur_s: Math.round((Date.now() - _t0) / 1000),
+      leituras: (typeof window.rmReadsSession === 'function') ? (window.rmReadsSession() - _r0) : null,
+      state, insp360Rev: rev360,
+    });
+    const reab = (r && r.reabertos_incompat) || 0;
+    if (reab) {
+      _visaAutoMsg(`🔄 ${reab} lançamento(s) reaberto(s) por incompatibilidade com o Lançamento 360 — confira na Conferência.`, 'warn');
+      _visaAutoToastHide(12000);
+    }
+  } catch (e) {
+    // Lock ocupado (importação em andamento) — tenta no próximo ciclo.
+    if (!/andamento/i.test(String(e && e.message || ''))) {
+      console.warn('[VISA auto-import] Falha na revalidação do 360:', e && e.message);
+    }
+  }
+}
+
 async function verificarEImportarVISA(user) {
   if (_visaAutoRodando) return;
   if (!user || user.perfil !== 'Administrador') return;
@@ -213,64 +244,45 @@ async function verificarEImportarVISA(user) {
     }
     if (!window.visaMesAberto(mes, ano)) return;
 
-    // 2. SHAs atuais de TODOS os CSVs que a importação consome (1 request)
-    let blobShas;
-    try {
-      blobShas = await visaBlobShasAtuais();
-    } catch (e) {
-      // Token ausente/expirado ou falha de rede — não quebra a página.
-      console.warn('[VISA auto-import] Não foi possível obter os SHAs dos CSVs:', e.message);
-      return;
-    }
-    if (!blobShas || !blobShas[VISA_AUTO_IMPORT_ARQUIVO]) return;
-
-    // 3. Comparar com o estado salvo. Estado no formato antigo (commit_sha /
-    //    commit_sha_cnae) conta como "mudou": dispara uma importação extra,
-    //    idempotente, e já grava o formato novo.
+    // 2. Estado salvo + marca do Lançamento 360 (1 leitura cada). Lidos ANTES
+    //    dos SHAs do GitHub: a revalidação do 360 não depende dos CSVs, então
+    //    falha no GitHub (token ausente/expirado, rede) não pode impedi-la.
+    //    Um salvamento no 360 durante a rodada fica com marca mais nova e é
+    //    pego no próximo ciclo.
     let state = {};
     try { state = await window.db_getImportState(); } catch (_) {}
     const st = state && state.visa;
-
-    // Marca do Lançamento 360 (1 leitura). Lida ANTES de rodar: um salvamento
-    // no 360 durante a rodada fica com marca mais nova e é pego no próximo ciclo.
     let rev360 = null;
     try {
       if (typeof window.db_getRevisaoInsp360 === 'function') rev360 = await window.db_getRevisaoInsp360();
     } catch (_) { rev360 = null; }
     const mudou360 = rev360 != null && rev360 > (Number(state && state.insp360_rev) || 0);
 
+    // 3. SHAs atuais de TODOS os CSVs que a importação consome (1 request)
+    let blobShas = null;
+    try {
+      blobShas = await visaBlobShasAtuais();
+    } catch (e) {
+      // Token ausente/expirado ou falha de rede — não quebra a página.
+      console.warn('[VISA auto-import] Não foi possível obter os SHAs dos CSVs:', e.message);
+      blobShas = null;
+    }
+    if (!blobShas || !blobShas[VISA_AUTO_IMPORT_ARQUIVO]) {
+      // Sem como saber se os CSVs mudaram: não reimporta, mas o 360 segue
+      // sendo revalidado.
+      if (mudou360) await _visaRevalidar360(user, mes, ano, state, rev360);
+      return;
+    }
+
+    // Estado no formato antigo (commit_sha / commit_sha_cnae) conta como
+    // "mudou": dispara uma importação extra, idempotente, e já grava o novo.
     if (st && st.blob_shas && !visaShasMudaram(st.blob_shas, blobShas) &&
         Number(st.mes) === Number(mes) && Number(st.ano) === Number(ano)) {
       // CSVs sem mudança. Se o 360 mudou, só a revalidação do mês: ela aplica
       // aos lançamentos 360 dos colegas as regras do dia (plantão, escala,
       // operação fiscal, relatório técnico, ocorrência) que a importação do
       // CSV aplica na criação — sem reimportar nada.
-      if (mudou360 && typeof window.revalidarMesVISA === 'function') {
-        const _t0 = Date.now();
-        const _r0 = (typeof window.rmReadsSession === 'function') ? window.rmReadsSession() : 0;
-        if (typeof window.rmSetReadContext === 'function') window.rmSetReadContext('revalida_360');
-        try {
-          const r = await window.revalidarMesVISA({
-            mes, ano, onProgress: () => {},
-            quemEmail: user.email, quemNome: user.nome || user.email,
-          });
-          await registrarImportStateVisa(r, mes, ano, null, {
-            tipo: 'revalida_360', dur_s: Math.round((Date.now() - _t0) / 1000),
-            leituras: (typeof window.rmReadsSession === 'function') ? (window.rmReadsSession() - _r0) : null,
-            state, insp360Rev: rev360,
-          });
-          const reab = (r && r.reabertos_incompat) || 0;
-          if (reab) {
-            _visaAutoMsg(`🔄 ${reab} lançamento(s) reaberto(s) por incompatibilidade com o Lançamento 360 — confira na Conferência.`, 'warn');
-            _visaAutoToastHide(12000);
-          }
-        } catch (e) {
-          // Lock ocupado (importação em andamento) — tenta no próximo ciclo.
-          if (!/andamento/i.test(String(e && e.message || ''))) {
-            console.warn('[VISA auto-import] Falha na revalidação do 360:', e && e.message);
-          }
-        }
-      }
+      if (mudou360) await _visaRevalidar360(user, mes, ano, state, rev360);
       return; // já importado para esta versão dos CSVs
     }
 
