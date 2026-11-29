@@ -48,6 +48,41 @@ async function updateManual(id, data) {
   });
 }
 
+// Decisão do gestor (Conferência) gravada em TRANSAÇÃO, conferindo antes que
+// cada lançamento ainda está como o gestor o viu na tela: mesmo status e mesma
+// `revisao_fiscal` (o fiscal pode editar o lançamento até a decisão — manual
+// em lancamento.html?editar=ID, 360 na regravação da inspeção). Se algum mudou
+// entre abrir o modal e decidir, nada é gravado e o erro (code
+// 'LANCAMENTO_ALTERADO') pede para recarregar — senão a homologação valeria
+// para a versão antiga.
+//   itens: [{ id, patch, esperado: { status, revisao_fiscal } }]
+async function decidirManuais(itens) {
+  const lista = Array.isArray(itens) ? itens : [];
+  if (!lista.length) return;
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  await window.db.runTransaction(async tx => {
+    const refs = lista.map(i => window.db.collection('manuais').doc(i.id));
+    const snaps = [];
+    for (const r of refs) snaps.push(await tx.get(r));
+    snaps.forEach((snap, k) => {
+      const esp = lista[k].esperado || {};
+      const atual = snap.exists ? snap.data() : null;
+      const mudou = !atual ||
+        (esp.status != null && atual.status !== esp.status) ||
+        (Number(atual.revisao_fiscal) || 0) !== (Number(esp.revisao_fiscal) || 0);
+      if (mudou) {
+        const quem = (atual && (atual.fiscal_nome || atual.fiscal_email)) || lista[k].id;
+        const err = new Error(
+          `O lançamento de ${quem} foi alterado (pelo fiscal ou pela importação) depois que ` +
+          `esta tela foi carregada. Nada foi gravado — recarregue a Conferência e confira de novo.`);
+        err.code = 'LANCAMENTO_ALTERADO';
+        throw err;
+      }
+    });
+    refs.forEach((r, k) => tx.update(r, { ...lista[k].patch, updated_at: ts }));
+  });
+}
+
 async function deleteManual(id) {
   await window.db.collection('manuais').doc(id).delete();
 }
@@ -860,7 +895,9 @@ async function db_getDeadlineConfig() {
   if (!doc.exists) return { dias_prazo: 7, ativo: true };
   const d = doc.data();
   return {
-    dias_prazo: Number(d.dias_prazo || 7),
+    // `??` e não `||`: prazo 0 (só o próprio dia) é um valor válido da
+    // Parametrização e virava 7 com `||`.
+    dias_prazo: Number(d.dias_prazo ?? 7),
     ativo: Boolean(d.ativo !== false),
   };
 }
@@ -1453,6 +1490,7 @@ window.db_getManuaisPorData   = getManuaisPorData;
 window.db_getManuaisRecusados = getManuaisRecusados;
 window.db_createManual        = createManual;
 window.db_updateManual        = updateManual;
+window.db_decidirManuais      = decidirManuais;
 window.db_deleteManual        = deleteManual;
 window.db_deleteLancamentosDia = deleteLancamentosDia;
 window.db_deleteManuaisTodosMes = deleteManuaisTodosMes;

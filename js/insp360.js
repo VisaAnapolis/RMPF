@@ -406,11 +406,28 @@
         else if (ehTravado(atual)) preservados.push(atual);
         else {
           // 3º fiscal em diante já autorizado pelo gestor: regravar a inspeção
-          // não o devolve para 'pendente' (a autorização é definitiva).
-          if (atual.terceiro_autorizado === true && data.status === 'pendente') {
-            data.status = 'enviado';
-            data.motivo_pendencia = null;
+          // não o devolve para 'pendente' — desde que a EQUIPE seja a mesma que
+          // o gestor autorizou. Fiscal incluído, trocado ou retirado revoga a
+          // autorização e o lançamento volta a aguardar o gestor (RN-CNF-008).
+          if (atual.terceiro_autorizado === true) {
+            if (window.autorizacaoTerceiroVigente(atual, data.fiscais_participantes)) {
+              if (data.status === 'pendente') {
+                data.status = 'enviado';
+                data.motivo_pendencia = null;
+              }
+            } else {
+              data.terceiro_autorizado = false;
+              data.terceiro_autorizado_equipe = null;
+              data.terceiro_autorizado_revogado_em = new Date().toISOString();
+              if (data.status === 'pendente') data.motivo_pendencia = window.MOTIVO_EQUIPE_ALTERADA;
+            }
           }
+          // Edição depois do envio: a Conferência confere esta revisão ao
+          // decidir, para não homologar a versão que o gestor tinha na tela
+          // antes da alteração do fiscal.
+          data.revisao_fiscal = (Number(atual.revisao_fiscal) || 0) + 1;
+          data.alterado_fiscal_em = new Date().toISOString();
+          data.alterado_fiscal_por = usuario.email;
           atualizar.push({ id, data });
         }
       }

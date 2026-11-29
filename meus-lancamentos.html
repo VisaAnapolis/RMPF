@@ -116,86 +116,6 @@
       </div>
     </div>
 
-    <!-- Edit modal -->
-    <div id="modal-edit" class="modal-backdrop" style="display:none">
-      <div class="modal">
-        <div class="modal-header">
-          <span>✏️ Editar Lançamento</span>
-          <button class="modal-close" id="modal-close">✕</button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" id="edit-id">
-          <div class="form-group">
-            <label class="form-label">Tipo / Item</label>
-            <input type="text" class="form-control" id="edit-tipo-label" disabled>
-          </div>
-          <div class="form-group">
-            <label class="form-label required" for="edit-data">Data</label>
-            <input type="date" class="form-control" id="edit-data">
-          </div>
-          <div class="form-group">
-            <label class="form-label required" for="edit-desc">Descrição</label>
-            <textarea class="form-control" id="edit-desc" rows="3"></textarea>
-          </div>
-          <div class="form-row cols-2">
-            <div class="form-group">
-              <label class="form-label required" for="edit-pontos">Pontos Solicitados</label>
-              <input type="number" class="form-control" id="edit-pontos" min="0">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="edit-obs">Observações</label>
-              <input type="text" class="form-control" id="edit-obs">
-            </div>
-          </div>
-          <div id="edit-alert"></div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-default" id="modal-close2">Cancelar</button>
-          <button class="btn btn-primary" id="btn-save-edit">💾 Salvar</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Corrigir e Reenviar modal -->
-    <div id="modal-corrigir" class="modal-backdrop" style="display:none">
-      <div class="modal">
-        <div class="modal-header">
-          <span>✏️ Corrigir e Reenviar Lançamento</span>
-          <button class="modal-close" id="corrigir-close">✕</button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" id="corrigir-id">
-          <div id="corrigir-motivo-banner"></div>
-          <div class="form-group">
-            <label class="form-label">Tipo / Item</label>
-            <input type="text" class="form-control" id="corrigir-tipo-label" disabled>
-          </div>
-          <div class="form-group">
-            <label class="form-label required" for="corrigir-data">Data</label>
-            <input type="date" class="form-control" id="corrigir-data">
-          </div>
-          <div class="form-group">
-            <label class="form-label required" for="corrigir-desc">Descrição</label>
-            <textarea class="form-control" id="corrigir-desc" rows="3"></textarea>
-          </div>
-          <div class="form-row cols-2">
-            <div class="form-group">
-              <label class="form-label required" for="corrigir-pontos">Pontos Solicitados</label>
-              <input type="number" class="form-control" id="corrigir-pontos" min="0">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="corrigir-obs">Observações</label>
-              <input type="text" class="form-control" id="corrigir-obs">
-            </div>
-          </div>
-          <div id="corrigir-alert"></div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-default" id="corrigir-close2">Cancelar</button>
-          <button class="btn btn-primary" id="btn-save-corrigir">📤 Reenviar para Conferência</button>
-        </div>
-      </div>
-    </div>
   </main>
   <footer class="app-footer nao-imprimir">
     RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
@@ -296,15 +216,6 @@
   let _user = null;
   let _manuais = [];
   let _fechamento = null;
-  const TIPO_LABELS_OCR = {
-    ferias: 'Férias',
-    licenca_premio_pre_lc548: 'Licença-prêmio anterior à LC 548',
-    licenca_medica: 'Licença Médica',
-    licenca_gestante: 'Licença Gestante',
-    cargo_comissao: 'Cargo em Comissão',
-    afastamento_legal: 'Outros afastamentos funcionais imperativos',
-    outros: 'Outros afastamentos funcionais imperativos',
-  };
 
   function showAlert(type, msg) {
     document.getElementById('alert-area').innerHTML = alerta(type, msg);
@@ -411,6 +322,7 @@
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>`;
         } else {
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>
+                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Alterar até o gestor decidir">✏️ Editar</button>
                    <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Retirar</button>`;
         }
       } else if (m.status === 'aceito') {
@@ -423,10 +335,9 @@
       }
 
       // ── Célula de Anexo ──
-      // O botão "Remover" só é exibido enquanto o lançamento está em rascunho.
-      // Após ser enviado ao administrador (status != 'rascunho'), o fiscal
-      // pode apenas visualizar o anexo, mas não removê-lo.
-      const podeAnexar = !_fechamento && m.status === 'rascunho' && m.origem !== 'visa_csv' && m.origem !== 'sim_csv' && m.origem !== 'insp360';
+      // Anexar/remover enquanto o gestor não decidiu (rascunho ou enviado),
+      // como a edição do lançamento. Decidido, o comprovante fica.
+      const podeAnexar = !_fechamento && ['rascunho', 'enviado'].includes(m.status) && m.pontos_homologado == null && m.origem !== 'visa_csv' && m.origem !== 'sim_csv' && m.origem !== 'insp360';
       let anexoCell = '';
       if (m.anexo_url) {
         const nomeSeguro = escHtml(m.anexo_nome || 'arquivo');
@@ -490,172 +401,12 @@
     } catch(e) { showAlert('danger', 'Erro: ' + escHtml(e.message)); }
   }
 
+  // Edição: o mesmo formulário (e as mesmas validações) do lançamento novo,
+  // em lancamento.html?editar=ID — vale para rascunho, enviado (até o gestor
+  // decidir) e recusado ("Corrigir e Reenviar").
   function editarManual(id) {
-    const m = _manuais.find(x => x.id === id);
-    if (!m || m.status !== 'rascunho') return;
-    document.getElementById('edit-id').value         = id;
-    document.getElementById('edit-tipo-label').value = `[${m.tipo_codigo}] ${m.tipo_nome || ''} — Item ${m.item_pontuacao}`;
-    document.getElementById('edit-data').value        = m.data || '';
-    document.getElementById('edit-desc').value        = m.descricao || '';
-    document.getElementById('edit-pontos').value      = m.pontos ?? '';
-    document.getElementById('edit-obs').value         = m.obs || '';
-    document.getElementById('edit-alert').innerHTML   = '';
-    document.getElementById('modal-edit').style.display = 'flex';
+    window.location.href = 'lancamento.html?editar=' + encodeURIComponent(id);
   }
-
-  async function getOcorrenciaAceitaNoDia(fiscalEmail, dataISO) {
-    if (!dataISO) return null;
-    const parts = String(dataISO).split('-');
-    if (parts.length !== 3) return null;
-    const ano = Number(parts[0]);
-    const mes = Number(parts[1]);
-    if (!ano || !mes) return null;
-    try {
-      const ocorrencias = await db_getOcorrencias(fiscalEmail, mes, ano);
-      const aceitas = ocorrencias.filter(o => o.status === 'aceito');
-      for (const o of aceitas) {
-        const fim = o.data_fim || o.data_inicio;
-        if (dataISO >= o.data_inicio && dataISO <= fim) return o;
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  async function validarPrazoLancamento(dataISO, origem) {
-    if (origem === 'visa_csv' || origem === 'sim_csv' || origem === 'insp360' || origem === 'ocorrencia') {
-      return { permitido: true, mensagem: '' };
-    }
-    return await db_validateDeadlineReleaseDate(dataISO);
-  }
-
-  // Nenhum lançamento é permitido em dia coberto por ocorrência aceita (férias,
-  // licença médica, licença gestante, cargo em comissão, afastamento legal) —
-  // o fiscal está afastado nesse dia, então não há atividade a lançar.
-  async function validarLimitePontosOcorrenciaEdicao(idManual, dataISO) {
-    const ocorrencia = await getOcorrenciaAceitaNoDia(_user.email, dataISO);
-    return { ok: !ocorrencia, ocorrencia };
-  }
-
-  // Bloqueia mover/lançar um Plantão Fiscal (PLT) para uma data que já possui
-  // vistorias importadas do VISA que geram pontos. Vistorias zeradas (ex.: origem
-  // da demanda "PLANTÃO FISCAL") não são impeditivas. Retorna a quantidade ou null.
-  async function bloqueioPlantaoComVistoria(idManual, dataISO) {
-    const m = _manuais.find(x => x.id === idManual);
-    if (!m || m.tipo_codigo !== 'PLT') return null;
-    const vistorias = await window.vistoriasImportadasNoDia(_user.email, dataISO, idManual);
-    return vistorias.length ? vistorias.length : null;
-  }
-
-  // Bloqueia mover/editar um Plantão Fiscal (PLT) para data em que o fiscal
-  // não consta na escala de plantão da gerência (coleção `plantao` do VISA).
-  // Mês sem escala publicada ou falha de leitura não bloqueia (fail-open).
-  async function bloqueioPlantaoForaEscala(idManual, dataISO) {
-    const m = _manuais.find(x => x.id === idManual);
-    if (!m || m.tipo_codigo !== 'PLT') return false;
-    if (typeof window.fiscalEscaladoNoDia !== 'function') return false;
-    const escala = await window.fiscalEscaladoNoDia(_user.nome || '', dataISO);
-    return escala.status === 'nao_escalado';
-  }
-
-  // Bloqueia mover/editar uma Operação Fiscal (OPF) para data com vistoria(s)
-  // importada(s) (VISA/SIM). Decreto item 18: OPF não é cumulativa com vistoria.
-  async function bloqueioOpfComVistoria(idManual, dataISO) {
-    const m = _manuais.find(x => x.id === idManual);
-    if (!m || m.tipo_codigo !== 'OPF') return null;
-    const vistorias = await window.vistoriasNoDia(_user.email, dataISO, idManual);
-    return vistorias.length ? vistorias.length : null;
-  }
-
-  // Bloqueia mover/editar uma atividade de dia inteiro (Plantão, Operação fiscal
-  // ou Serviços técnicos — 48 pts) para uma data que já possui outra dessas
-  // atividades manuais que conflite com ela (Plantão × OPF/SRV, ou o mesmo tipo
-  // repetido). OPF + SRV no mesmo dia é permitido. Retorna o conflitante ou null.
-  async function bloqueioAtividadeDiaInteiro(idManual, dataISO) {
-    const m = _manuais.find(x => x.id === idManual);
-    if (!m || !['PLT', 'OPF', 'SRV'].includes(m.tipo_codigo)) return null;
-    const conflitos = await window.atividadesDiaInteiroNoDia(_user.email, dataISO, idManual, m.tipo_codigo);
-    return conflitos.length ? conflitos[0] : null;
-  }
-
-  document.getElementById('btn-save-edit').addEventListener('click', async () => {
-    const id     = document.getElementById('edit-id').value;
-    const data   = document.getElementById('edit-data').value;
-    const desc   = document.getElementById('edit-desc').value.trim();
-    const pontos = document.getElementById('edit-pontos').value;
-    if (!data || !desc || pontos === '') {
-      document.getElementById('edit-alert').innerHTML = alerta('warn','Preencha todos os campos obrigatórios.');
-      return;
-    }
-    const pontosNum = Number(pontos);
-    if (Number.isNaN(pontosNum)) {
-      document.getElementById('edit-alert').innerHTML = alerta('warn','Informe os pontos corretamente.');
-      return;
-    }
-    try {
-      const validacaoPrazo = await validarPrazoLancamento(data, 'manual');
-      if (!validacaoPrazo.permitido) {
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `⏰ ${validacaoPrazo.mensagem}`);
-        return;
-      }
-      const qtdVisEdit = await bloqueioPlantaoComVistoria(id, data);
-      if (qtdVisEdit) {
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `🚫 Impossível lançar plantão em data com vistoria(s) do CVS, SIM ou Lançamento 360 com pontuação. ` +
-          `O dia <strong>${fmtData(data)}</strong> possui <strong>${qtdVisEdit}</strong> vistoria(s) que geram pontos.`);
-        return;
-      }
-      if (await bloqueioPlantaoForaEscala(id, data)) {
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `🚫 Você não consta na escala de plantão da gerência (VISA) no dia <strong>${fmtData(data)}</strong>. ` +
-          `O Plantão fiscal só é permitido para o fiscal escalado na data — havendo troca ou substituição, ` +
-          `solicite à gerência a atualização da escala.`);
-        return;
-      }
-      const qtdVisOpfEdit = await bloqueioOpfComVistoria(id, data);
-      if (qtdVisOpfEdit) {
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `🚫 Impossível mover operação fiscal para data com vistoria(s). ` +
-          `O dia <strong>${fmtData(data)}</strong> possui <strong>${qtdVisOpfEdit}</strong> vistoria(s) (CVS, SIM ou Lançamento 360).`);
-        return;
-      }
-      const conflitoDiaEdit = await bloqueioAtividadeDiaInteiro(id, data);
-      if (conflitoDiaEdit) {
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `🚫 Já existe <strong>${escHtml(conflitoDiaEdit.tipo_nome || conflitoDiaEdit.tipo_codigo)}</strong> em ` +
-          `<strong>${fmtData(data)}</strong>. O Plantão fiscal não é cumulativo com Operação fiscal nem com ` +
-          `Serviços técnicos, e cada atividade de dia inteiro (48 pts) só pode constar uma vez por dia. ` +
-          `Operação fiscal e Serviços técnicos podem ficar no mesmo dia.`);
-        return;
-      }
-      const validacao = await validarLimitePontosOcorrenciaEdicao(id, data);
-      if (!validacao.ok) {
-        const tipoLabel = TIPO_LABELS_OCR[validacao.ocorrencia.tipo] || validacao.ocorrencia.tipo;
-        document.getElementById('edit-alert').innerHTML = alerta('danger',
-          `🚫 Dia coberto por ocorrência aceita de <strong>${escHtml(tipoLabel)}</strong>. ` +
-          `Não é permitido lançar atividades nesse dia.`
-        );
-        return;
-      }
-      const mEdit = _manuais.find(x => x.id === id);
-      await db_updateManual(id, {
-        data, descricao: desc, pontos: pontosNum,
-        obs: document.getElementById('edit-obs').value.trim(),
-        dispositivo_legal: (mEdit && window.dispositivoLegal) ? window.dispositivoLegal(mEdit.item_pontuacao, pontosNum, false) : (mEdit ? mEdit.dispositivo_legal : null),
-      });
-      document.getElementById('modal-edit').style.display = 'none';
-      showAlert('ok', 'Lançamento atualizado com sucesso.');
-      loadManuais();
-    } catch(e) {
-      document.getElementById('edit-alert').innerHTML = alerta('danger','Erro: '+escHtml(e.message));
-    }
-  });
-
-  ['modal-close','modal-close2'].forEach(id => {
-    document.getElementById(id).addEventListener('click', () => {
-      document.getElementById('modal-edit').style.display = 'none';
-    });
-  });
 
   // ── Modal "Dados do Regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
@@ -686,111 +437,11 @@
     });
   });
 
-  function corrigirManual(id) {
-    const m = _manuais.find(x => x.id === id);
-    if (!m || m.status !== 'recusado') return;
-    document.getElementById('corrigir-id').value         = id;
-    document.getElementById('corrigir-tipo-label').value = `[${m.tipo_codigo}] ${m.tipo_nome || ''} — Item ${m.item_pontuacao}`;
-    document.getElementById('corrigir-data').value        = m.data || '';
-    document.getElementById('corrigir-desc').value        = m.descricao || '';
-    document.getElementById('corrigir-pontos').value      = m.pontos ?? '';
-    document.getElementById('corrigir-obs').value         = m.obs || '';
-    document.getElementById('corrigir-alert').innerHTML   = '';
-    document.getElementById('corrigir-motivo-banner').innerHTML = m.motivo_recusa
-      ? `<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:10px 12px;margin-bottom:12px">
-           <strong>⚠️ Motivo da recusa:</strong><br>${escHtml(m.motivo_recusa)}
-         </div>`
-      : '';
-    document.getElementById('modal-corrigir').style.display = 'flex';
-  }
-
-  document.getElementById('btn-save-corrigir').addEventListener('click', async () => {
-    const id     = document.getElementById('corrigir-id').value;
-    const data   = document.getElementById('corrigir-data').value;
-    const desc   = document.getElementById('corrigir-desc').value.trim();
-    const pontos = document.getElementById('corrigir-pontos').value;
-    if (!data || !desc || pontos === '') {
-      document.getElementById('corrigir-alert').innerHTML = alerta('warn','Preencha todos os campos obrigatórios.');
-      return;
-    }
-    const pontosNum = Number(pontos);
-    if (Number.isNaN(pontosNum)) {
-      document.getElementById('corrigir-alert').innerHTML = alerta('warn','Informe os pontos corretamente.');
-      return;
-    }
-    try {
-      const validacaoPrazo = await validarPrazoLancamento(data, 'manual');
-      if (!validacaoPrazo.permitido) {
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `⏰ ${validacaoPrazo.mensagem}`);
-        return;
-      }
-      const qtdVisCorr = await bloqueioPlantaoComVistoria(id, data);
-      if (qtdVisCorr) {
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `🚫 Impossível lançar plantão em data com vistoria(s) do CVS, SIM ou Lançamento 360 com pontuação. ` +
-          `O dia <strong>${fmtData(data)}</strong> possui <strong>${qtdVisCorr}</strong> vistoria(s) que geram pontos.`);
-        return;
-      }
-      if (await bloqueioPlantaoForaEscala(id, data)) {
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `🚫 Você não consta na escala de plantão da gerência (VISA) no dia <strong>${fmtData(data)}</strong>. ` +
-          `O Plantão fiscal só é permitido para o fiscal escalado na data — havendo troca ou substituição, ` +
-          `solicite à gerência a atualização da escala.`);
-        return;
-      }
-      const qtdVisOpfCorr = await bloqueioOpfComVistoria(id, data);
-      if (qtdVisOpfCorr) {
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `🚫 Impossível mover operação fiscal para data com vistoria(s). ` +
-          `O dia <strong>${fmtData(data)}</strong> possui <strong>${qtdVisOpfCorr}</strong> vistoria(s) (CVS, SIM ou Lançamento 360).`);
-        return;
-      }
-      const conflitoDiaCorr = await bloqueioAtividadeDiaInteiro(id, data);
-      if (conflitoDiaCorr) {
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `🚫 Já existe <strong>${escHtml(conflitoDiaCorr.tipo_nome || conflitoDiaCorr.tipo_codigo)}</strong> em ` +
-          `<strong>${fmtData(data)}</strong>. O Plantão fiscal não é cumulativo com Operação fiscal nem com ` +
-          `Serviços técnicos, e cada atividade de dia inteiro (48 pts) só pode constar uma vez por dia. ` +
-          `Operação fiscal e Serviços técnicos podem ficar no mesmo dia.`);
-        return;
-      }
-      const validacao = await validarLimitePontosOcorrenciaEdicao(id, data);
-      if (!validacao.ok) {
-        const tipoLabel = TIPO_LABELS_OCR[validacao.ocorrencia.tipo] || validacao.ocorrencia.tipo;
-        document.getElementById('corrigir-alert').innerHTML = alerta('danger',
-          `🚫 Dia coberto por ocorrência aceita de <strong>${escHtml(tipoLabel)}</strong>. ` +
-          `Não é permitido lançar atividades nesse dia.`
-        );
-        return;
-      }
-      const mCorrigir = _manuais.find(x => x.id === id);
-      await db_updateManual(id, {
-        data, descricao: desc, pontos: pontosNum,
-        obs: document.getElementById('corrigir-obs').value.trim(),
-        status: 'enviado',
-        motivo_recusa: null,
-        dispositivo_legal: (mCorrigir && window.dispositivoLegal) ? window.dispositivoLegal(mCorrigir.item_pontuacao, pontosNum, false) : (mCorrigir ? mCorrigir.dispositivo_legal : null),
-      });
-      document.getElementById('modal-corrigir').style.display = 'none';
-      showAlert('ok', 'Lançamento corrigido e reenviado para conferência.');
-      loadManuais();
-    } catch(e) {
-      document.getElementById('corrigir-alert').innerHTML = alerta('danger','Erro: '+escHtml(e.message));
-    }
-  });
-
-  ['corrigir-close','corrigir-close2'].forEach(id => {
-    document.getElementById(id).addEventListener('click', () => {
-      document.getElementById('modal-corrigir').style.display = 'none';
-    });
-  });
-
   // Expose to onclick handlers
   window.enviarManual  = enviarManual;
   window.excluirManual = excluirManual;
   window.editarManual  = editarManual;
-  window.corrigirManual = corrigirManual;
+  window.corrigirManual = editarManual;
 
   // ── Anexo ────────────────────────────────────────────
 

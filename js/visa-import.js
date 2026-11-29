@@ -2088,18 +2088,37 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 // Já homologado (e agora reaberto) também conta: homologar o
                 // documento autoriza os pendentes — vale para os lançamentos
                 // decididos antes de a marca existir.
-                const autorizadoGestor = existing.terceiro_autorizado === true || _homologado;
+                // A autorização vale para a EQUIPE autorizada: fiscal incluído,
+                // trocado ou retirado no WCVS revoga a autorização (RN-CNF-008).
+                // Com a lista de fiscais incompleta nesta rodada (RN-IMP-008) não
+                // há como comparar — a autorização é preservada.
+                const _equipeMudou = !fiscaisIncompletos &&
+                  (existing.terceiro_autorizado === true || _homologado) &&
+                  !window.autorizacaoTerceiroVigente(
+                    { ...existing, terceiro_autorizado: true }, nomesParticipantes);
+                const autorizadoGestor = !_equipeMudou &&
+                  (existing.terceiro_autorizado === true || _homologado);
                 const autorizado = autorizadoGestor ||
                   isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap);
+                if (_equipeMudou && existing.terceiro_autorizado === true) {
+                  updateData.terceiro_autorizado = false;
+                  updateData.terceiro_autorizado_equipe = null;
+                  updateData.terceiro_autorizado_revogado_em = new Date().toISOString();
+                }
                 if (autorizadoGestor && existing.terceiro_autorizado !== true) {
                   updateData.terceiro_autorizado = true;
                   updateData.terceiro_autorizado_em = new Date().toISOString();
                   updateData.terceiro_autorizado_por = 'homologação anterior';
+                  updateData.terceiro_autorizado_equipe = window.equipeChave(nomesParticipantes);
                 }
                 if (!autorizado) {
                   updateData.status = 'pendente';
-                  updateData.motivo_pendencia = 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
-                  onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
+                  updateData.motivo_pendencia = _equipeMudou
+                    ? window.MOTIVO_EQUIPE_ALTERADA
+                    : 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
+                  onProgress(_equipeMudou
+                    ? `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: equipe alterada no WCVS depois da autorização — volta a pendente.`
+                    : `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
                 } else if (existing.status === 'pendente') {
                   updateData.status = 'enviado';
                   updateData.motivo_pendencia = null;

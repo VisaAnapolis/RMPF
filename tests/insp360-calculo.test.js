@@ -282,6 +282,45 @@ test('salvar: inspeção + lançamentos só para participantes 360; edição res
   assert.equal(await db_getInsp360(r.numero), null);
 });
 
+test('360: autorização do 3º fiscal vale para a equipe; edição grava a revisão do fiscal', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
+  const D = { email: 'd@teste', nome: 'Davi Dias' };
+  const insp = { ...formulario(CASOS[0]), fiscais: [A, B, C].map(f => ({ ...f, eh360: true })) };
+  const r = await salvarInspecao360({ insp, calc: await calcularInspecao360(insp, ctx), existente: null, usuario: A });
+  const idC = db.todos('manuais').find(m => m.fiscal_email === C.email).id;
+  assert.equal(db._col('manuais').get(idC).status, 'pendente');
+  assert.equal(db._col('manuais').get(idC).revisao_fiscal, undefined, 'criação não é revisão');
+
+  // Gestor autoriza (como a Conferência grava).
+  const autorizado = {
+    ...db._col('manuais').get(idC), status: 'enviado', motivo_pendencia: null,
+    terceiro_autorizado: true, terceiro_autorizado_equipe: equipeChave([A.nome, B.nome, C.nome]),
+  };
+  db._col('manuais').set(idC, autorizado);
+
+  // Fiscal corrige o nº do documento: mesma equipe → continua autorizado.
+  const insp2 = { ...insp, numeroDoc: '555' };
+  await salvarInspecao360({ insp: insp2, calc: await calcularInspecao360(insp2, ctx), existente: await db_getInsp360(r.numero), usuario: A });
+  let dC = db._col('manuais').get(idC);
+  assert.equal(dC.status, 'enviado');
+  assert.equal(dC.terceiro_autorizado, true);
+  assert.equal(dC.revisao_fiscal, 1, 'cada regravação é uma revisão');
+  assert.ok(dC.alterado_fiscal_em);
+
+  // Davi entra como 4º fiscal: equipe mudou → C volta a pendente.
+  const insp3 = { ...insp2, fiscais: [A, B, C, D].map(f => ({ ...f, eh360: true })) };
+  await salvarInspecao360({ insp: insp3, calc: await calcularInspecao360(insp3, ctx), existente: await db_getInsp360(r.numero), usuario: A });
+  dC = db._col('manuais').get(idC);
+  assert.equal(dC.status, 'pendente');
+  assert.equal(dC.terceiro_autorizado, false);
+  assert.equal(dC.motivo_pendencia, MOTIVO_EQUIPE_ALTERADA);
+  assert.equal(db.todos('manuais').find(m => m.fiscal_email === D.email).status, 'pendente');
+});
+
 test('origem insp360 nas regras de não cumulatividade', () => {
   const plt360 = { origem: 'insp360', tipo_codigo: 'PLT', status: 'enviado' };
   const vis360 = { origem: 'insp360', tipo_codigo: 'VIS', status: 'enviado' };
