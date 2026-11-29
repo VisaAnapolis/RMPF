@@ -134,7 +134,9 @@
 <script src="js/guard.js"></script>
 <script src="js/plantao-escala.js"></script>
 <script src="js/visa-import.js"></script>
-<script src="js/corrige-opf-srv.js"></script>
+<!-- ?v= amarra o JS a este HTML: logo após uma publicação o CDN do Pages pode
+     servir o .js antigo (até 10 min) com o .html novo. Mudou o JS → mude o v. -->
+<script src="js/corrige-opf-srv.js?v=2026112902"></script>
 <script>
   let _user = null;
   let _ultima = null;   // { mes, ano, itens } da última simulação
@@ -168,7 +170,15 @@
   }
 
   // Lê o mês inteiro, apura quem está com a competência fechada e classifica.
+  function exigirScriptAtual() {
+    if (typeof window.vistoriaZeradaPelaOpf !== 'function' || typeof window.montarPatchRestauroVistoria !== 'function') {
+      throw new Error('o navegador carregou uma versão antiga do script desta página. ' +
+        'Recarregue com Ctrl+Shift+R (ou aguarde alguns minutos) e simule de novo.');
+    }
+  }
+
   async function apurar(mes, ano) {
+    exigirScriptAtual();
     const todos = await window.db_getManuaisTodos(mes, ano);
     const emails = [...new Set(todos.filter(m => window.ehOpfManual(m)).map(m => m.fiscal_email).filter(Boolean))];
     const fechados = new Set();
