@@ -65,6 +65,16 @@ o que vem do `inspecoes.csv`, porque as regras reconhecem a origem `insp360`
 mudou → roda só `revalidarMesVISA` (mesmo lock, sem reimportar). A importação
 completa também carimba a marca. No painel de execuções aparece como `revalida_360`.
 
+**O 360 não depende dos CSVs.** Nenhuma validação do 360 lê `.csv`: o que fica
+para depois é só o que o fiscal não tem permissão de ler (dados dos colegas), e
+quem confere é a sessão de administrador. Por isso a marca do 360 é lida
+**antes** dos SHAs dos CSVs no GitHub: se essa consulta falhar (token
+ausente/expirado, rede) ou faltar o `inspecoes.csv`, a importação é pulada, mas
+a revalidação do 360 roda mesmo assim (`_visaRevalidar360`). Antes de nov/2026
+a falha no GitHub encerrava o ciclo e os lançamentos 360 dos colegas ficavam
+com a pontuação nominal até o GitHub voltar. Teste:
+`tests/visa-auto-import-360.test.js`.
+
 **Casos próprios do 360 em `revalidarCruzadoMes`** (o caminho do CSV não muda):
 - dia coberto por ocorrência aceita → lançamento 360 **não homologado é excluído**
   (o CSV nem o criaria); homologado é reaberto, como no CSV;
@@ -136,5 +146,6 @@ CVS e pelo 360 sai igual campo a campo (média, baixa, dupla, trio, extras sob o
 teto, alta ocupando o teto, área 80/150 m², não-VIS, não entregue, CNAE sem
 competência); regras do dia do fiscal logado; gravação/edição/travas/exclusão;
 origens nas regras de não cumulatividade; duplicidade CVS×360.
+`tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
