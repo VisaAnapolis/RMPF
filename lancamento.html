@@ -128,8 +128,13 @@
         </div>
 
         <div class="btn-group mt-3">
-          <button type="button" class="btn btn-default" id="btn-rascunho">💾 Salvar Rascunho</button>
-          <button type="button" class="btn btn-primary" id="btn-enviar">📤 Enviar para Supervisão</button>
+          <!-- "Salvar Rascunho" oculto: o lançamento enviado pode ser editado
+               até a decisão da chefia (lancamento.html?editar=ID), então o
+               rascunho só acrescentava um passo — e o risco de o fiscal achar
+               que enviou. Rascunhos antigos seguem editáveis e com "Enviar"
+               em Meus Lançamentos. -->
+          <button type="button" class="btn btn-default" id="btn-rascunho" style="display:none">💾 Salvar Rascunho</button>
+          <button type="button" class="btn btn-primary" id="btn-enviar">📤 Enviar para conferência</button>
           <a href="meus-lancamentos.html" class="btn btn-default" id="btn-cancelar-edicao" style="display:none">Cancelar</a>
         </div>
       </form>
@@ -710,7 +715,9 @@
         (m.motivo_recusa ? ' Observação: ' + escHtml(m.motivo_recusa) : '') +
         '<br>Ajuste o que for preciso e reenvie — ele volta para a conferência.');
     } else {
-      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong>.');
+      // Rascunho antigo (de antes de o botão sair): só "Enviar".
+      btnEnviar.textContent = '📤 Enviar para conferência';
+      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong> — ao enviar, ele segue para a conferência e você ainda pode ajustá-lo até a decisão da chefia.');
     }
     banner.style.display = '';
   }
