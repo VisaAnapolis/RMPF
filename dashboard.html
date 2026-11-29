@@ -149,6 +149,12 @@
         border-bottom: 1px solid var(--cinzaB);
         vertical-align: middle;
       }
+      /* Nome sem quebra; colunas numéricas/status encolhem ao conteúdo (width:1%)
+         e a coluna do nome fica com todo o espaço restante. */
+      .admin-mini-resumo tbody td:first-child { white-space: nowrap; }
+      .admin-mini-resumo thead th.th-num,
+      .admin-mini-resumo tbody td.td-num,
+      .admin-mini-resumo tbody td.td-status { width: 1%; white-space: nowrap; }
       .admin-mini-resumo tbody td.td-num { text-align: right; font-variant-numeric: tabular-nums; }
       .admin-mini-resumo tbody td.td-status { text-align: center; font-size: 1rem; }
       .admin-mini-resumo tbody tr:last-child td { border-bottom: none; }
