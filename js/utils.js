@@ -131,7 +131,7 @@ function badge(type) {
     pendente:        ['badge-pendente',        'Pendente'],
     'pendente-fiscal': ['badge-pendente-fiscal', 'Pendente'],
     cvs:      ['badge-cvs',      'CVS'],
-    manual:   ['badge-manual',   'Manual'],
+    manual:   ['badge-manual',   'Atividade'],
     reaberto: ['badge-reaberto', 'Reaberto'],
     // Rótulos da visão do FISCAL (Meus Lançamentos, Dashboard): mesma cor,
     // palavra mais leve. A Conferência continua com os rótulos acima.
@@ -1482,9 +1482,9 @@ function alertaRecusadosHtml(lista, opts) {
   // Mesma regra que `abrirMotivoRecusa` já explica no modal do ⛔ — a lista
   // pode misturar origens, então as duas saídas são ditas de uma vez.
   html +=
-    `<p style="margin:.6rem 0 0">Lançamento manual: é só ajustar e reenviar pelo ` +
+    `<p style="margin:.6rem 0 0">Atividade extra inspeção: é só ajustar e reenviar pelo ` +
     `<strong>✏️ Corrigir e Reenviar</strong> em <em>Meus Lançamentos</em>. ` +
-    `Lançamento vindo do CVS/SIM: converse com a chefia, que é quem reavalia.</p>`;
+    `Atividade vinda do CVS/SIM: converse com a chefia, que é quem reavalia.</p>`;
 
   if (link) html += `<p style="margin:.5rem 0 0"><a href="meus-lancamentos.html">Ver lançamentos</a></p>`;
 
@@ -1531,6 +1531,11 @@ function semCitacaoLegal(texto) {
 // curtas (CVS, SIM, OS, CNAE, PLT, OPF…) ficam como estão.
 const _CAIXA_ALTA_SUAVIZAR = ['DEPOIS', 'TAMBÉM', 'CONTROLE', 'NÃO', 'ZERO', 'AUTORIZA', 'ANTES'];
 const _TROCAS_TEXTO_GRAVADO = [
+  // "manual" é o nome interno da coleção; o usuário lança "atividades".
+  // "(no WCVS ou manual)" vem antes da troca de WCVS por CVS.
+  [/\(no (?:W)?CVS ou manual\)/g, '(do CVS ou lançado no RMPF)'],
+  [/(plant[ãa]o fiscal) manual/gi, '$1 lançado'],
+  [/(opera[çc][ãa]o fiscal(?: \(OPF\))?) manual/gi, '$1 lançada'],
   [/não cumulativ[oa] com vistoria/gi, 'não soma com vistoria no mesmo dia'],
   [/deixou de ser cumulativa/gi, 'deixou de somar'],
   [/tornou não cumulativa/gi, 'fez deixar de somar'],

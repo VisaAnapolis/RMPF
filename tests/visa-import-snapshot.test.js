@@ -476,6 +476,10 @@ test('base legal sob demanda: citações saem do texto exibido (inclusive textos
   assert.equal(window.semCitacaoLegal('Relatório técnico (alta complexidade) sem lei.').citacoes.length, 0);
   assert.equal(window.semCitacaoLegal('Art. 11, inciso V, da Lei Complementar nº 548/2023').texto, '');
   assert.equal(window.suavizarCaixaAlta('O conflito surgiu DEPOIS da homologação no WCVS'), 'O conflito surgiu depois da homologação no CVS');
+  // "manual" é nome interno: o usuário vê "lançado(a)" (inclusive nos textos já gravados).
+  assert.equal(window.suavizarCaixaAlta('Plantão fiscal manual em 05/11/2026'), 'Plantão fiscal lançado em 05/11/2026');
+  assert.equal(window.suavizarCaixaAlta('operação fiscal (OPF) manual no mesmo dia'), 'operação fiscal (OPF) lançada no mesmo dia');
+  assert.equal(window.suavizarCaixaAlta('Como esse lançamento (no WCVS ou manual) foi feito DEPOIS'), 'Como esse lançamento (do CVS ou lançado no RMPF) foi feito depois');
   assert.equal(window.baseLegalLinkHtml([null, '']), '');
   assert.match(window.baseLegalLinkHtml(['Item 2 do Anexo VII']), /<details class="base-legal">|ver base legal/);
   assert.equal(window.detalhesLancamentoHtml({ status: 'enviado', dispositivo_legal: 'x' }), '');

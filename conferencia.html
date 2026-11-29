@@ -430,7 +430,7 @@
     // Zerado pela regra do fiscal (plantão/OPF/relatório de alta no mesmo dia,
     // ou escala da gerência): o motivo é o que explica por que ele não recebe a
     // pontuação do documento.
-    if (Number(alvo.pontos) === 0 && alvo.zerado_motivo) return 'sem pontuação — ' + window.semCitacaoLegal(alvo.zerado_motivo).texto;
+    if (Number(alvo.pontos) === 0 && alvo.zerado_motivo) return 'sem pontuação — ' + window.suavizarCaixaAlta(window.semCitacaoLegal(alvo.zerado_motivo).texto);
     if (alvo.status === 'pendente') return 'pendente de autorização — será autorizado';
     if (alvo.status === 'recusado') return 'recusado hoje';
     if (alvo.status === 'aceito' || alvo.status === 'homologado') {
@@ -533,8 +533,8 @@
     const links = perfil === 'Fiscal' ? [
       ['dashboard.html','📊','Dashboard'],
       ['lancamento.html','✏️','Lançar Atividade'],
-      ['meus-lancamentos.html','📋','Meus Lançamentos'],
       ['lancamento-360.html','🔄','Lançamento 360'],
+      ['meus-lancamentos.html','📋','Meus Lançamentos'],
       ['ocorrencias.html','📌','Ocorrências'],
     ] : [
       ['dashboard.html','📊','Dashboard'],
@@ -1082,7 +1082,7 @@
         const motivoConflito = await window.motivoNaoCumulatividadeVistoria(
           alvo.fiscal_email, alvo.data, alvo.id);
         if (motivoConflito) {
-          conflitos.push(`• ${nomeCurto(alvo.fiscal_nome || alvo.fiscal_email)}: ${window.semCitacaoLegal(motivoConflito).texto}`);
+          conflitos.push(`• ${nomeCurto(alvo.fiscal_nome || alvo.fiscal_email)}: ${window.suavizarCaixaAlta(window.semCitacaoLegal(motivoConflito).texto)}`);
         }
       }
       if (conflitos.length) {
@@ -1198,7 +1198,7 @@
         for (const alvo of _homZeradosPorRegra(ponHom)) {
           ressalvas.push(`<li><strong>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email))}</strong> ` +
                          `(CNAE ${escHtml(alvo.visa_cnae || '—')}) — homologado com <strong>0 pt</strong>: ` +
-                         `${escHtml(window.semCitacaoLegal(alvo.zerado_motivo).texto || 'lançamento sem pontuação nesta competência')}.</li>`);
+                         `${escHtml(window.suavizarCaixaAlta(window.semCitacaoLegal(alvo.zerado_motivo).texto) || 'lançamento sem pontuação nesta competência')}.</li>`);
         }
       }
       const _scrollY = window.scrollY;
@@ -1237,7 +1237,7 @@
             const tituloRec = '📝 Lançamento devolvido pela chefia';
             const corpoRec =
               `O lançamento ${controle} foi devolvido. Observação da chefia: ${motivo}. ` +
-              `Se for lançamento manual, é só ajustar e reenviar em Meus Lançamentos; ` +
+              `Se for uma atividade extra inspeção, é só ajustar e reenviar em Meus Lançamentos; ` +
               `se veio do CVS, converse com a chefia para a reavaliação.`;
             // A marca `recusa_notificada_em` só é gravada se algum canal confirmar.
             // Falhando os dois (sem PAT, aba fechada antes do fetch, rede), o
