@@ -321,6 +321,27 @@ test('360: autorização do 3º fiscal vale para a equipe; edição grava a revi
   assert.equal(db.todos('manuais').find(m => m.fiscal_email === D.email).status, 'pendente');
 });
 
+test('operação fiscal manual (gravada sem `origem`, como o lancamento.html) zera a vistoria 360 do próprio fiscal', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  db.semear('manuais', 'opf', { fiscal_email: A.email, mes: MES, ano: ANO, data: '2026-11-16',
+    tipo_codigo: 'OPF', item_pontuacao: 15, status: 'enviado', pontos: 48 });
+  db.semear('manuais', 'srv', { fiscal_email: A.email, mes: MES, ano: ANO, data: '2026-11-16',
+    tipo_codigo: 'SRV', item_pontuacao: 14, status: 'enviado', pontos: 48 });
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const docs = await db_getManuais(A.email, MES, ANO);
+  const estado = await _getEstadoPontosVisa(new Map(), A.email, MES, ANO, A.nome, docs);
+  const insp = { ...formulario(CASOS[1]), data: '2026-11-16',
+    fiscais: [{ ...A, eh360: true }, { ...B, eh360: true }] };
+  const calc = await calcularInspecao360(insp, { cnaeMap, usuarioEmail: A.email, estadoPontosUsuario: estado });
+  const [fa, fb] = calc.porFiscal;
+  assert.ok(fa.ehUsuario && fa.lancamentos.length);
+  // Base do aviso e da confirmação da página: todos os CNAEs do fiscal em 0 com motivo.
+  assert.ok(fa.lancamentos.every(l => l.pontos === 0 && /Operação fiscal manual em 16\/11\/2026/.test(l.zeradoMotivo)));
+  assert.ok(fb.lancamentos.some(l => l.pontos > 0), 'colega pontua normalmente');
+});
+
 test('origem insp360 nas regras de não cumulatividade', () => {
   const plt360 = { origem: 'insp360', tipo_codigo: 'PLT', status: 'enviado' };
   const vis360 = { origem: 'insp360', tipo_codigo: 'VIS', status: 'enviado' };

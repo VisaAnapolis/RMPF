@@ -378,9 +378,35 @@
     atualizarBotaoSalvar();
   }
 
+  // Zeragens do PRÓPRIO fiscal no dia (plantão, escala, operação fiscal,
+  // relatório técnico de alta): a vistoria fica registrada, mas não soma para
+  // ele. O motor já calcula; aqui vira aviso na prévia e confirmação ao salvar
+  // (no sentido inverso, o lancamento.html bloqueia a OPF/plantão). Uma frase
+  // por motivo — os CNAEs da mesma inspeção repetem o mesmo.
+  function zeragensDoUsuario(calc) {
+    const motivos = new Set();
+    for (const f of (calc && calc.porFiscal) || []) {
+      if (!f.ehUsuario || !f.geraLancamento) continue;
+      for (const l of f.lancamentos) {
+        if (Number(l.pontos) === 0 && l.zeradoMotivo) {
+          motivos.add(window.suavizarCaixaAlta(window.semCitacaoLegal(l.zeradoMotivo).texto));
+        }
+      }
+    }
+    return [...motivos];
+  }
+
   function renderCalculo(insp, calc) {
     const pend = validar(insp, false);
     let html = '';
+    const zeragens = zeragensDoUsuario(calc);
+    if (zeragens.length) {
+      html += alerta('warn',
+        '<strong>Esta vistoria não soma pontos para você nesse dia.</strong> ' +
+        zeragens.map(escHtml).join(' ') +
+        ' Ela fica registrada normalmente, e os demais fiscais da equipe pontuam como sempre. ' +
+        'Se a outra atividade do dia foi lançada por engano, corrigindo-a esta vistoria volta a pontuar sozinha.');
+    }
     if (pend.length) {
       html += alerta('info', '<strong>Para salvar, ainda falta:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
     }
@@ -470,6 +496,11 @@
         return;
       }
     } catch (e) { console.warn('[360] Falha ao verificar fechamento:', e); }
+    const zeragens = zeragensDoUsuario(calc);
+    if (zeragens.length && !confirm(
+        'Nesta data a vistoria não soma pontos para você:\n\n' + zeragens.join('\n') +
+        '\n\nEla fica registrada normalmente e os demais fiscais da equipe pontuam como sempre. ' +
+        'Deseja salvar assim mesmo?')) return;
     const geram = calc.porFiscal.filter(f => f.geraLancamento && f.lancamentos.length);
     if (!geram.length && !confirm('Com estes dados a inspeção não gera pontos de produção. Deseja salvar assim mesmo?')) return;
 
