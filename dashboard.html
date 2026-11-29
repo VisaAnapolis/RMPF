@@ -897,8 +897,8 @@
     const prep = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
     const iniciais = partes.slice(1)
       .filter(p => !prep.has(p.toLowerCase()))
-      .map(p => p[0].toUpperCase() + '.');
-    return iniciais.length ? partes[0] + ' ' + iniciais.join(' ') : partes[0];
+      .map(p => p[0].toUpperCase());
+    return iniciais.length ? partes[0] + ' ' + iniciais.join('') : partes[0];
   }
 
   function linkConferencia(f, mes, ano) {
