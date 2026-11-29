@@ -1022,7 +1022,8 @@ async function db_validateDeadlineReleaseDate(dataISO) {
     diasAtraso,
     prazoDias: config.dias_prazo,
     mensagem: !permitido
-      ? 'Data de lançamento superior ao prazo estabelecido pela gerencia'
+      ? `A data ${window.fmtData ? window.fmtData(dataISO) : dataISO} passou do prazo de ${config.dias_prazo} dia(s) para lançamento ` +
+        'definido pela gerência. Se a atividade precisa mesmo entrar, fale com a chefia.'
       : '',
   };
 }
@@ -1203,10 +1204,10 @@ async function uploadAnexoManual(docId, file, onProgress) {
   if (!file) throw new Error('Nenhum arquivo selecionado.');
   const ext = '.' + file.name.toLowerCase().split('.').pop();
   if (!ANEXO_TIPOS_ACEITOS[file.type] && !ANEXO_EXTENSOES_ACEITAS[ext]) {
-    throw new Error('Apenas arquivos PDF ou imagens (JPEG, PNG, WebP, GIF) são permitidos.');
+    throw new Error('o anexo precisa ser PDF ou imagem (JPEG, PNG, WebP ou GIF)');
   }
   if (file.size > MAX_BYTES) {
-    throw new Error(`O arquivo excede o limite de 10 MB (tamanho: ${(file.size / 1024 / 1024).toFixed(1)} MB).`);
+    throw new Error(`o arquivo tem ${(file.size / 1024 / 1024).toFixed(1)} MB e o limite é 10 MB — tente uma versão menor`);
   }
 
   const path = `anexos/${docId}/${file.name}`;

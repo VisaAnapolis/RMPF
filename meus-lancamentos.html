@@ -177,25 +177,6 @@
   </div>
 </div>
 
-<!-- Modal: Dispositivo Legal (abre ao clicar em ⚖️ no status aceito/homologado) -->
-<div id="modal-dispositivo" class="modal-backdrop" style="display:none">
-  <div class="modal">
-    <div class="modal-header">
-      <span>Dispositivo Legal</span>
-      <button class="modal-close" id="disp-close">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Embasamento Legal</label>
-        <input class="form-control" id="disp-texto" disabled style="font-size:0.95em">
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-default" id="disp-close2">Fechar</button>
-    </div>
-  </div>
-</div>
-
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -271,17 +252,17 @@
       // composição — escrever direto no innerHTML apagaria o outro.
       const _alertas = [];
       if (_reab) {
-        _alertas.push(alerta('warn', `<strong>${_reab} lançamento(s)</strong> seu(s) voltaram para conferência. ` +
-            `Isso acontece quando a inspeção é alterada no WCVS após a homologação — por exemplo, a data ` +
-            `do documento foi alterada. ` +
-            `Clique no ícone 🔄 na coluna Status para ver o motivo — não é preciso lançar nada de novo.`));
+        _alertas.push(alerta('info', `<strong>${_reab} lançamento(s)</strong> voltaram para uma nova conferência ` +
+            `porque a inspeção foi atualizada no CVS depois da homologação (por exemplo, a data do documento). ` +
+            `<strong>Nada foi perdido</strong> e não é preciso lançar nada de novo — o ícone 🔄 na coluna ` +
+            `Status mostra o que mudou.`));
       }
       // Sem consulta nova: `_manuais` já é a competência do seletor.
       _alertas.push(window.alertaRecusadosHtml(_manuais.filter(m => m.status === 'recusado')));
       document.getElementById('alert-area').innerHTML = _alertas.join('');
       renderTabela();
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="17">${alerta('danger','Erro: '+escHtml(e.message))}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="17">${alerta('danger','Não conseguimos carregar seus lançamentos agora (' + escHtml(e.message) + '). Confira a conexão e clique em Carregar de novo.')}</td></tr>`;
     }
   }
 
@@ -297,21 +278,21 @@
       const isVigilanciaAtiva = motivoOSNorm === 'VIGILANCIA ATIVA';
       let acoes = '';
       if (m.origem === 'visa_csv') {
-        acoes = `<span class="badge badge-cvs" title="Importado do VISA — somente leitura">CVS</span>`;
+        acoes = `<span class="badge badge-cvs" title="Vem do CVS — ajustes são feitos lá">CVS</span>`;
         if (m.status === 'pendente') {
-          acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⚠️ ${escHtml(m.motivo_pendencia || 'Aguardando autorização')}</span>`;
+          acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⏳ ${escHtml(window.motivoPendenciaFiscal(m.motivo_pendencia))}</span>`;
         }
       } else if (m.origem === 'sim_csv') {
-        acoes = `<span class="badge badge-cvs" title="Importado do SIM — somente leitura">SIM</span>`;
+        acoes = `<span class="badge badge-cvs" title="Vem do SIM — ajustes são feitos lá">SIM</span>`;
       } else if (m.origem === 'insp360') {
-        acoes = `<span class="badge badge-360" title="Lançamento 360 — editar pela página Lançamento 360">360</span>` +
+        acoes = `<span class="badge badge-360" title="Lançamento 360 — ajuste pela página Lançamento 360">360</span>` +
           `<br><a href="lancamento-360.html" style="font-size:.75rem">Editar no 360</a>`;
         if (m.status === 'pendente') {
-          acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⚠️ ${escHtml(m.motivo_pendencia || 'Aguardando autorização')}</span>`;
+          acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⏳ ${escHtml(window.motivoPendenciaFiscal(m.motivo_pendencia))}</span>`;
         }
       } else if (m.status === 'rascunho') {
         if (_fechamento) {
-          acoes = `<span class="text-muted" style="font-size:.8rem">🔒 Competência fechada</span>`;
+          acoes = `<span class="text-muted" style="font-size:.8rem">🔒 Competência encerrada</span>`;
         } else {
           acoes = `<button class="btn btn-outline btn-sm" onclick="enviarManual('${m.id}')">📤 Enviar</button>
                    <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')">✏️</button>
@@ -322,14 +303,14 @@
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>`;
         } else {
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>
-                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Alterar até o gestor decidir">✏️ Editar</button>
+                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Você pode ajustar até a chefia decidir">✏️ Editar</button>
                    <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Retirar</button>`;
         }
       } else if (m.status === 'aceito') {
         acoes = `<span class="text-verde fw-bold">✓ Homologado</span>`;
       } else if (m.status === 'recusado') {
-        acoes = `<span class="text-verm fw-bold">✗ Recusado</span>
-                 ${m.motivo_recusa ? `<span class="form-hint">${escHtml(m.motivo_recusa)}</span>` : ''}
+        acoes = `<span class="fw-bold" style="color:var(--amar,#b7791f)">📝 Devolvido</span>
+                 ${m.motivo_recusa ? `<span class="form-hint">Observação da chefia: ${escHtml(m.motivo_recusa)}</span>` : ''}
                  <button class="btn btn-outline btn-sm" onclick="corrigirManual('${m.id}')">✏️ Corrigir e Reenviar</button>
                  ${!_fechamento ? `<button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Excluir</button>` : ''}`;
       }
@@ -374,7 +355,7 @@
         <td data-label="Pontos Requeridos" class="td-num">${m.pontos != null ? formatPontos(m.pontos) : '—'}${window.zeradoWarningHtml(m)}</td>
         <td data-label="Prazo" class="td-center">${window.prazoWarningHtml(m)}</td>
         <td data-label="Pontos Homologados" class="td-num">${m.pontos_homologado != null ? formatPontos(m.pontos_homologado) : '—'}</td>
-        <td data-label="Status">${m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status))}${window.reabertoWarningHtml(m)}${window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : ''}${window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m) : ''}${window.motivoRecusaHtml ? window.motivoRecusaHtml(m) : ''}${(m.status === 'aceito' || m.status === 'homologado') && m.dispositivo_legal ? ` <a href="#" class="link-dispositivo" onclick="abrirDispositivo('${escHtml(m.id)}');return false" title="Ver dispositivo legal">⚖️</a>` : ''}</td>
+        <td data-label="Status">${m.status === 'pendente' ? badge('aguarda-autorizacao') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reconferencia') : (m.status === 'recusado' ? badge('devolvido') : badge(m.status)))}${window.reabertoWarningHtml(m)}${window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : ''}${window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m) : ''}${window.motivoRecusaHtml ? window.motivoRecusaHtml(m) : ''}${window.detalhesLancamentoHtml(m)}</td>
         <td data-label="Anexo" class="td-center nao-imprimir">${anexoCell}</td>
         <td data-label="Ações" class="td-center nao-imprimir">${acoes}</td>
       </tr>`;
@@ -382,23 +363,23 @@
   }
 
   async function enviarManual(id) {
-    if (!confirm('Enviar este lançamento para homologação?')) return;
+    if (!confirm('Enviar este lançamento para a conferência da chefia? (Você ainda poderá ajustá-lo até a decisão.)')) return;
     try {
       await db_updateManual(id, { status: 'enviado' });
-      showAlert('ok', 'Lançamento enviado para supervisão.');
+      showAlert('ok', 'Pronto! Lançamento enviado para a conferência.');
       loadManuais();
-    } catch(e) { showAlert('danger', 'Erro: ' + escHtml(e.message)); }
+    } catch(e) { showAlert('danger', 'Não conseguimos enviar agora (' + escHtml(e.message) + '). Tente de novo em instantes.'); }
   }
 
   async function excluirManual(id) {
-    if (_fechamento) { showAlert('warn', 'Competência fechada — exclusão não permitida.'); return; }
+    if (_fechamento) { showAlert('info', 'Esta competência já foi encerrada, então os lançamentos dela ficam como estão.'); return; }
     const m = _manuais.find(x => x.id === id);
-    if (!confirm(`Excluir lançamento ${m?.controle || id}?`)) return;
+    if (!confirm(`Retirar o lançamento ${m?.controle || id}? Ele sai da sua lista.`)) return;
     try {
       await db_deleteManual(id);
-      showAlert('ok', 'Lançamento excluído.');
+      showAlert('ok', 'Lançamento retirado.');
       loadManuais();
-    } catch(e) { showAlert('danger', 'Erro: ' + escHtml(e.message)); }
+    } catch(e) { showAlert('danger', 'Não conseguimos retirar agora (' + escHtml(e.message) + '). Tente de novo em instantes.'); }
   }
 
   // Edição: o mesmo formulário (e as mesmas validações) do lançamento novo,
@@ -423,19 +404,6 @@
     });
   });
 
-  // ── Modal "Dispositivo Legal" (abre ao clicar em ⚖️ no status aceito/homologado) ──
-  function abrirDispositivo(id) {
-    const m = _manuais.find(x => x.id === id);
-    if (!m) return;
-    document.getElementById('disp-texto').value = m.dispositivo_legal || '—';
-    document.getElementById('modal-dispositivo').style.display = 'flex';
-  }
-  window.abrirDispositivo = abrirDispositivo;
-  ['disp-close','disp-close2'].forEach(id => {
-    document.getElementById(id).addEventListener('click', () => {
-      document.getElementById('modal-dispositivo').style.display = 'none';
-    });
-  });
 
   // Expose to onclick handlers
   window.enviarManual  = enviarManual;
@@ -462,7 +430,7 @@
       showAlert('ok', 'Anexo removido com sucesso.');
       loadManuais();
     } catch(e) {
-      showAlert('danger', 'Erro ao remover anexo: ' + escHtml(e.message));
+      showAlert('danger', 'Não conseguimos remover o anexo agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
     }
   }
 
@@ -470,7 +438,7 @@
     const docId = document.getElementById('anexo-doc-id').value;
     const file  = document.getElementById('anexo-file').files[0];
     if (!file) {
-      document.getElementById('anexo-alert').innerHTML = alerta('warn', 'Selecione um arquivo.');
+      document.getElementById('anexo-alert').innerHTML = alerta('info', 'Escolha o arquivo que deseja anexar.');
       return;
     }
     const progressWrap  = document.getElementById('anexo-progress-wrap');
@@ -492,7 +460,7 @@
       loadManuais();
     } catch(e) {
       progressWrap.style.display = 'none';
-      document.getElementById('anexo-alert').innerHTML = alerta('danger', 'Erro: ' + escHtml(e.message));
+      document.getElementById('anexo-alert').innerHTML = alerta('warn', 'O anexo não subiu: ' + escHtml(e.message) + '.');
       btnConfirmar.disabled = false;
     }
   });
@@ -540,7 +508,7 @@
       const ano = Number(document.getElementById('sel-ano').value);
       const fechamento = await db_getFechamento(_user.email, mes, ano);
       if (fechamento) {
-        showAlert('warn', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada e não aceita novos lançamentos.`);
+        showAlert('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos.`);
         return;
       }
       window.location.href = 'lancamento.html';

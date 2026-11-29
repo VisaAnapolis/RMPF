@@ -149,10 +149,10 @@ async function notificarRecusaAlterada(manual) {
     const controle = manual.controle || manual.id || '';
     const nome = manual.fiscal_nome || manual.fiscal_email;
 
-    const tituloFiscal = '⛔ Alteração no WCVS não teve efeito';
+    const tituloFiscal = '📝 Recebemos sua atualização no CVS';
     const corpoFiscal =
-      `O lançamento ${controle}, recusado, foi alterado no WCVS mas a recusa continua ` +
-      `valendo. Se a correção resolve o motivo, procure o gestor.`;
+      `Você atualizou no CVS o lançamento ${controle}, que tinha sido devolvido. A reavaliação ` +
+      `é feita pela chefia — se a atualização resolve o que foi apontado, é só avisá-la.`;
 
     const tituloAdmin = '⛔ Lançamento recusado foi alterado no WCVS';
     const corpoAdmin =

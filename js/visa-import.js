@@ -2433,9 +2433,9 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         try {
           window.dispararNotificacaoFiscal(
             email,
-            '🔄 Lançamento reaberto',
-            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para conferência ` +
-            `por alteração na origem ou incompatibilidade. Abra Meus Lançamentos para ver o motivo.`
+            '🔄 Lançamento em nova conferência',
+            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para uma nova conferência ` +
+            `porque algo mudou na origem ou no mesmo dia. Nada foi perdido — o ícone 🔄 em Meus Lançamentos mostra o que mudou.`
           );
         } catch (_) { /* notificação nunca derruba a importação */ }
       }
@@ -2516,9 +2516,9 @@ async function revalidarMesVISA({ mes, ano, onProgress, quemEmail, quemNome }) {
     if (reabertosPorFiscal.size && typeof window.dispararNotificacaoFiscal === 'function') {
       for (const [email, qtd] of reabertosPorFiscal.entries()) {
         try {
-          window.dispararNotificacaoFiscal(email, '🔄 Lançamento reaberto',
-            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para conferência ` +
-            `por incompatibilidade. Abra Meus Lançamentos para ver o motivo.`);
+          window.dispararNotificacaoFiscal(email, '🔄 Lançamento em nova conferência',
+            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para uma nova conferência ` +
+            `por causa de outra atividade no mesmo dia. Nada foi perdido — o ícone 🔄 em Meus Lançamentos mostra o que mudou.`);
         } catch (_) { /* notificação nunca derruba a revalidação */ }
       }
     }

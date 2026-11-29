@@ -466,6 +466,21 @@ test('prazo de lançamento: 0 dias da Parametrização não vira 7', async () =>
   assert.equal((await window.db_validateDeadlineReleaseDate(iso)).permitido, false);
 });
 
+test('base legal sob demanda: citações saem do texto exibido (inclusive textos antigos gravados)', () => {
+  const r = window.semCitacaoLegal('Plantão fiscal manual em 05/11/2026 — não cumulativo com vistoria (Anexo VII, item 9).');
+  assert.equal(r.texto, 'Plantão fiscal manual em 05/11/2026 — não cumulativo com vistoria.');
+  assert.deepEqual(r.citacoes, ['Anexo VII, item 9 do Decreto 49.723/2023']);
+  const d = window.semCitacaoLegal('Item 9 do Anexo VII do Decreto 49.723/2023 (não cumulativo — pontuação zerada)');
+  assert.equal(d.texto, '');
+  assert.deepEqual(d.citacoes, ['Item 9 do Anexo VII do Decreto 49.723/2023 (não cumulativo — pontuação zerada)']);
+  assert.equal(window.semCitacaoLegal('Relatório técnico (alta complexidade) sem lei.').citacoes.length, 0);
+  assert.equal(window.semCitacaoLegal('Art. 11, inciso V, da Lei Complementar nº 548/2023').texto, '');
+  assert.equal(window.suavizarCaixaAlta('O conflito surgiu DEPOIS da homologação no WCVS'), 'O conflito surgiu depois da homologação no CVS');
+  assert.equal(window.baseLegalLinkHtml([null, '']), '');
+  assert.match(window.baseLegalLinkHtml(['Item 2 do Anexo VII']), /<details class="base-legal">|ver base legal/);
+  assert.equal(window.detalhesLancamentoHtml({ status: 'enviado', dispositivo_legal: 'x' }), '');
+});
+
 test('resumoPontosAguardando separa enviados de aguardando autorização', () => {
   vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'js/calculo.js'), 'utf8'), { filename: 'js/calculo.js' });
   const r = window.resumoPontosAguardando([

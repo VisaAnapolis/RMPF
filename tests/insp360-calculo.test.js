@@ -268,7 +268,7 @@ test('salvar: inspeção + lançamentos só para participantes 360; edição res
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'recusado' });
   await assert.rejects(
     salvarInspecao360({ insp: insp3, calc: calc3, existente: await db_getInsp360(r.numero), usuario: A }),
-    /já foi recusada/);
+    /já foi devolvida/);
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'enviado' });
   await salvarInspecao360({ insp: insp2, calc: calc2, existente: await db_getInsp360(r.numero), usuario: A });
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'aceito' });

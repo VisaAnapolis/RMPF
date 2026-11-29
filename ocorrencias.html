@@ -155,14 +155,11 @@
 <div id="modal-dispositivo-ocr" class="modal-backdrop" style="display:none">
   <div class="modal">
     <div class="modal-header">
-      <span>Dispositivo Legal</span>
+      <span>📄 Detalhes da ocorrência</span>
       <button class="modal-close" id="disp-ocr-close">✕</button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Embasamento Legal</label>
-        <input class="form-control" id="disp-ocr-texto" disabled style="font-size:0.95em">
-      </div>
+      <div id="disp-ocr-texto"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-default" id="disp-ocr-close2">Fechar</button>
@@ -215,8 +212,8 @@
     const aviso = document.getElementById('o-tipo-aviso');
     if (!aviso) return;
     aviso.innerHTML = TIPOS_EXIGEM_PERICIA.includes(tipo)
-      ? alerta('warn', '⚠️ Esta ocorrência só será aceita após a aprovação da perícia médica, ' +
-          'comprovada no sistema Resoluto.')
+      ? alerta('info', 'Para este tipo de ocorrência, a aceitação acontece depois que a perícia médica ' +
+          'é aprovada no sistema Resoluto. Pode registrar normalmente — a chefia confere por lá.')
       : '';
   }
 
@@ -274,11 +271,11 @@
     const formAlert = document.getElementById('form-alert');
     const btn = document.getElementById('btn-registrar');
     if (!tipo||!inicio) {
-      formAlert.innerHTML = alerta('warn','Preencha tipo e data de início.');
+      formAlert.innerHTML = alerta('info','Falta escolher o tipo e a data de início.');
       return;
     }
     if (fim && fim < inicio) {
-      formAlert.innerHTML = alerta('warn','A data fim não pode ser anterior à data início.');
+      formAlert.innerHTML = alerta('info','Confira as datas: a data final ficou antes da data de início.');
       return;
     }
     btn.disabled = true;
@@ -290,10 +287,11 @@
         const per = conflito.data_fim
           ? `${fmtData(conflito.data_inicio)} — ${fmtData(conflito.data_fim)}`
           : fmtData(conflito.data_inicio);
-        formAlert.innerHTML = alerta('danger',
-          `Já existe uma ocorrência registrada que se sobrepõe a este período ` +
+        formAlert.innerHTML = alerta('info',
+          `Você já tem uma ocorrência nesse período ` +
           `(<strong>${TIPO_LABELS[conflito.tipo]||escHtml(conflito.tipo)}</strong>, ${per} — ` +
-          `${badge(conflito.status)}). Não é permitido registrar duas ocorrências para a(s) mesma(s) data(s).`);
+          `${badge(conflito.status)}). Cada dia só pode estar em uma ocorrência; se precisar trocar, ` +
+          `ajuste ou retire a existente primeiro.`);
         return;
       }
 
@@ -307,13 +305,13 @@
           ? window.dispositivoLegalOcorrencia(tipo)
           : 'Art. 11 da Lei Complementar nº 548/2023',
       });
-      document.getElementById('alert-area').innerHTML = alerta('ok','Ocorrência registrada com sucesso.');
+      document.getElementById('alert-area').innerHTML = alerta('ok','Pronto! Ocorrência registrada — agora é só aguardar a conferência da chefia.');
       document.getElementById('form-ocorrencia').reset();
       formAlert.innerHTML = '';
       document.getElementById('o-tipo-aviso').innerHTML = '';
       loadOcorrencias();
     } catch(e) {
-      formAlert.innerHTML = alerta('danger','Erro: '+escHtml(e.message));
+      formAlert.innerHTML = alerta('danger','Não conseguimos registrar agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
     } finally {
       btn.disabled = false;
     }
@@ -335,7 +333,7 @@
       }
       renderOcorrs();
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${alerta('danger','Erro: '+escHtml(e.message))}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${alerta('danger','Não conseguimos carregar as ocorrências agora (' + escHtml(e.message) + '). Tente atualizar a página.')}</td></tr>`;
     }
   }
 
@@ -404,7 +402,7 @@
         <td data-label="Tipo">${TIPO_LABELS[o.tipo]||escHtml(o.tipo)}</td>
         <td data-label="Período">${periodo}</td>
         <td data-label="Descrição">${escHtml(o.descricao||'—')}</td>
-        <td data-label="Status">${badge(o.status)}${o.dispositivo_legal ? ` <a href="#" onclick="abrirDispositivoOcr('${escHtml(o.id)}');return false" title="Ver dispositivo legal">⚖️</a>` : ''}</td>
+        <td data-label="Status">${badge(o.status)}${o.dispositivo_legal ? ` <a href="#" onclick="abrirDispositivoOcr('${escHtml(o.id)}');return false" title="Detalhes" style="font-size:.72em;color:#8a94a6;text-decoration:underline dotted">detalhes</a>` : ''}</td>
         <td data-label="Ações" class="nao-imprimir">${acoes}</td>
       </tr>`;
     }).join('');
@@ -417,20 +415,20 @@
     // ser excluídas pelo fiscal por aqui.
     if (o.status === 'aceito') {
       document.getElementById('alert-area').innerHTML =
-        alerta('warn', 'Ocorrências já aceitas não podem ser excluídas. Solicite ao administrador.');
+        alerta('info', 'Esta ocorrência já foi aceita, então ela fica registrada. Se precisar de ajuste, fale com a chefia.');
       return;
     }
     const per = o.data_fim
       ? `${fmtData(o.data_inicio)} — ${fmtData(o.data_fim)}`
       : fmtData(o.data_inicio);
-    if (!confirm(`Excluir a ocorrência "${TIPO_LABELS[o.tipo] || o.tipo}" (${per})?`)) return;
+    if (!confirm(`Retirar a ocorrência "${TIPO_LABELS[o.tipo] || o.tipo}" (${per})?`)) return;
     try {
       await db_deleteOcorrencia(id);
       _ocorrs = _ocorrs.filter(x => x.id !== id);
       renderOcorrs();
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência excluída.');
+      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência retirada.');
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao excluir: ' + escHtml(e.message));
+      document.getElementById('alert-area').innerHTML = alerta('danger', 'Não conseguimos retirar agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
     }
   }
   window.excluirOcorrencia = excluirOcorrencia;
@@ -477,7 +475,7 @@
         return;
       }
       document.getElementById('modal-rev').style.display = 'none';
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>aceito</strong>.');
+      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>aceita</strong>.');
       loadOcorrencias();
       return;
     }
@@ -493,9 +491,9 @@
       if (o && typeof window.dispararNotificacaoFiscal === 'function') {
         window.dispararNotificacaoFiscal(
           o.fiscal_email,
-          '⚠️ Ocorrência Recusada',
-          `Sua ocorrência de ${String(o.mes).padStart(2,'0')}/${o.ano} foi recusada.` +
-            (obs ? ` Obs: ${obs}` : '')
+          '📝 Ocorrência devolvida pela chefia',
+          `Sua ocorrência de ${String(o.mes).padStart(2,'0')}/${o.ano} foi devolvida.` +
+            (obs ? ` Observação: ${obs}` : '') + ' Se tiver dúvida, fale com a chefia.'
         );
       }
     } catch(e) {
@@ -505,7 +503,11 @@
 
   function abrirDispositivoOcr(id) {
     const o = _ocorrs.find(x => x.id === id);
-    document.getElementById('disp-ocr-texto').value = o?.dispositivo_legal || '—';
+    document.getElementById('disp-ocr-texto').innerHTML =
+      `<ul style="list-style:none;padding:0;margin:0;line-height:1.9">` +
+      `<li><strong>Tipo:</strong> ${escHtml(TIPO_LABELS[o?.tipo] || o?.tipo || '—')}</li>` +
+      `<li><strong>Situação:</strong> ${badge(o?.status)}</li></ul>` +
+      window.baseLegalLinkHtml(o?.dispositivo_legal);
     document.getElementById('modal-dispositivo-ocr').style.display = 'flex';
   }
   window.abrirDispositivoOcr = abrirDispositivoOcr;
