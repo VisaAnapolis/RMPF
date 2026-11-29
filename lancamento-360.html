@@ -166,6 +166,9 @@
   let editando = null;              // doc insp360 em edição
   let ultimoCalc = null;            // { insp, calc }
   let _seqCalc = 0;
+  // Ciência do fiscal ("Salvar assim mesmo") para a inspeção exatamente como
+  // está no formulário: mudar qualquer campo pede a ciência de novo.
+  let _cienteAssinatura = null;
 
   function buildSidebar(perfil) {
     const links = perfil === 'Administrador'
@@ -402,7 +405,7 @@
     let html = '';
     const zeragens = zeragensDoUsuario(calc);
     if (zeragens.length) {
-      html += alerta('warn',
+      html += alerta('info',
         '<strong>Esta vistoria não soma pontos para você nesse dia.</strong> ' +
         zeragens.map(escHtml).join(' ') +
         ' Ela fica registrada normalmente, e os demais fiscais da equipe pontuam como sempre. ' +
@@ -497,13 +500,32 @@
         return;
       }
     } catch (e) { console.warn('[360] Falha ao verificar fechamento:', e); }
+    // Situações que não impedem salvar, mas que o fiscal precisa saber antes:
+    // aviso azul no topo (mesmo padrão do Lançar Atividade, sem janela modal)
+    // com o botão "Salvar assim mesmo" — a ciência vale só para o formulário
+    // exatamente como está.
     const zeragens = zeragensDoUsuario(calc);
-    if (zeragens.length && !confirm(
-        'Nesta data a vistoria não soma pontos para você:\n\n' + zeragens.join('\n') +
-        '\n\nEla fica registrada normalmente e os demais fiscais da equipe pontuam como sempre. ' +
-        'Deseja salvar assim mesmo?')) return;
     const geram = calc.porFiscal.filter(f => f.geraLancamento && f.lancamentos.length);
-    if (!geram.length && !confirm('Com estes dados a inspeção não gera pontos de produção. Deseja salvar assim mesmo?')) return;
+    const avisos = [];
+    if (zeragens.length) {
+      avisos.push('Nesta data a vistoria <strong>não soma pontos para você</strong>: ' +
+        zeragens.map(escHtml).join(' ') +
+        ' Ela fica registrada normalmente, e os demais fiscais da equipe pontuam como sempre.');
+    }
+    if (!geram.length) {
+      avisos.push('Com estes dados a inspeção <strong>não gera pontos de produção</strong>, mas pode ser registrada.');
+    }
+    const assinatura = JSON.stringify(insp);
+    if (avisos.length && _cienteAssinatura !== assinatura) {
+      showAlert('info', avisos.join('<br>') +
+        '<div style="margin-top:10px"><button type="button" class="btn btn-primary btn-sm" id="btn-salvar-ciente">' +
+        '💾 Salvar assim mesmo</button></div>');
+      $('btn-salvar-ciente').addEventListener('click', () => {
+        _cienteAssinatura = assinatura;
+        salvar();
+      });
+      return;
+    }
 
     const btn = $('btn-salvar');
     btn.disabled = true; btn.textContent = '⏳ Salvando…';
@@ -515,6 +537,7 @@
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
           'já conferidos ficaram como estavam.';
       }
+      _cienteAssinatura = null;
       showAlert('ok', msg);
       limpar(true);
       $('l-mes').value = mes; $('l-ano').value = ano;
