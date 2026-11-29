@@ -206,19 +206,23 @@
   }
 
   const _origem = (v) => v.origem === 'insp360' ? '360' : v.origem === 'sim_csv' ? 'SIM' : 'CVS';
+  // Uma inspeção do CVS gera um lançamento por CNAE: sem o CNAE, a mesma
+  // inspeção aparece repetida na lista.
+  const _rotulo = (v) => `${_origem(v)} ${escHtml(v.controle || v.id)}` +
+    (v.visa_cnae ? ` · CNAE ${escHtml(v.visa_cnae)}` : '');
   function descRestauro(v) {
     const r = window.montarPatchRestauroVistoria(v, null, false);
-    if (!r) return `${_origem(v)} ${escHtml(v.controle || v.id)}: sem pontuação de referência — rever na Conferência`;
+    if (!r) return `${_rotulo(v)}: sem pontuação de referência — rever na Conferência`;
     return r.modo === 'direto'
-      ? `${_origem(v)} ${escHtml(v.controle || v.id)} → ${formatPontos(r.pontos)} pts homologados`
-      : `${_origem(v)} ${escHtml(v.controle || v.id)} → pontos do CNAE na próxima importação, homologados`;
+      ? `${_rotulo(v)} → ${formatPontos(r.pontos)} pts homologados`
+      : `${_rotulo(v)} → pontos do CNAE na próxima importação, homologados`;
   }
 
   function descVistorias(vs) {
     return vs.map(v => {
       const hom = (v.status === 'aceito' || v.status === 'homologado') ? ', homologada'
         : (v.reaberto_tipo === 'incompatibilidade' && v.reaberto_pontos_homologado_anterior != null ? ', reaberta' : '');
-      return `${_origem(v)} ${escHtml(v.controle || v.id)} (${formatPontos(Number(v.pontos) || 0)} pts${v.zerado_motivo ? ', zerada' : ''}${hom})`;
+      return `${_rotulo(v)} (${formatPontos(Number(v.pontos) || 0)} pts${v.zerado_motivo ? ', zerada' : ''}${hom})`;
     }).join('<br>');
   }
 
