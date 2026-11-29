@@ -893,7 +893,12 @@
   function nomeAbrev(nome) {
     const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
     if (partes.length < 2) return partes[0] || nome || '';
-    return partes[0] + ' ' + partes[partes.length - 1][0] + '.';
+    // Primeiro nome + inicial de cada sobrenome (ignora preposições: de, da, do, das, dos, e)
+    const prep = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+    const iniciais = partes.slice(1)
+      .filter(p => !prep.has(p.toLowerCase()))
+      .map(p => p[0].toUpperCase() + '.');
+    return iniciais.length ? partes[0] + ' ' + iniciais.join(' ') : partes[0];
   }
 
   function linkConferencia(f, mes, ano) {
