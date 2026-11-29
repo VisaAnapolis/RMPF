@@ -64,6 +64,7 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `parametrizacao.html` | Competência aberta, flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |
 | `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Administrador |
+| `corrige-opf-srv.html` | Correção pontual de nov/2026 (transição 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Administrador |
 | `simula-ferias.html`, `migra-email.html`, `seed-produtividade.html` | Utilitários de manutenção/teste | Administrador |
 
 ## 5. Coleções do Firestore usadas
