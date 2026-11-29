@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operação Fiscal em Dia de Inspeção — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .log-box {
+      background: #0d1117; color: #c9d1d9;
+      font-family: monospace; font-size: .8rem;
+      border-radius: 8px; padding: 16px;
+      max-height: 420px; overflow-y: auto;
+      margin-top: 16px; white-space: pre-wrap;
+      line-height: 1.6;
+    }
+    .log-ok    { color: #3fb950; }
+    .log-skip  { color: #d29922; }
+    .log-erro  { color: #f85149; }
+    .log-info  { color: #58a6ff; }
+    .resumo-card {
+      background: var(--cinzaL); border-radius: 8px;
+      padding: 18px 20px; margin: 16px 0;
+    }
+    .resumo-num {
+      font-size: 1.8rem; font-weight: 700; color: var(--azul);
+    }
+    .resumo-skip { color: #d29922; }
+    .resumo-erro  { color: var(--verm); }
+      .tab-opf { width:100%; border-collapse:collapse; font-size:.82rem; margin-top:12px }
+    .tab-opf th, .tab-opf td { padding:6px 8px; border-bottom:1px solid var(--cinzaL); text-align:left; vertical-align:top }
+    .tab-opf th { font-size:.68rem; text-transform:uppercase; color:var(--cinzaT) }
+    .acao-converter { color:#1a7f37; font-weight:700 }
+    .acao-manter { color:#9a6700 }
+  </style>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Operação fiscal em dia de inspeção</div>
+    </div>
+  </header>
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">🔧 Operação fiscal em dia de inspeção → Serviços técnicos</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        Correção da transição CSV → Lançamento 360. Localiza as <strong>Operações fiscais</strong>
+        (OPF, item 18) lançadas no <strong>mesmo dia de uma inspeção</strong> do mesmo fiscal (CVS, SIM
+        ou 360) e as converte em <strong>Serviços técnicos</strong> (SRV, item 17 — os mesmos 48 pontos),
+        para a inspeção do dia voltar a pontuar.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Parâmetros</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px">
+        <div class="form-group">
+          <label class="form-label" for="f-mes">Mês</label>
+          <select class="form-control" id="f-mes"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-ano">Ano</label>
+          <input class="form-control" id="f-ano" type="number" min="2026" max="2100">
+        </div>
+      </div>
+      <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
+        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Converte só a OPF <strong>ainda não
+        decidida</strong> (rascunho, enviada ou pendente) e de competência aberta, e <strong>só se o fiscal
+        não tiver outro Serviço técnico</strong> (nem Plantão) no dia. Homologadas, fechadas e as que
+        conflitam ficam na lista com o motivo. O fiscal <strong>não</strong> é notificado. Pontos e status
+        não mudam; o controle passa a <code>SRV-…</code> e o anterior fica gravado.
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantas serão convertidas)</button>
+        <button class="btn btn-primary" id="btn-executar" style="display:none">✅ Executar conversão</button>
+      </div>
+
+      <div id="resumo" style="display:none" class="resumo-card">
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div><div class="resumo-num" id="cnt-total">0</div><div style="font-size:.8rem;color:var(--cinzaT)">OPF em dia de inspeção</div></div>
+          <div><div class="resumo-num" id="cnt-converter">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Serão convertidas</div></div>
+          <div><div class="resumo-num resumo-skip" id="cnt-manter">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Ficam como estão</div></div>
+        </div>
+        <div id="tabela"></div>
+      </div>
+
+      <div id="resultado" style="display:none" class="resumo-card">
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div><div class="resumo-num" id="res-ok">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Convertidas</div></div>
+          <div><div class="resumo-num resumo-skip" id="res-skip">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Mantidas</div></div>
+          <div><div class="resumo-num resumo-erro" id="res-erro">0</div><div style="font-size:.8rem;color:var(--cinzaT)">Erros</div></div>
+        </div>
+        <div id="pos-conversao" style="margin-top:12px;font-size:.88rem"></div>
+      </div>
+
+      <div id="log" class="log-box" style="display:none"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calculo.js"></script>
+<script src="js/firestore.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/plantao-escala.js"></script>
+<script src="js/visa-import.js"></script>
+<script src="js/corrige-opf-srv.js"></script>
+<script>
+  let _user = null;
+  let _ultima = null;   // { mes, ano, itens } da última simulação
+
+  function buildSidebar(perfil) {
+    const links = perfil === 'Administrador' ? [
+      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
+      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
+      { href: 'ocorrencias.html',    icon: '📌', label: 'Ocorrências' },
+      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
+      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
+    ] : [];
+    document.getElementById('sidebar').innerHTML = links.map(l =>
+      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  const logBox = document.getElementById('log');
+  function log(msg, cls = '') {
+    logBox.style.display = 'block';
+    const span = document.createElement('span');
+    if (cls) span.className = cls;
+    span.textContent = msg + '\n';
+    logBox.appendChild(span);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function competencia() {
+    return { mes: Number(document.getElementById('f-mes').value), ano: Number(document.getElementById('f-ano').value) };
+  }
+
+  // Lê o mês inteiro, apura quem está com a competência fechada e classifica.
+  async function apurar(mes, ano) {
+    const todos = await window.db_getManuaisTodos(mes, ano);
+    const emails = [...new Set(todos.filter(m => window.ehOpfManual(m)).map(m => m.fiscal_email).filter(Boolean))];
+    const fechados = new Set();
+    for (const e of emails) {
+      try { if (await window.db_isMesFechado(e, mes, ano)) fechados.add(e); }
+      catch (_) { fechados.add(e); }   // na dúvida, não mexe
+    }
+    return { todos, itens: window.classificarOpfEmDiaDeInspecao(todos, fechados) };
+  }
+
+  function descVistorias(vs) {
+    return vs.map(v => {
+      const orig = v.origem === 'insp360' ? '360' : v.origem === 'sim_csv' ? 'SIM' : 'CVS';
+      return `${orig} ${escHtml(v.controle || v.id)} (${formatPontos(Number(v.pontos) || 0)} pts${v.zerado_motivo ? ', zerada' : ''})`;
+    }).join('<br>');
+  }
+
+  function renderTabela(itens) {
+    if (!itens.length) {
+      document.getElementById('tabela').innerHTML = '<p style="margin:12px 0 0">Nenhuma operação fiscal em dia de inspeção nesta competência. 🎉</p>';
+      return;
+    }
+    document.getElementById('tabela').innerHTML =
+      '<div class="table-wrap"><table class="tab-opf"><thead><tr><th>Fiscal</th><th>Data</th><th>Controle</th>' +
+      '<th>Status</th><th>Inspeções do dia</th><th>Ação</th></tr></thead><tbody>' +
+      itens.map(i => `<tr>
+        <td>${escHtml(nomeCurto(i.opf.fiscal_nome || i.opf.fiscal_email || '—'))}</td>
+        <td>${fmtData(i.opf.data)}</td>
+        <td>${escHtml(i.opf.controle || i.opf.id)}</td>
+        <td>${badge(i.opf.status)}</td>
+        <td>${descVistorias(i.vistorias)}</td>
+        <td class="${i.acao === 'converter' ? 'acao-converter' : 'acao-manter'}">${i.acao === 'converter' ? '✔ converter' : '— ' + escHtml(i.motivo)}</td>
+      </tr>`).join('') + '</tbody></table></div>';
+  }
+
+  document.getElementById('btn-dryrun').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-dryrun');
+    const { mes, ano } = competencia();
+    btn.disabled = true; btn.textContent = '⏳ Buscando…';
+    logBox.innerHTML = '';
+    document.getElementById('resultado').style.display = 'none';
+    document.getElementById('btn-executar').style.display = 'none';
+    try {
+      log(`[INFO] Buscando operações fiscais em dia de inspeção — ${mes}/${ano}…`, 'log-info');
+      const { itens } = await apurar(mes, ano);
+      const conv = itens.filter(i => i.acao === 'converter');
+      for (const i of itens) {
+        log(`[${i.acao === 'converter' ? 'CONVERTER' : 'MANTER'}] ${nomeCurto(i.opf.fiscal_nome || i.opf.fiscal_email)}  ` +
+            `${fmtData(i.opf.data)}  ${i.opf.controle || i.opf.id}  → ${i.motivo}`,
+            i.acao === 'converter' ? 'log-ok' : 'log-skip');
+      }
+      document.getElementById('cnt-total').textContent = itens.length;
+      document.getElementById('cnt-converter').textContent = conv.length;
+      document.getElementById('cnt-manter').textContent = itens.length - conv.length;
+      renderTabela(itens);
+      document.getElementById('resumo').style.display = 'block';
+      _ultima = { mes, ano, itens };
+      if (conv.length) {
+        document.getElementById('btn-executar').style.display = 'inline-flex';
+        log(`\n[INFO] ${conv.length} operação(ões) fiscal(is) serão convertidas. Confira a lista e clique em "Executar conversão".`, 'log-info');
+      } else {
+        log('\n[INFO] Nada a converter.', 'log-info');
+      }
+    } catch (e) {
+      log(`[ERRO] ${e.message}`, 'log-erro');
+    } finally {
+      btn.disabled = false; btn.textContent = '🔍 Simular (ver quantas serão convertidas)';
+    }
+  });
+
+  document.getElementById('btn-executar').addEventListener('click', async () => {
+    if (!_ultima) return;
+    const { mes, ano } = _ultima;
+    const n = _ultima.itens.filter(i => i.acao === 'converter').length;
+    if (!confirm(`Converter ${n} operação(ões) fiscal(is) em Serviços técnicos em ${mes}/${ano}?`)) return;
+    const btnEx = document.getElementById('btn-executar');
+    const btnDr = document.getElementById('btn-dryrun');
+    btnEx.disabled = true; btnDr.disabled = true; btnEx.textContent = '⏳ Convertendo…';
+    logBox.innerHTML = '';
+    let ok = 0, skip = 0, erros = 0;
+    try {
+      // Reapura na hora: algo pode ter mudado desde a simulação.
+      const { todos, itens } = await apurar(mes, ano);
+      const usados = new Set();
+      for (const i of itens) {
+        if (i.acao !== 'converter') { skip++; continue; }
+        const opf = i.opf;
+        try {
+          const atual = await window.db_getManualPorId(opf.id);
+          if (!atual || atual.tipo_codigo !== 'OPF' || atual.status !== opf.status || atual.pontos_homologado != null) {
+            log(`[SKIP]  ${opf.controle || opf.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
+            skip++; continue;
+          }
+          const controle = window.proximoControleSrv(todos, opf.fiscal_email, mes, ano, usados);
+          await window.db_updateManual(opf.id, window.montarPatchConversao(atual, controle, _user.email));
+          log(`[OK]    ${nomeCurto(opf.fiscal_nome || opf.fiscal_email)}  ${fmtData(opf.data)}  ${opf.controle || opf.id} → ${controle}`, 'log-ok');
+          ok++;
+        } catch (err) {
+          log(`[ERRO]  ${opf.controle || opf.id}  ${err.message}`, 'log-erro');
+          erros++;
+        }
+      }
+      log(`\n[INFO] Concluído: ${ok} convertida(s), ${skip} mantida(s), ${erros} erro(s).`, 'log-info');
+
+      // Sem a OPF, as vistorias do dia deixam de estar em conflito: a
+      // revalidação devolve os pontos das vistorias 360 não homologadas.
+      let pos = '';
+      if (ok > 0) {
+        try {
+          log('[INFO] Revalidando o mês (regras do dia)…', 'log-info');
+          await window.revalidarMesVISA({ mes, ano, quemEmail: _user.email, quemNome: _user.nome || _user.email,
+            onProgress: (m) => log('  ' + m) });
+          log('[INFO] Revalidação concluída.', 'log-info');
+        } catch (e) {
+          log(`[AVISO] Revalidação não rodou agora (${e.message}). A automática da Conferência roda em seguida.`, 'log-skip');
+        }
+        pos = '✅ Lançamentos 360 revalidados. <strong>Próximo passo:</strong> em ' +
+          '<a href="parametrizacao.html">Parametrização</a>, clique em <strong>📥 Importar Todos os Fiscais</strong> ' +
+          'para as vistorias do CVS do mesmo dia voltarem a pontuar. Vistoria já <strong>homologada</strong> com 0 ' +
+          'continua como está — reveja na Conferência se for o caso.';
+      }
+      document.getElementById('res-ok').textContent = ok;
+      document.getElementById('res-skip').textContent = skip;
+      document.getElementById('res-erro').textContent = erros;
+      document.getElementById('pos-conversao').innerHTML = pos;
+      document.getElementById('resultado').style.display = 'block';
+      btnEx.style.display = 'none';
+    } catch (e) {
+      log(`[ERRO GERAL] ${e.message}`, 'log-erro');
+    } finally {
+      btnEx.disabled = false; btnDr.disabled = false; btnEx.textContent = '✅ Executar conversão';
+    }
+  });
+
+  requireAuth(async user => {
+    if (user.perfil !== 'Administrador') { window.location.href = 'dashboard.html'; return; }
+    _user = user;
+    document.getElementById('loading-overlay').style.display = 'none';
+    document.getElementById('app').style.display = '';
+    buildSidebar(user.perfil);
+    document.getElementById('hamburger').addEventListener('click', () =>
+      document.getElementById('sidebar').classList.toggle('open'));
+    const sel = document.getElementById('f-mes');
+    sel.innerHTML = MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+    let comp = null;
+    try { comp = await window.db_getCompetenciaAberta(); } catch (_) {}
+    const hoje = new Date();
+    sel.value = comp ? comp.mes : hoje.getMonth() + 1;
+    document.getElementById('f-ano').value = comp ? comp.ano : hoje.getFullYear();
+  });
+</script>
+</body>
+</html>
