@@ -182,10 +182,13 @@
       .admin-resumo-fiscal { display: none; }
     }
 
-    /* Fiscais que não atingiram a apuração de 200%: linha neutra (mesmo
-       visual da tabela do fiscal) com um filete laranja à esquerda; a cor
-       fica só na apuração parcial. */
-    .tr-lara td:first-child { box-shadow: inset 3px 0 0 var(--lara); }
+    /* Fiscal abaixo de 200%: nome em vermelho, só do último dia da
+       competência até o fechamento dele (antes disso ninguém completou e a
+       marca não informaria nada). No celular o nome é um link e herda a cor. */
+    .tr-abaixo200 td:first-child,
+    .tr-abaixo200 td:first-child a { color: var(--verm); font-weight: 600; }
+    .nome-abaixo200 { color: var(--verm); font-weight: 600; }
+    .admin-legenda { margin-top: .6rem; font-size: .78rem; color: var(--cinzaT); }
     .apur-parcial { color: var(--lara); font-weight: 600; }
     .apur-total   { color: var(--verde); font-weight: 600; }
 
@@ -410,7 +413,7 @@
             <tr class="empty-row"><td colspan="5">—</td></tr>
           </tbody>
         </table>
-        <div class="mini-resumo-legenda">✅ Homologado · ⏳ Aguardando homologação · <span class="st-aut">⏳</span> Autorização de 3º fiscal pendente · ⚠️ Tem recusado</div>
+        <div class="mini-resumo-legenda">✅ Homologado · ⏳ Aguardando homologação · <span class="st-aut">⏳</span> Autorização de 3º fiscal pendente · ⚠️ Tem recusado · <span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
       </div>
 
       <div class="card admin-resumo-fiscal">
@@ -435,6 +438,7 @@
             </tbody>
           </table>
         </div>
+        <div class="admin-legenda"><span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
       </div>
     </div>
 
@@ -930,10 +934,22 @@
     tbodyMini.innerHTML = '<tr class="empty-row"><td colspan="5"><div class="spinner"></div></td></tr>';
 
     try {
-      const [fiscais, todosManuais] = await Promise.all([
+      const [fiscais, todosManuais, fechamentosMes] = await Promise.all([
         db_getTodosFiscais(),
         db_getManuaisTodos(mes, ano),
+        // Falha aqui não derruba o painel: só deixa de excluir os fechados do destaque.
+        db_getFechamentosMes(mes, ano).catch(() => []),
       ]);
+
+      // Destaque de quem está abaixo de 200%: do último dia da competência
+      // (hoje em Brasília) até o fechamento do fiscal naquele mês.
+      const _hojeBrt  = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      const _ultimoDia = `${ano}-${String(mes).padStart(2, '0')}-${String(new Date(ano, mes, 0).getDate()).padStart(2, '0')}`;
+      const _janelaDestaque = _hojeBrt >= _ultimoDia;
+      const _fechados = new Set(fechamentosMes.map(fc => fc.fiscal_email).filter(Boolean));
+      const classeAbaixo200 = (f, result) =>
+        (_janelaDestaque && result.apuracao < 200 && !_fechados.has(f.email) && !_fechados.has(f.id))
+          ? ' class="tr-abaixo200" title="Abaixo de 200% — competência ainda não fechada"' : '';
 
       if (!fiscais.length) {
         tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Nenhum fiscal cadastrado</td></tr>';
@@ -966,7 +982,7 @@
         const aguard    = window.resumoPontosAguardando(manuais);
         const ptosReq   = aguard.enviados;
         const pendentes = aguard.qtdEnviados + aguard.qtdAutorizacao;
-        return `<tr${result.apuracao < 200 ? ' class="tr-lara"' : ''}>
+        return `<tr${classeAbaixo200(f, result)}>
           <td data-label="Fiscal">${escHtml(f.nome || f.id)}</td>
           <td data-label="Pts Req." class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>
           <td data-label="Pts Aut." class="td-num">${aguard.autorizacao > 0 ? formatPontos(aguard.autorizacao) : '—'}</td>
@@ -993,7 +1009,7 @@
         const statusIcon   = temAutorizacao
           ? '<span class="st-aut" title="Autorização de 3º fiscal pendente" aria-label="Autorização de 3º fiscal pendente">⏳</span>'
           : temRecusado ? '⚠️' : temPendente ? '⏳' : manuais.length ? '✅' : '—';
-        return `<tr${result.apuracao < 200 ? ' class="tr-lara"' : ''}>
+        return `<tr${classeAbaixo200(f, result)}>
           <td><a href="${linkConferencia(f, mes, ano)}" class="mini-resumo-link" title="Conferir">${escHtml(nomeAbrev(f.nome || f.id))}</a></td>
           <td class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>
           <td class="td-num">${formatPontos(result.pv)}</td>
