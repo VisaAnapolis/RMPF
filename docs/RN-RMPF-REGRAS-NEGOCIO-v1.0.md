@@ -172,6 +172,8 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-360-004** O fiscal edita/exclui **até a decisão do gestor** (cada regravação conta como revisão do fiscal — `revisao_fiscal`, selo ✏️ na Conferência, RN-CNF-009); decidido algum lançamento da inspeção (homologado, recusado ou fechado), a inspeção inteira fica **só leitura**, como o lançamento manual — para corrigir, o gestor a devolve à fila ("↩ Pendente"). O prazo do lançamento manual não se aplica; 3º fiscal em diante entra pendente. *Evidência: `js/insp360.js`.*
 
+**RN-360-006** **Barreiras contra lixo e dupla contagem** (nov/2026, alinhadas à RN do WCVS): (a) **documentos** do 360 sem **Orientação Sanitária** (saiu do catálogo do CVS em 19/10/2026) e sem **Prorrogação** (no CVS só existe no Plantão Fiscal, com o nº do TI prorrogado, e vale 0 ponto); (b) **CNAE informado e extras só das atividades cadastradas do regulado** (`data/reg`, como o combo Atividade do CVS) — regulado sem atividade cadastrada (regulado especial) segue só a tabela de competência, e se a leitura do cadastro falhar o 360 não salva; (c) **mesma inspeção não é lançada duas vezes**: mesmo regulado + data + documento + nº do documento já gravado no 360 (por qualquer fiscal) é recusado — corrige-se pelo "Editar". *Evidência: `js/insp360.js` (`DOCUMENTOS_360`, `validarInspecao360`, `insp360Duplicada`, `salvarInspecao360`), `js/firestore.js` (`getInsp360PorRegulado`); testes em `tests/insp360-calculo.test.js`.*
+
 ---
 
 ## 8. LANÇAMENTO MANUAL (RN-MAN)

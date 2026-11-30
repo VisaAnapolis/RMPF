@@ -23,17 +23,19 @@
   const DATA_INICIO_360 = '2026-11-03';
 
   // Documentos lavrados (campo TIPO do inspecoes.csv), na grafia do WCVS.
+  // Fora do 360 (nov/2026): ORIENTAÇÃO SANITÁRIA (saiu do catálogo do CVS em
+  // 19/10/2026) e PRORROGAÇÃO (só existe no Plantão Fiscal do CVS, onde o nº é
+  // o do TI prorrogado, e vale 0 ponto). O motor (resolverTipoVisa) continua
+  // reconhecendo os dois para a importação do CSV.
   const DOCUMENTOS_360 = [
     'TERMO DE INTIMAÇÃO',
     'TERMO DE NOTIFICAÇÃO',
     'AUTO DE INFRAÇÃO',
     'AUTO DE IMPOSIÇÃO DE PENALIDADE',
-    'ORIENTAÇÃO SANITÁRIA',
     'ANÁLISE DE RPA',
     'CERTIDÃO',
     'ANÁLISE DE PAS',
     'MANIFESTAÇÃO DO FISCAL AUTUANTE',
-    'PRORROGAÇÃO',
     'RELATÓRIO TÉCNICO',
     'RELATÓRIO HARMONIZADO',
     'TERMO DE COLETA DE AMOSTRA',
@@ -81,6 +83,10 @@
 
   // Atividades cadastradas do regulado (data/reg/XX/XXXXX.json) — só sugestão
   // de CNAE no formulário; a pontuação vem sempre do cnae.csv.
+  // Retorna [] quando o regulado não tem atividade cadastrada (regulado
+  // especial / sem ficha CAE) e null quando a leitura FALHOU — a validação
+  // distingue os dois (falha não libera CNAE fora do cadastro). Falha não vai
+  // para o cache, para a próxima tentativa buscar de novo.
   async function carregarAtividadesRegulado(codigo) {
     const cod = String(codigo || '').trim();
     if (!cod) return [];
@@ -90,13 +96,14 @@
       const p = cod.padStart(5, '0');
       const txt = await window.fetchGitHubCSV(`data/reg/${p.slice(0, 2)}/${p}.json`);
       if (txt) {
-        const j = JSON.parse(String(txt).replace(/^﻿/, ''));
+        const j = JSON.parse(String(txt).replace(/^\uFEFF/, ''));
         lista = (j.atividades || []).map(a => ({
           subclasse: a.subclasse, tipo: a.tipo || '', atividade: a.atividade || '',
         })).filter(a => a.subclasse);
       }
     } catch (e) {
       console.warn('[360] Atividades do regulado indisponíveis:', e && e.message);
+      return null;
     }
     _cache.regAtiv.set(cod, lista);
     return lista;
@@ -345,6 +352,26 @@
       add('f-cnae-extra', `Estes CNAEs extras não estão na tabela de competência: ${extrasInvalidos.join(', ')} — dá para corrigir ou retirar.`);
     }
 
+    // CNAE só das atividades cadastradas do regulado, como no CVS (o combo
+    // Atividade lista o CAE/RT do regulado — RN do WCVS, V4 e §1.35).
+    // ctx.atividadesRegulado: array de subclasses; [] = regulado sem atividade
+    // cadastrada (regulado especial: no CVS vale a tabela inteira) → não
+    // bloqueia; null = a leitura falhou → bloqueia (sem conferência, não
+    // salva); undefined = regra não aplicada.
+    const ativ = ctx.atividadesRegulado;
+    if (insp.codigo && ativ === null) {
+      add('f-cnae', 'Não foi possível conferir as atividades cadastradas do regulado — tente de novo em instantes.');
+    } else if (insp.codigo && Array.isArray(ativ) && ativ.length) {
+      const cadastradas = new Set(ativ);
+      if (insp.cnae && cnaeMap.has(insp.cnae) && !cadastradas.has(insp.cnae)) {
+        add('f-cnae', `O CNAE ${insp.cnae} não consta nas atividades cadastradas deste regulado no CVS — escolha uma do cadastro.`);
+      }
+      const extrasFora = (insp.cnaesExtras || []).filter(c => cnaeMap.has(c) && !cadastradas.has(c));
+      if (extrasFora.length) {
+        add('f-cnae-extra', `Estes CNAEs extras não constam nas atividades cadastradas deste regulado no CVS: ${extrasFora.join(', ')} — dá para corrigir ou retirar.`);
+      }
+    }
+
     const fiscais = insp.fiscais || [];
     if (!fiscais.length) add('fiscais-linhas', 'Faltam os fiscais participantes.');
     else if (ctx.usuarioEmail && !fiscais.some(f => f.email === ctx.usuarioEmail)) {
@@ -381,10 +408,41 @@
       `Se precisar de algum ajuste, peça à chefia para devolvê-la à conferência — aí ela volta a ficar editável.`;
   }
 
+  // ── Duplicidade ─────────────────────────────────────────────────────────
+  // Mesma inspeção = mesmo regulado + data + documento + nº do documento (nº
+  // comparado sem espaços e sem diferença de caixa). Sem esta trava a mesma
+  // visita podia ser salva duas vezes (dois nºs 360) e pontuar em dobro.
+  // `numeroAtual`: a própria inspeção em edição não conta. Retorna a inspeção
+  // já gravada que coincide, ou null.
+  const _chaveNumDoc = (v) => String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
+  function insp360Duplicada(insp, lista, numeroAtual) {
+    const num = _chaveNumDoc(insp.numeroDoc);
+    for (const o of (lista || [])) {
+      if (!o || (numeroAtual && o.numero === numeroAtual)) continue;
+      if (String(o.codigo || '') === String(insp.codigo || '') &&
+          String(o.data || '') === String(insp.data || '') &&
+          String(o.documento || '').trim() === String(insp.documento || '').trim() &&
+          _chaveNumDoc(o.numero_documento) === num) return o;
+    }
+    return null;
+  }
+  function msgDuplicada360(o) {
+    const quem = o.criado_por || o.alterado_por || '';
+    return `Esta inspeção já foi lançada no 360 (nº ${o.numero}${quem ? ', por ' + quem : ''}): ` +
+      'mesmo regulado, data, documento e nº do documento. Para corrigir, use "Editar" nela em vez de lançar de novo.';
+  }
+
   async function salvarInspecao360({ insp, calc, existente, usuario }) {
     if (existente) {
       const decidido = await lancamentoDecidido360(existente);
       if (decidido) throw new Error(msgDecidida360(decidido));
+    }
+    const jaLancadas = await window.db_getInsp360PorRegulado(String(insp.codigo || ''));
+    const duplicada = insp360Duplicada(insp, jaLancadas, existente && existente.numero);
+    if (duplicada) {
+      const err = new Error(msgDuplicada360(duplicada));
+      err.campo = 'f-numero-doc';
+      throw err;
     }
     const [ano, mes] = String(insp.data).split('-').map(Number);
     const numero = existente ? existente.numero : await window.db_proximoNumeroInsp360(ano);
@@ -489,6 +547,7 @@
   window.MOTIVO_PENDENCIA_360  = MOTIVO_PENDENCIA_360;
   window.DATA_INICIO_360       = DATA_INICIO_360;
   window.validarInspecao360        = validarInspecao360;
+  window.insp360Duplicada          = insp360Duplicada;
   window.insp360EhTravado      = ehTravado;
   window.insp360LancamentoDecidido = lancamentoDecidido360;
   window.insp360MsgDecidida        = msgDecidida360;
