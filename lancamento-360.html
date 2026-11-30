@@ -162,6 +162,10 @@
   let fiscais = [];                 // usuarios perfil Fiscal ativos
   let regraAreaAtiva = true;
   let regulado = null;              // { codigo, razao, fantasia, documento }
+  // Subclasses cadastradas do regulado (validação do CNAE): undefined enquanto
+  // carrega/sem regulado, [] sem atividade cadastrada, null se a leitura falhou.
+  let atividadesRegulado;
+  let _ativPromise = Promise.resolve();
   let extras = [];                  // CNAEs extras
   let editando = null;              // doc insp360 em edição
   let ultimoCalc = null;            // { insp, calc }
@@ -226,8 +230,24 @@
     box.style.display = '';
   }
 
+  // Atividades cadastradas do regulado → `atividadesRegulado`. O salvar
+  // aguarda `_ativPromise`, para não validar antes de a lista chegar.
+  function carregarAtividades(codigo) {
+    atividadesRegulado = undefined;
+    const cod = String(codigo);
+    const p = insp360CarregarAtividadesRegulado(cod).then(ativ => {
+      if (regulado && String(regulado.codigo) === cod) {
+        atividadesRegulado = ativ === null ? null : ativ.map(a => a.subclasse);
+      }
+      return ativ;
+    });
+    _ativPromise = p.catch(() => {});
+    return p;
+  }
+
   async function selecionarRegulado(codigo) {
     regulado = regIndex.find(r => r.codigo === String(codigo)) || null;
+    atividadesRegulado = undefined;
     $('regulado-resultados').style.display = 'none';
     if (!regulado) { $('regulado-selecionado').innerHTML = ''; agendarCalculo(); return; }
     $('f-regulado-busca').value = `${regulado.codigo} — ${regulado.razao}`;
@@ -235,10 +255,12 @@
       `✔️ <strong>${escHtml(regulado.razao)}</strong>${regulado.fantasia ? ' · ' + escHtml(regulado.fantasia) : ''}` +
       `${regulado.documento ? ' · ' + escHtml(regulado.documento) : ''}`;
     $('cnae-sugestoes').innerHTML = '<span class="i360-nota">Buscando atividades cadastradas…</span>';
-    const ativ = await insp360CarregarAtividadesRegulado(regulado.codigo);
+    const ativ = await carregarAtividades(regulado.codigo);
     if (!regulado || String(regulado.codigo) !== String(codigo)) return;
-    $('cnae-sugestoes').innerHTML = ativ.length
-      ? '<span class="i360-nota">Atividades do cadastro:</span> ' + ativ.map(a =>
+    $('cnae-sugestoes').innerHTML = ativ === null
+      ? '<span class="i360-nota">⚠️ Não foi possível carregar as atividades cadastradas — escolha o regulado de novo em instantes.</span>'
+      : ativ.length
+      ? '<span class="i360-nota">Atividades do cadastro (só estas são aceitas):</span> ' + ativ.map(a =>
           `<button type="button" class="i360-chip i360-sugestao" data-cnae="${escHtml(a.subclasse)}" title="${escHtml(a.atividade)}">` +
           `${escHtml(a.subclasse)}${a.tipo ? ' · ' + escHtml(a.tipo) : ''}</button>`).join('')
       : '';
@@ -323,7 +345,7 @@
   const CAMPOS_VALIDADOS = ['f-regulado-busca', 'f-data', 'f-documento', 'f-numero-doc',
     'f-entregue', 'f-cnae', 'f-cnae-extra', 'fiscais-linhas'];
   function validar(insp, destacar) {
-    const erros = validarInspecao360(insp, { cnaeMap, hoje: hojeISO(), usuarioEmail: user.email });
+    const erros = validarInspecao360(insp, { cnaeMap, hoje: hojeISO(), usuarioEmail: user.email, atividadesRegulado });
     if (destacar) {
       const comErro = new Set(erros.map(e => e.campo));
       for (const id of CAMPOS_VALIDADOS) $(id).classList.toggle('i360-invalido', comErro.has(id));
@@ -471,6 +493,7 @@
   // ── Salvar ─────────────────────────────────────────────
   async function salvar() {
     if (!podeSalvar) return;
+    await _ativPromise;           // atividades do regulado ainda chegando
     // Validação primeiro, sobre o formulário atual: tudo o que a chefia precisa
     // para conferir tem de estar informado.
     const pendencias = validar(lerFormulario(), true);
@@ -544,6 +567,11 @@
       listar();
     } catch (e) {
       console.error(e);
+      if (e.campo) {             // recusa de negócio (ex.: inspeção já lançada)
+        $(e.campo).classList.add('i360-invalido');
+        showAlert('info', escHtml(e.message));
+        return;
+      }
       showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
         (/permission/i.test(e.message) ? ' Pode ser a sua marcação de participante 360 — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
     } finally {
@@ -555,6 +583,7 @@
   function limpar(manterAlerta) {
     editando = null;
     regulado = null;
+    atividadesRegulado = undefined;
     extras = [];
     $('titulo-form').textContent = '📄 Nova inspeção';
     $('f-regulado-busca').value = '';
@@ -621,6 +650,7 @@
     if (!regulado) {           // regulado fora do índice atual: mantém o gravado
       regulado = { codigo: String(i.codigo), razao: i.razao || '', fantasia: '', documento: '' };
       $('f-regulado-busca').value = `${i.codigo} — ${i.razao || ''}`;
+      carregarAtividades(i.codigo).then(() => agendarCalculo());
     }
     $('f-data').value = i.data;
     $('f-documento').value = i.documento;
@@ -698,7 +728,7 @@
       showAlert('danger', 'Não foi possível carregar as tabelas do VISA: ' + escHtml(e.message));
     }
 
-    $('f-regulado-busca').addEventListener('input', () => { regulado = null; $('regulado-selecionado').innerHTML = ''; mostrarResultados(); agendarCalculo(); });
+    $('f-regulado-busca').addEventListener('input', () => { regulado = null; atividadesRegulado = undefined; $('regulado-selecionado').innerHTML = ''; mostrarResultados(); agendarCalculo(); });
     $('f-regulado-busca').addEventListener('focus', mostrarResultados);
     document.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-codigo]');

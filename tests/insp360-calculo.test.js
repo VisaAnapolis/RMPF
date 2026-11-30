@@ -447,6 +447,63 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.deepEqual(campos({ ...ok, fiscais: [] }), ['fiscais-linhas']);
   assert.deepEqual(campos({ ...ok, fiscais: [{ ...B, eh360: false }] }), ['fiscais-linhas']); // sem o logado
   assert.deepEqual(campos({ ...ok, fiscais: [{ ...A, eh360: true }, { ...A, eh360: true }] }), ['fiscais-linhas']);
+
+  // Fora do catálogo do 360 (nov/2026): Prorrogação e Orientação Sanitária.
+  assert.deepEqual(campos({ ...ok, documento: 'PRORROGAÇÃO' }), ['f-documento']);
+  assert.deepEqual(campos({ ...ok, documento: 'ORIENTAÇÃO SANITÁRIA' }), ['f-documento']);
+
+  // CNAE só das atividades cadastradas do regulado (como o combo do CVS).
+  const comAtiv = (atividadesRegulado, insp) =>
+    validarInspecao360(insp || ok, { ...ctx, atividadesRegulado }).map(e => e.campo);
+  assert.deepEqual(comAtiv(['1111-1/01', '2222-2/02']), []);                     // ambos cadastrados
+  assert.deepEqual(comAtiv(['2222-2/02']), ['f-cnae']);                           // informado fora
+  assert.deepEqual(comAtiv(['1111-1/01']), ['f-cnae-extra']);                     // extra fora
+  assert.deepEqual(comAtiv([]), []);                                              // sem cadastro (regulado especial)
+  assert.deepEqual(comAtiv(null), ['f-cnae']);                                    // leitura falhou: não salva
+  assert.deepEqual(comAtiv(undefined), []);                                       // regra não aplicada
+  assert.deepEqual(comAtiv(null, { ...ok, codigo: '' }), ['f-regulado-busca']);   // sem regulado: só cobra o regulado
+  // CNAE fora da competência continua com a mensagem de competência (uma só).
+  assert.deepEqual(comAtiv(['1111-1/01'], { ...ok, cnae: '1234-5/67', cnaesExtras: [] }), ['f-cnae']);
+});
+
+test('duplicidade no 360: mesmo regulado + data + documento + nº', () => {
+  const base = { codigo: 'R1', data: '2026-11-04', documento: 'TERMO DE INTIMAÇÃO', numeroDoc: '127236' };
+  const gravada = { numero: '360-2026-00007', codigo: 'R1', data: '2026-11-04',
+    documento: 'TERMO DE INTIMAÇÃO', numero_documento: '127236', criado_por: A.email };
+  assert.equal(insp360Duplicada(base, [gravada]), gravada);
+  assert.equal(insp360Duplicada({ ...base, numeroDoc: ' 127 236 ' }, [gravada]), gravada); // espaços
+  assert.equal(insp360Duplicada({ ...base, numeroDoc: 'ab-1' }, [{ ...gravada, numero_documento: 'AB-1' }]).numero,
+    gravada.numero);                                                                        // caixa
+  assert.equal(insp360Duplicada({ ...base, data: '2026-11-05' }, [gravada]), null);
+  assert.equal(insp360Duplicada({ ...base, documento: 'TERMO DE NOTIFICAÇÃO' }, [gravada]), null);
+  assert.equal(insp360Duplicada({ ...base, numeroDoc: '127237' }, [gravada]), null);
+  assert.equal(insp360Duplicada({ ...base, codigo: 'R2' }, [gravada]), null);
+  assert.equal(insp360Duplicada(base, [gravada], gravada.numero), null);                   // a própria, em edição
+  assert.equal(insp360Duplicada(base, []), null);
+});
+
+test('salvar recusa a mesma inspeção lançada de novo (também por um colega 360)', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const insp = { ...formulario(CASOS[1]), fiscais: [{ ...A, eh360: true }, { ...B, eh360: true }] };
+  const calc = await calcularInspecao360(insp, { cnaeMap });
+  const r = await salvarInspecao360({ insp, calc, existente: null, usuario: A });
+  const qtd = db.todos('manuais').length;
+
+  for (const usuario of [A, B]) {
+    await assert.rejects(salvarInspecao360({ insp, calc, existente: null, usuario }),
+      (e) => e.campo === 'f-numero-doc' && e.message.includes(r.numero));
+  }
+  assert.equal(db.todos('insp360').length, 1);
+  assert.equal(db.todos('manuais').length, qtd, 'nenhum lançamento a mais');
+
+  // Editar a própria inspeção continua permitido; outro nº do documento é outra inspeção.
+  await salvarInspecao360({ insp, calc, existente: await db_getInsp360(r.numero), usuario: A });
+  const outra = { ...insp, numeroDoc: insp.numeroDoc + '9' };
+  const r2 = await salvarInspecao360({ insp: outra, calc: await calcularInspecao360(outra, { cnaeMap }), existente: null, usuario: A });
+  assert.notEqual(r2.numero, r.numero);
 });
 
 // ── Revalidação do mês com lançamentos 360 (regras do dia dos colegas) ──

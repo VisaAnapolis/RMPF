@@ -1418,6 +1418,15 @@ async function getInsp360Fiscal(email, mes, ano) {
                     String(a.numero || '').localeCompare(String(b.numero || '')));
 }
 
+// Inspeções 360 de um regulado — base da trava de duplicidade do 360
+// (insp360Duplicada, js/insp360.js). Igualdade num campo só: índice automático.
+async function getInsp360PorRegulado(codigo) {
+  const snap = await window.db.collection('insp360')
+    .where('codigo', '==', String(codigo || ''))
+    .get();
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
 async function getManualPorId(id) {
   const snap = await window.db.collection('manuais').doc(id).get();
   return snap.exists ? { id: snap.id, ...snap.data() } : null;
@@ -1561,6 +1570,7 @@ window.db_insp360ChaveListagem        = insp360ChaveListagem;
 window.db_proximoNumeroInsp360        = proximoNumeroInsp360;
 window.db_getInsp360                  = getInsp360;
 window.db_getInsp360Fiscal            = getInsp360Fiscal;
+window.db_getInsp360PorRegulado        = getInsp360PorRegulado;
 window.db_getManualPorId              = getManualPorId;
 window.db_gravarInsp360               = gravarInsp360;
 window.db_excluirInsp360              = excluirInsp360;
