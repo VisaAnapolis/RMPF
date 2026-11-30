@@ -44,6 +44,21 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.47.5</span>
+            <span class="badge-date">30/11/2026 às 13:53</span>
+          </div>
+          <div class="changelog-title">Lan&ccedil;amento 360: sem inspe&ccedil;&atilde;o repetida e s&oacute; com as atividades do cadastro</div>
+          <ul class="changelog-changes">
+            <li><strong>Inspe&ccedil;&atilde;o repetida</strong> &mdash; a mesma inspe&ccedil;&atilde;o (mesmo regulado, data, documento e n&ordm; do documento) n&atilde;o entra duas vezes no 360, por nenhum fiscal. A mensagem mostra o n&ordm; 360 j&aacute; lan&ccedil;ado; para corrigir, use <strong>Editar</strong> nele. Antes, a mesma visita podia ser salva duas vezes e pontuar em dobro.</li>
+            <li><strong>CNAE do cadastro</strong> &mdash; o CNAE informado e os extras precisam constar nas atividades cadastradas do regulado, como no CVS. Regulado sem atividade cadastrada segue s&oacute; a tabela de compet&ecirc;ncia; se o cadastro n&atilde;o carregar, o 360 n&atilde;o salva e pede para tentar de novo.</li>
+            <li><strong>Documentos</strong> &mdash; <em>Orienta&ccedil;&atilde;o Sanit&aacute;ria</em> (fora do cat&aacute;logo do CVS desde 19/10/2026) e <em>Prorroga&ccedil;&atilde;o</em> (no CVS s&oacute; existe no Plant&atilde;o Fiscal e vale 0 ponto) sa&iacute;ram da lista do 360. A importa&ccedil;&atilde;o do CVS continua tratando os dois.</li>
+            <li><strong>Regras</strong> &mdash; RN-360-006; detalhes em <code>docs/lancamento-360.md</code>. Sem mudan&ccedil;a nas regras do Firestore.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>lancamento-360.html</code>, <code>js/insp360.js</code>, <code>js/firestore.js</code>, <code>tests/insp360-calculo.test.js</code>, documenta&ccedil;&atilde;o; <code>js/version.js</code> &mdash; 1.47.5; <code>service-worker.js</code> &mdash; <code>rmpf-v1.47.5</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.47.4</span>
             <span class="badge-date">29/11/2026 às 19:18</span>
           </div>
