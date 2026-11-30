@@ -13,7 +13,8 @@ pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
   se familiarizando: preenche e vê o cálculo.
 - **Só salva** quem está marcado como **Participante da Transição 360** no Admin
   de usuários do VISA (`admin.html` › Editar usuário; campo
-  `usuarios.transicao360 = true`; só para o Grupo Fiscal).
+  `usuarios.transicao360 = true`; disponível para o **Perfil RMPF** Fiscal, não o
+  Grupo VISA — quem é, por ex., Grupo Administrador + Perfil Fiscal pode participar).
 
 ## 2. Decisões de negócio
 
