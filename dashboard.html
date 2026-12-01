@@ -770,10 +770,12 @@
     const classe = st.homologado ? 'homolog' : m.status === 'recusado' ? 'recus' : '';
     const nome = tipoResumo(m.tipo_codigo);
     const curto = TIPO_CURTO[m.tipo_codigo] || nome;
-    const titulo = `${escHtml(nome)} — ${valor != null ? formatPontos(valor) : '—'} pts — ${st.titulo}`;
+    const naoEntregue = window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m) : '';
+    const titulo = `${escHtml(nome)} — ${valor != null ? formatPontos(valor) : '—'} pts — ${st.titulo}` +
+      (naoEntregue ? ' — documento não entregue' : '');
     return `<div class="calr-chip ${classe}" title="${titulo}">
       <span class="calr-chip-tipo">${escHtml(curto)}</span>
-      <span class="calr-chip-val">${valor != null ? formatPontos(valor) : '—'} ${st.icone}</span>
+      <span class="calr-chip-val">${valor != null ? formatPontos(valor) : '—'} ${st.icone}${naoEntregue}</span>
     </div>`;
   }
   function valorResumo(m) {
@@ -1081,12 +1083,16 @@
         window.location.href = 'meus-lancamentos.html?mes=' + mes + '&ano=' + ano +
           '&dia=' + encodeURIComponent(alvo.dataset.dia);
       };
+      // O ícone 📭 (documento não entregue) abre o próprio modal (js/utils.js),
+      // não navega.
       calFiscal.addEventListener('click', e => {
+        if (e.target.closest('.doc-nao-entregue')) return;
         const alvo = e.target.closest('[data-dia]');
         if (alvo) irParaDia(alvo);
       });
       calFiscal.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('.doc-nao-entregue')) return;
         const alvo = e.target.closest('[data-dia]');
         if (!alvo) return;
         e.preventDefault();

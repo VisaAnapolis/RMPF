@@ -67,6 +67,7 @@
             <option value="">— selecione —</option>
             <option value="sim">Sim</option>
             <option value="nao">Não</option>
+            <option value="na" hidden>Não se aplica</option>
           </select>
         </div>
       </div>
@@ -333,11 +334,29 @@
       documento: $('f-documento').value,
       numeroDoc: $('f-numero-doc').value.trim(),
       // null = não informado (a validação cobra); o cálculo de prévia trata como entregue.
+      // 'na' = documento que não se entrega ao estabelecimento (campo desativado).
       entregue: $('f-entregue').value === '' ? null : $('f-entregue').value !== 'nao',
       cnae: cnaeDoTexto($('f-cnae').value),
       cnaesExtras: extras.slice(),
       fiscais: fiscaisDoForm(),
     };
+  }
+
+  // "Documento entregue?" só vale para documento que se entrega ao
+  // estabelecimento (vistoria e coleta — insp360ExigeEntrega). Nos demais o
+  // campo fica desativado em "Não se aplica"; ao voltar para um desses
+  // documentos reativa vazio, para o fiscal responder de novo.
+  function atualizarCampoEntregue() {
+    const sel = $('f-entregue');
+    const exige = !$('f-documento').value ||
+      window.insp360ExigeEntrega($('f-documento').value, $('f-data').value || hojeISO());
+    if (!exige) {
+      sel.value = 'na';
+      sel.disabled = true;
+    } else if (sel.disabled) {
+      sel.disabled = false;
+      sel.value = '';
+    }
   }
 
   // Pendências para salvar (js/insp360.js › validarInspecao360): tudo o que a
@@ -439,9 +458,13 @@
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       `<strong>Modalidade:</strong> ${escHtml(MODALIDADE_360)} · <strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
+    if (insp.entregue === false && window.documentoExigeEntrega(calc.tipoInfo.tipo_codigo)) {
+      html += alerta('warn', '📭 Documento marcado como <strong>não entregue</strong>. ' +
+        'Se foi entregue, troque para <strong>Sim</strong> antes de salvar.');
+    }
     if (calc.extrasDesconsiderados.length) {
       html += alerta('info', (calc.tipoInfo.tipo_codigo === 'VIS'
-        ? 'Como o documento não foi entregue, conta só o CNAE informado (mesma regra do CVS). '
+        ? `Visita anterior a ${escHtml(window.DATA_CORTE_NAO_ENTREGUE.split('-').reverse().join('/'))} com documento não entregue: conta só o CNAE informado (regra da época). `
         : 'Neste tipo de documento conta só o CNAE informado — os extras valem apenas em vistoria. ') +
         'Ficaram de fora: ' + calc.extrasDesconsiderados.map(escHtml).join(', '));
     }
@@ -560,6 +583,9 @@
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
           'já conferidos ficaram como estavam.';
       }
+      if (insp.entregue === false && window.insp360ExigeEntrega(insp.documento, insp.data)) {
+        msg += '<br>📭 Inspeção salva com o documento marcado como <strong>não entregue</strong>.';
+      }
       _cienteAssinatura = null;
       showAlert('ok', msg);
       limpar(true);
@@ -593,6 +619,7 @@
     $('f-documento').value = '';
     $('f-numero-doc').value = '';
     $('f-entregue').value = '';
+    $('f-entregue').disabled = false;
     limparDestaques();
     $('f-cnae').value = '';
     $('f-cnae-extra').value = '';
@@ -655,7 +682,8 @@
     $('f-data').value = i.data;
     $('f-documento').value = i.documento;
     $('f-numero-doc').value = i.numero_documento || '';
-    $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
+    atualizarCampoEntregue();
+    if (!$('f-entregue').disabled) $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
     $('f-cnae').value = i.cnae || '';
     extras = (i.cnaes_extras || []).slice();
     renderExtras();
@@ -748,6 +776,7 @@
       const ex = ev.target.closest('[data-excluir]');
       if (ex) { excluir(ex.dataset.excluir); }
     });
+    ['f-data', 'f-documento'].forEach(id => $(id).addEventListener('change', atualizarCampoEntregue));
     ['f-data', 'f-documento', 'f-entregue', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', agendarCalculo));
     $('f-numero-doc').addEventListener('input', agendarCalculo);
     $('f-cnae').addEventListener('change', agendarCalculo);

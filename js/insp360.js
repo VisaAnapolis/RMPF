@@ -174,7 +174,7 @@
       : { complexidade: 'média', descricao: subclasse };
     const complexidadeOrigemInformado = subInfo ? (subInfo.complexidade_origem || null) : null;
     const tipoRaw = String(insp.documento || '').trim();
-    const tipoInfo = window.resolverTipoVisa(tipoRaw, cnaeInfo.complexidade);
+    const tipoInfo = window.resolverTipoVisa(tipoRaw, cnaeInfo.complexidade, insp.data);
 
     // Fiscais: dedup por nome normalizado, na ordem informada (1º, 2º, 3º…).
     const vistos = new Set();
@@ -197,6 +197,7 @@
     const alvos = await window.montarAlvosInspecaoVisa({
       tipoInfo,
       entregaFalse: insp.entregue === false,
+      dataISO: insp.data,
       subclasse, subInfo, cnaeInfo, complexidadeOrigemInformado,
       cnaesExtras, cnaeMap,
       qtdFiscais: fiscais.length,
@@ -206,10 +207,12 @@
     });
     const lancados = new Set(alvos.map(a => a.cnae));
     const ehVis = tipoInfo.tipo_codigo === 'VIS';
-    // Vistoria com documento NÃO entregue: como no CVS, os CNAEs extras não são
-    // considerados — pontua só o CNAE informado. Demais tipos nunca usam extras.
-    const extrasDesconsiderados = (!ehVis || insp.entregue === false) ? cnaesExtras.slice() : [];
-    const naoLancados = (ehVis && insp.entregue !== false)
+    // Vistoria com documento NÃO entregue antes da data de corte: como no CVS,
+    // os extras não eram considerados (regra antiga). A partir do corte pontua
+    // como entregue. Demais tipos nunca usam extras.
+    const cortaExtras = window.extrasCortadosNaoEntregue(insp.entregue === false, insp.data);
+    const extrasDesconsiderados = (!ehVis || cortaExtras) ? cnaesExtras.slice() : [];
+    const naoLancados = (ehVis && !cortaExtras)
       ? [subclasse, ...cnaesExtras].filter(c => c && !lancados.has(c) && !semCompetencia.includes(c))
       : [];
 
@@ -230,7 +233,7 @@
       // automática da importação confere as regras do dia depois.
       const estado = res.regrasDoDia ? ctx.estadoPontosUsuario : _estadoVazio();
       for (const alvo of alvos) {
-        const tipoInfoA = window.resolverTipoVisa(tipoRaw, alvo.complexidade);
+        const tipoInfoA = window.resolverTipoVisa(tipoRaw, alvo.complexidade, insp.data);
         const pontosBaseA = (alvo.pontos != null) ? alvo.pontos : tipoInfoA.pontos;
         const r = window.regraDiaVistoriaVisa({
           tipoInfoA, dataISO, pontosFinalA: pontosBaseA, pontosBaseA,
@@ -296,6 +299,8 @@
       fora_do_prazo: false,
       documento: String(insp.documento || '').trim(),
       numero: insp.numeroDoc ? String(insp.numeroDoc).trim() : null,
+      // Documento não entregue ao estabelecimento: alerta 📭 nas telas.
+      doc_nao_entregue: insp.entregue === false ? true : null,
       status: lanc.status,
       motivo_pendencia: lanc.status === 'pendente' ? MOTIVO_PENDENCIA_360 : null,
       origem: 'insp360',
@@ -342,7 +347,11 @@
     // conferido — a numeração do 360 não é a do talão do CVS; basta haver um nº.
     if (!String(insp.numeroDoc || '').trim()) add('f-numero-doc', 'Falta o nº do documento lavrado.');
 
-    if (insp.entregue !== true && insp.entregue !== false) add('f-entregue', 'Falta dizer se o documento foi entregue.');
+    // Só documento que se entrega ao estabelecimento (vistoria e coleta) pergunta.
+    if (insp360ExigeEntrega(insp.documento, insp.data) &&
+        insp.entregue !== true && insp.entregue !== false) {
+      add('f-entregue', 'Falta dizer se o documento foi entregue.');
+    }
 
     const cnaeMap = ctx.cnaeMap || new Map();
     if (!insp.cnae) add('f-cnae', 'Falta o CNAE da atividade vistoriada.');
@@ -527,6 +536,14 @@
     return { numero, criados: criar.length, atualizados: atualizar.length, removidos: remover.length, preservados };
   }
 
+  // Documento lavrado que é entregue ao estabelecimento (pergunta "Documento
+  // entregue?" ativa). Mesma regra do ícone 📭 (documentoExigeEntrega, utils.js).
+  function insp360ExigeEntrega(documento, dataISO) {
+    if (!documento) return false;
+    const t = window.resolverTipoVisa(documento, 'média', dataISO);
+    return window.documentoExigeEntrega(t.tipo_codigo);
+  }
+
   // Exclusão: só quando nenhum lançamento da inspeção está travado.
   async function excluirInspecao360(existente) {
     const ids = [];
@@ -558,6 +575,7 @@
   window.insp360ResolverAreaRegulado     = resolverAreaRegulado;
   window.insp360MunicipalDoRegulado      = municipalDoRegulado;
   window.calcularInspecao360   = calcularInspecao360;
+  window.insp360ExigeEntrega   = insp360ExigeEntrega;
   window.montarDocLancamento360 = montarDocLancamento360;
   window.salvarInspecao360     = salvarInspecao360;
   window.excluirInspecao360    = excluirInspecao360;

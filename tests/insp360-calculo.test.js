@@ -412,6 +412,79 @@ test('Conferência: duplicidade CVS × 360 pela mesma inspeção', () => {
   assert.equal(idsDuplicidade360(lista).size, 0);
 });
 
+// Visitas a partir da data de corte (DATA_CORTE_NAO_ENTREGUE): documento não
+// entregue pontua como entregue (com extras) e Análise de RPA vira PAS (ARQ).
+const CASOS_DEZ = [
+  { ctrl: 3001, data: '03.12.2026', cnae: '1111-1/01', fiscais: [A], codigo: 'R9', tipo: 'TERMO DE INTIMAÇÃO',
+    entregue: false, extras: ['2222-2/02'] },
+  { ctrl: 3002, data: '04.12.2026', cnae: '1111-1/01', fiscais: [B], codigo: 'R9', tipo: 'ANÁLISE DE RPA' },
+  { ctrl: 3003, data: '07.12.2026', cnae: '1111-1/01', fiscais: [C], codigo: 'R9', tipo: 'TERMO DE COLETA DE AMOSTRA',
+    entregue: false },
+];
+
+test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = PAS (CVS = 360)', async () => {
+  assert.equal(window.DATA_CORTE_NAO_ENTREGUE <= '2026-12-03', true, 'casos do teste depois do corte');
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  fake.congelarRelogio(Date.UTC(2026, 11, 10, 12));
+  const inspCnae = ['CONTROLE;VISITA_CTRL;SUBCLASSE']
+    .concat(CASOS_DEZ.flatMap((c, i) => (c.extras || []).map((x, j) => `9${i}${j};${c.ctrl};${x}`))).join('\n');
+  servir([CAB, ...CASOS_DEZ.map(linhaCsv)].join('\n'), inspCnae);
+  await importarInspecoesVISA({
+    fiscalEmail: null, mes: 12, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso,
+  });
+  const importados = db.todos('manuais');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const campos = [...CAMPOS_COMPARADOS, 'doc_nao_entregue'];
+  const rec = (d) => Object.fromEntries(campos.map(k => [k, d[k] ?? null]));
+  const ord = (x, y) => (x.fiscal_email + x.visa_cnae).localeCompare(y.fiscal_email + y.visa_cnae);
+  for (const c of CASOS_DEZ) {
+    const insp = formulario(c);
+    const calc = await calcularInspecao360(insp, {
+      cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado,
+    });
+    const doCvs = importados.filter(d => d.visa_controle === String(c.ctrl)).map(rec).sort(ord);
+    const do360 = calc.porFiscal.flatMap(f => f.lancamentos.map(l =>
+      rec(montarDocLancamento360('360-2026-00009', insp, calc, f, l)))).sort(ord);
+    assert.deepEqual(do360, doCvs, `CONTROLE ${c.ctrl}`);
+  }
+  // Não entregue depois do corte: o extra também pontua; os dois levam a marca.
+  assert.deepEqual(importados.filter(d => d.visa_controle === '3001')
+    .map(d => [d.visa_cnae, d.pontos, d.doc_nao_entregue]).sort(),
+    [['1111-1/01', 12, true], ['2222-2/02', 6, true]]);
+  // RPA a partir do corte = PAS (serviço interno), sem marca de entrega.
+  const rpa = importados.find(d => d.visa_controle === '3002');
+  assert.equal(rpa.tipo_codigo, 'ARQ');
+  assert.equal(rpa.pontos, 12);
+  assert.equal(rpa.doc_nao_entregue ?? null, null);
+  // Coleta não entregue: marca 📭, pontuação da coleta inalterada.
+  const col = importados.find(d => d.visa_controle === '3003');
+  assert.equal(col.tipo_codigo, 'COL');
+  assert.equal(col.doc_nao_entregue, true);
+});
+
+test('RPA antes do corte segue como vistoria; depois, como PAS', () => {
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-11-20').tipo_codigo, 'VIS');
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', window.DATA_CORTE_NAO_ENTREGUE).tipo_codigo, 'ARQ');
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'alta', '2027-01-05').pontos, 24);
+  assert.equal(resolverTipoVisa('ANÁLISE DE PAS', 'média', '2026-11-20').tipo_codigo, 'ARQ');
+});
+
+test('ícone 📭: só documento com entrega (vistoria/coleta) marcado como não entregue', () => {
+  const base = { doc_nao_entregue: true, tipo_codigo: 'VIS', origem: 'visa_csv', visa_controle: '133',
+    data: '2026-12-03', documento: 'TERMO DE INTIMAÇÃO', numero: '000123', fiscal_nome: 'Ana Alves' };
+  assert.match(docNaoEntregueHtml(base), /doc-nao-entregue/);
+  assert.match(docNaoEntregueHtml({ ...base, tipo_codigo: 'COL' }), /📭/);
+  assert.equal(docNaoEntregueHtml({ ...base, tipo_codigo: 'CER' }), '');
+  assert.equal(docNaoEntregueHtml({ ...base, tipo_codigo: 'ARQ' }), '');
+  assert.equal(docNaoEntregueHtml({ ...base, doc_nao_entregue: null }), '');
+  assert.equal(docNaoEntregueHtml({ ...base, doc_nao_entregue: undefined }), '');
+  assert.match(docNaoEntregueHtml(base, true), /data-gerencia="1"/);
+  assert.match(docNaoEntregueHtml({ ...base, origem: 'insp360', insp360_numero: '360-2026-00007' }),
+    /data-ref="360-2026-00007"[^>]*data-origem="360"/);
+});
+
 test('validação para salvar: tudo o que a chefia confere precisa estar informado', async () => {
   servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
   const cnaeMap = await insp360CarregarCnaeMap();
@@ -441,6 +514,11 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.deepEqual(campos({ ...ok, data: '2026-11-03' }), []);                   // início da Transição 360
   assert.deepEqual(campos({ ...ok, documento: '' }), ['f-documento']);
   assert.deepEqual(campos({ ...ok, entregue: null }), ['f-entregue']);
+  // A pergunta só vale para documento que se entrega (vistoria e coleta).
+  assert.deepEqual(campos({ ...ok, documento: 'TERMO DE COLETA DE AMOSTRA', entregue: null }), ['f-entregue']);
+  assert.deepEqual(campos({ ...ok, documento: 'CERTIDÃO', entregue: null }), []);
+  assert.deepEqual(campos({ ...ok, documento: 'ANÁLISE DE PAS', entregue: null }), []);
+  assert.deepEqual(campos({ ...ok, documento: 'RELATÓRIO TÉCNICO', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, cnae: '' }), ['f-cnae']);
   assert.deepEqual(campos({ ...ok, cnae: '1234-5/67' }), ['f-cnae']);           // fora da tabela
   assert.deepEqual(campos({ ...ok, cnaesExtras: ['8888-8/88'] }), ['f-cnae-extra']);

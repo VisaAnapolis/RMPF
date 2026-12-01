@@ -252,7 +252,15 @@ function normalizar(v) {
   }
   return v;
 }
-const manuais = db => normalizar(Object.fromEntries([...db._col('manuais').entries()]));
+// `doc_nao_entregue` (marca do documento não entregue, dez/2026) não existe na
+// versão BASE: fica fora da comparação de equivalência — é coberto à parte.
+const _semCamposNovos = doc => {
+  if (!doc || typeof doc !== 'object') return doc;
+  const { doc_nao_entregue, ...resto } = doc; // eslint-disable-line no-unused-vars
+  return resto;
+};
+const manuais = db => normalizar(Object.fromEntries(
+  [...db._col('manuais').entries()].map(([id, d]) => [id, _semCamposNovos(d)])));
 
 async function executar(importar, base, opts) {
   const db = clonar(base);

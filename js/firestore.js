@@ -1427,6 +1427,34 @@ async function getInsp360PorRegulado(codigo) {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
+// Reparo dos lançamentos 360 gravados antes da marca `doc_nao_entregue`:
+// a resposta ficava só no doc da inspeção (insp360.entregue). Idempotente —
+// só mexe em lançamento SEM a chave (grava true ou null), nunca em fechado.
+// Chamado pela Conferência (chefia) com os lançamentos carregados; devolve
+// quantos gravou (o chamador redesenha a tabela se > 0).
+async function sincronizarDocNaoEntregue360(manuais) {
+  const semMarca = (manuais || []).filter(m => m && m.origem === 'insp360' && m.insp360_numero &&
+    m.status !== 'fechado' && !Object.prototype.hasOwnProperty.call(m, 'doc_nao_entregue'));
+  if (!semMarca.length) return 0;
+  const porInsp = new Map();
+  for (const m of semMarca) {
+    if (!porInsp.has(m.insp360_numero)) porInsp.set(m.insp360_numero, []);
+    porInsp.get(m.insp360_numero).push(m);
+  }
+  let gravados = 0;
+  for (const [numero, lista] of porInsp) {
+    const insp = await getInsp360(numero);
+    if (!insp) continue;
+    const valor = insp.entregue === false ? true : null;
+    for (const m of lista) {
+      await updateManual(m.id, { doc_nao_entregue: valor });
+      m.doc_nao_entregue = valor;
+      gravados++;
+    }
+  }
+  return gravados;
+}
+
 async function getManualPorId(id) {
   const snap = await window.db.collection('manuais').doc(id).get();
   return snap.exists ? { id: snap.id, ...snap.data() } : null;
@@ -1531,6 +1559,7 @@ window.db_getVISAManual        = getVISAManual;
 window.db_visaDocId           = _visaDocId;
 window.db_getManuaisPorVisaControle = getManuaisPorVisaControle;
 window.db_getManuaisPorInsp360    = getManuaisPorInsp360;
+window.db_sincronizarDocNaoEntregue360 = sincronizarDocNaoEntregue360;
 window.db_upsertVISAManual     = upsertVISAManual;
 window.db_acquireVisaImportLock = acquireVisaImportLock;
 window.db_releaseVisaImportLock = releaseVisaImportLock;
