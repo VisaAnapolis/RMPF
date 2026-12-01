@@ -1765,3 +1765,94 @@ function alteradoFiscalHtml(m) {
     ` title="${escHtml(titulo)}">✏️ Alterado</span>`;
 }
 window.alteradoFiscalHtml = alteradoFiscalHtml;
+
+// ── Documento não entregue ao estabelecimento (📭) ──────────────────────
+// Documentos que se entregam ao estabelecimento: vistoria (TI, TN, AI, AIP) e
+// coleta de amostra. Nos demais (certidão, PAS/RPA, relatórios, manifestação,
+// prorrogação) a pergunta não se aplica. Fonte única: ícone das telas e a
+// pergunta "Documento entregue?" do Lançamento 360.
+const _TIPOS_COM_ENTREGA = ['VIS', 'COL'];
+function documentoExigeEntrega(tipoCodigo) {
+  return _TIPOS_COM_ENTREGA.includes(String(tipoCodigo || '').toUpperCase());
+}
+
+// Ícone com modal explicativo. `gerencia` = true na Conferência (texto para a
+// chefia); senão, o texto é para o próprio fiscal.
+function docNaoEntregueHtml(m, gerencia) {
+  if (!m || m.doc_nao_entregue !== true || !documentoExigeEntrega(m.tipo_codigo)) return '';
+  const eh360 = m.origem === 'insp360';
+  const ref = eh360 ? (m.insp360_numero || m.controle || '') : (m.visa_controle || m.controle || '');
+  return ` <span class="doc-nao-entregue" role="button" tabindex="0"` +
+    ` style="cursor:pointer" title="Documento não entregue — clique para ver"` +
+    ` aria-label="Documento não entregue — clique para ver"` +
+    ` data-ref="${escHtml(String(ref))}"` +
+    ` data-data="${escHtml(m.data || '')}"` +
+    ` data-documento="${escHtml(m.documento || '')}"` +
+    ` data-numero="${escHtml(m.numero || '')}"` +
+    ` data-origem="${eh360 ? '360' : 'cvs'}"` +
+    ` data-fiscal="${escHtml(m.fiscal_nome || '')}"` +
+    ` data-gerencia="${gerencia ? '1' : ''}">📭</span>`;
+}
+
+function abrirDocNaoEntregue(ds) {
+  _initDocNaoEntregueModal();
+  const modal = document.getElementById('modal-doc-nao-entregue');
+  if (!modal) return;
+  const origem = ds.origem === '360' ? 'Lançamento 360' : 'CVS';
+  const p = String(ds.data || '').slice(0, 10).split('-');
+  const dataBR = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '';
+  const doc = (ds.documento || '') + (ds.numero ? ` nº ${ds.numero}` : '');
+  const ehGerencia = ds.gerencia === '1';
+  const linha = [
+    ds.ref ? `Inspeção <strong>${escHtml(ds.ref)}</strong>` : '',
+    dataBR ? escHtml(dataBR) : '',
+    doc ? escHtml(doc) : '',
+    ehGerencia && ds.fiscal ? 'fiscal ' + escHtml(ds.fiscal) : '',
+    'origem ' + escHtml(origem),
+  ].filter(Boolean).join(' · ');
+  const texto = ehGerencia
+    ? 'O fiscal marcou este documento como <strong>não entregue</strong> ao estabelecimento. Confira antes de homologar.'
+    : `Este documento está marcado como <strong>não entregue</strong> ao estabelecimento. Se ele foi entregue, corrija no ${escHtml(origem)}.`;
+  modal.querySelector('#dne-body').innerHTML =
+    `<p style="margin:0 0 10px;color:#5a6474;font-size:.9em">${linha}</p><p style="margin:0">${texto}</p>`;
+  modal.style.display = 'flex';
+}
+
+function _initDocNaoEntregueModal() {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (document.getElementById('modal-doc-nao-entregue')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    `<div id="modal-doc-nao-entregue" class="modal-backdrop" style="display:none">` +
+    `<div class="modal" style="max-width:460px">` +
+    `<div class="modal-header"><span>📭 Documento não entregue</span>` +
+    `<button class="modal-close" id="dne-close" aria-label="Fechar">✕</button></div>` +
+    `<div class="modal-body" id="dne-body"></div>` +
+    `<div class="modal-footer"><button class="btn btn-default" id="dne-close2">Fechar</button></div>` +
+    `</div></div>`;
+  document.body.appendChild(wrap.firstElementChild);
+  const modal = document.getElementById('modal-doc-nao-entregue');
+  const hide = () => { modal.style.display = 'none'; };
+  document.getElementById('dne-close').addEventListener('click', hide);
+  document.getElementById('dne-close2').addEventListener('click', hide);
+  modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') hide();
+  });
+}
+
+function _onDocNaoEntregueActivate(e) {
+  const el = e.target && e.target.closest ? e.target.closest('.doc-nao-entregue') : null;
+  if (!el) return;
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  abrirDocNaoEntregue(el.dataset);
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', _onDocNaoEntregueActivate);
+  document.addEventListener('keydown', _onDocNaoEntregueActivate);
+}
+
+window.documentoExigeEntrega = documentoExigeEntrega;
+window.docNaoEntregueHtml    = docNaoEntregueHtml;

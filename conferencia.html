@@ -609,6 +609,14 @@
       const _timeout = new Promise((_, rej) =>
         setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Carregar para tentar novamente.')), 15000));
       _manuais = (await Promise.race([db_getManuais(fiscalEmail, mes, ano), _timeout])).filter(m => m.status !== 'rascunho');
+      // Lançamentos 360 gravados antes da marca do documento não entregue (📭):
+      // preenche a partir da inspeção 360, em segundo plano, e redesenha.
+      if (window.db_sincronizarDocNaoEntregue360) {
+        const _lista = _manuais;
+        window.db_sincronizarDocNaoEntregue360(_lista)
+          .then(n => { if (n > 0 && _manuais === _lista) renderTabela(); })
+          .catch(e => console.warn('[Conferência] Marca de documento não entregue (360):', e && e.message));
+      }
       const result = calcular([], _manuais, 0);
       document.getElementById('m-pp').textContent   = formatPontos(result.pp);
       document.getElementById('m-pn').textContent   = formatPontos(result.pn);
@@ -778,7 +786,7 @@
         <td data-label="Pontos Requeridos" class="td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m)}</td>
         <td data-label="Prazo" class="td-center">${window.prazoWarningHtml(m)}</td>
         <td data-label="Pontos Homologados" class="td-num">${m.pontos_homologado!=null?formatPontos(m.pontos_homologado):'—'}</td>
-        <td data-label="Status">${m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status))}${m.origem === 'insp360' && isAdmin ? ' <span class="badge badge-360" title="Lançamento 360">360</span>' : ''}${window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : ''}${window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : ''}${window.reabertoWarningHtml(m)}${window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : ''}${window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : ''}${window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : ''}${window.detalhesLancamentoHtml(m)}</td>
+        <td data-label="Status">${m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status))}${m.origem === 'insp360' && isAdmin ? ' <span class="badge badge-360" title="Lançamento 360">360</span>' : ''}${window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : ''}${window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : ''}${window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : ''}${window.reabertoWarningHtml(m)}${window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : ''}${window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : ''}${window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : ''}${window.detalhesLancamentoHtml(m)}</td>
         <td data-label="Anexo" class="td-center nao-imprimir">${anexoCell}</td>
         <td data-label="Ações" class="nao-imprimir" style="white-space:nowrap">${acoes}</td>
       </tr>`;

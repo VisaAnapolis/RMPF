@@ -324,7 +324,10 @@ function visaDiffOrigem(existing, novo) {
 // mostra dado velho para sempre: quando um homologado não tem diferença nos
 // campos canônicos, o laço nem grava (é o `continue` mais abaixo), e um campo
 // que passou a existir depois daquela homologação nunca chegaria ao documento.
-const VISA_CAMPOS_INFORMATIVOS = ['fiscais_participantes', 'numero'];
+// `doc_nao_entregue`: marca do documento não entregue ao estabelecimento
+// (coluna `Entrega` do inspecoes.csv). Só sinaliza (ícone 📭 nas telas); não
+// pontua nem reabre — por isso é informativo.
+const VISA_CAMPOS_INFORMATIVOS = ['fiscais_participantes', 'numero', 'doc_nao_entregue'];
 
 // Compara só os informativos. Diferente de visaDiffOrigem em dois pontos:
 // trata array (fiscais_participantes) e considera chave AUSENTE como diferença
@@ -579,7 +582,19 @@ function parseTaxaArea(text) {
   return map;
 }
 
-function resolverTipoVisa(tipoRaw, complexidade) {
+// ── Data de corte (visitas a partir dela) ────────────────
+// Decisão da gerência (dez/2026), só para visitas NOVAS — o que já foi lançado
+// antes do corte fica como estava:
+//   • vistoria com documento NÃO entregue pontua como entregue (CNAE informado
+//     + extras); a falta de entrega vira só um alerta (📭) para a chefia;
+//   • Análise de RPA passa a ser tratada como Análise de PAS (serviço interno).
+const DATA_CORTE_NAO_ENTREGUE = '2026-12-02';
+function aposCorteNaoEntregue(dataISO) {
+  return !!dataISO && String(dataISO).slice(0, 10) >= DATA_CORTE_NAO_ENTREGUE;
+}
+
+// `dataISO` (opcional): data da visita — decide a regra da Análise de RPA.
+function resolverTipoVisa(tipoRaw, complexidade, dataISO) {
   const norm = String(tipoRaw || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase().replace(/\s+/g, ' ').trim();
@@ -608,11 +623,13 @@ function resolverTipoVisa(tipoRaw, complexidade) {
     return               { tipo_id: 7, tipo_codigo: 'REL', tipo_nome: 'Elaboração de relatório técnico de inspeção',
                            item_pontuacao: 11, pontos: 12, descLabel: 'Relatório técnico' };
   }
-  if (norm === 'ANALISE DE PAS') {
+  if (norm === 'ANALISE DE PAS' || (norm === 'ANALISE DE RPA' && aposCorteNaoEntregue(dataISO))) {
+    // RPA (a partir do corte) = PAS: serviço interno, mesma pontuação.
+    const rotulo = norm === 'ANALISE DE RPA' ? 'Análise de RPA' : 'Análise de PAS';
     if (c === 'alta')  return { tipo_id: 2, tipo_codigo: 'ARQ', tipo_nome: 'Análise de projeto arquitetônico',
-                                item_pontuacao: 4, pontos: 24, descLabel: 'Análise de PAS' };
+                                item_pontuacao: 4, pontos: 24, descLabel: rotulo };
     return               { tipo_id: 2, tipo_codigo: 'ARQ', tipo_nome: 'Análise de projeto arquitetônico',
-                           item_pontuacao: 5, pontos: 12, descLabel: 'Análise de PAS' };
+                           item_pontuacao: 5, pontos: 12, descLabel: rotulo };
   }
   if (norm === 'RELATORIO HARMONIZADO') {
     return { tipo_id: 8, tipo_codigo: 'RLH', tipo_nome: 'Relatório técnico harmonizado (SNVS)',
@@ -994,19 +1011,27 @@ function montarCnaeMapVisa(cnaeText) {
 // portas de entrada. Não leem nem gravam no banco: tudo vem por parâmetro.
 
 // CNAEs-alvo de uma inspeção, já com a pontuação nominal de cada um.
-// Vistoria (VIS) entregue: o CNAE informado + os CNAEs extras de competência
+// Vistoria (VIS): o CNAE informado + os CNAEs extras de competência
 // (cnae.csv), com pontuação por área para alta de alimentação (IA/AG, flag da
 // Parametrização), redução por dupla/trio (média 12→9, baixa 6→3) e seleção
 // gulosa sob o teto de 48 (maior pontuação primeiro; informado primeiro em
 // empate). Demais tipos: 1 alvo pelo CNAE informado (pontos do tipo).
+// Documento NÃO entregue (`entregaFalse`): antes da data de corte
+// (DATA_CORTE_NAO_ENTREGUE) a vistoria pontuava só o CNAE informado; a partir
+// dela pontua como entregue — `extrasCortadosNaoEntregue` diz qual regra vale.
 // `resolverArea` (async) só é chamado se houver candidato de alta de alimentação.
 // `subInfo` = cnaeMap.get(subclasse) (ou null); `cnaeInfo` = { complexidade, descricao }.
+// true = regra antiga (antes do corte): documento não entregue não expande os extras.
+function extrasCortadosNaoEntregue(entregaFalse, dataISO) {
+  return !!entregaFalse && !aposCorteNaoEntregue(dataISO);
+}
+
 async function montarAlvosInspecaoVisa({
-  tipoInfo, entregaFalse, subclasse, subInfo, cnaeInfo, complexidadeOrigemInformado,
+  tipoInfo, entregaFalse, dataISO, subclasse, subInfo, cnaeInfo, complexidadeOrigemInformado,
   cnaesExtras, cnaeMap, qtdFiscais, regraAreaAtiva, resolverArea, onCnaeSemCompetencia,
 }) {
   const alvos = [];
-  if (tipoInfo.tipo_codigo === 'VIS' && !entregaFalse) {
+  if (tipoInfo.tipo_codigo === 'VIS' && !extrasCortadosNaoEntregue(entregaFalse, dataISO)) {
     const candidatos = [];
     // CNAE informado na inspeção (pontos pela complexidade; default média = 12).
     if (subclasse) {
@@ -1677,13 +1702,13 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
       const complexidadeOrigemInformado = subInfo ? (subInfo.complexidade_origem || null) : null;
 
       const tipoRaw = String(row['tipo'] || row['TIPO'] || row['Tipo'] || '').replace(/"/g, '').trim();
-      const tipoInfo = resolverTipoVisa(tipoRaw, cnaeInfo.complexidade);
+      const dataISO = visaDataToISO(String(row['DT_VISITA'] || '').replace(/"/g, '').trim());
+      const tipoInfo = resolverTipoVisa(tipoRaw, cnaeInfo.complexidade, dataISO);
 
       const motivoOS = String(row['Modalidade'] || row['modalidade'] || row['MODALIDADE'] || '').replace(/"/g, '').trim();
       const motivoOSNorm = normNomeVisa(motivoOS);
       const pontosFinal = motivoOSNorm === 'PLANTAO FISCAL' ? 0 : tipoInfo.pontos;
 
-      const dataISO = visaDataToISO(String(row['DT_VISITA'] || '').replace(/"/g, '').trim());
       const os = String(row['OS'] || row['NUMERO'] || '').replace(/"/g, '').trim();
       const oficio = String(row['Oficio'] || row['OFICIO'] || '').replace(/"/g, '').trim();
       const protocolo = String(row['Protocolo'] || row['PROTOCOLO'] || '').replace(/"/g, '').trim();
@@ -1766,10 +1791,13 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
       const regInfo = reguladoMap.get(codigoRegulado) || { municipal: '', razao: '' };
       const entregaRaw = String(row['entrega'] || row['Entrega'] || row['ENTREGA'] || '').replace(/"/g, '').trim().toLowerCase();
       const entregaFalse = entregaRaw === 'false' || entregaRaw === '0' || entregaRaw === 'nao' || entregaRaw === 'não';
+      // Informativo do documento (ícone 📭): acompanha também os caminhos que só
+      // sincronizam (legado homologado, recusado…).
+      dadosDocumentoDaRodada.get(controleVisa).doc_nao_entregue = entregaFalse ? true : null;
       const cnaesExtras = inspecoesCnaeMap.get(controleVisa) || [];
       // Motor compartilhado com o Lançamento 360 (montarAlvosInspecaoVisa).
       const alvos = await montarAlvosInspecaoVisa({
-        tipoInfo, entregaFalse, subclasse, subInfo, cnaeInfo, complexidadeOrigemInformado,
+        tipoInfo, entregaFalse, dataISO, subclasse, subInfo, cnaeInfo, complexidadeOrigemInformado,
         cnaesExtras, cnaeMap, qtdFiscais: fiscaisCsv.length,
         regraAreaAtiva: regraAreaAlimentacaoAtiva,
         resolverArea: () => resolverAreaRegulado(codigoRegulado),
@@ -1815,7 +1843,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         } catch (_) { /* sem registro legado — segue para a expansão normal */ }
 
         for (const alvo of alvos) {
-          const tipoInfoA    = resolverTipoVisa(tipoRaw, alvo.complexidade);
+          const tipoInfoA    = resolverTipoVisa(tipoRaw, alvo.complexidade, dataISO);
           // Usa os pontos já ajustados pela área (alta de alimentação) quando
           // presentes; senão, os pontos padrão do tipo/complexidade.
           const pontosBaseA  = (alvo.pontos != null) ? alvo.pontos : tipoInfoA.pontos;
@@ -1902,6 +1930,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 fora_do_prazo: foraDoPrazo,
                 documento,
                 numero,
+                doc_nao_entregue: entregaFalse ? true : null,
                 origem: 'visa_csv',
                 visa_controle: controleVisa,
                 visa_cnae: alvo.cnae,
@@ -2218,6 +2247,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 fora_do_prazo: foraDoPrazo,
                 documento,
                 numero,
+                doc_nao_entregue: entregaFalse ? true : null,
                 status: statusInicial,
                 motivo_pendencia: motivoPendencia,
                 origem: 'visa_csv',
@@ -2585,6 +2615,9 @@ window.visaPatchInformativo        = visaPatchInformativo;
 window.revalidarCruzadoMes         = revalidarCruzadoMes;
 window.ehOrigemImportada           = ehOrigemImportada;
 window.montarAlvosInspecaoVisa     = montarAlvosInspecaoVisa;
+window.DATA_CORTE_NAO_ENTREGUE     = DATA_CORTE_NAO_ENTREGUE;
+window.aposCorteNaoEntregue        = aposCorteNaoEntregue;
+window.extrasCortadosNaoEntregue   = extrasCortadosNaoEntregue;
 window.montarCnaeMapVisa           = montarCnaeMapVisa;
 window.regraDiaVistoriaVisa        = regraDiaVistoriaVisa;
 window.resolverTipoVisa            = resolverTipoVisa;
