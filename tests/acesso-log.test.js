@@ -83,6 +83,15 @@ test('sem e-mail não grava nada e nunca rejeita', async () => {
   assert.equal(db.todos('rmpf_logs_acesso').length, 0);
 });
 
+test('conta em EMAILS_FORA_DO_LOG (desenvolvedor) não grava nada', async () => {
+  const fonte = fs.readFileSync(path.join(RAIZ, 'js/acesso-log.js'), 'utf8');
+  const m = fonte.match(/EMAILS_FORA_DO_LOG = \['([^']+)'/);
+  assert.ok(m, 'lista EMAILS_FORA_DO_LOG não deveria estar vazia');
+  await window.rmpfRegistrarAcessoLog({ email: m[1].toUpperCase(), nome: 'Dev', grupo: 'Master' }, { db, pagina: 'dashboard.html' });
+  assert.equal(db.todos('rmpf_logs_paginas').length, 0);
+  assert.equal(db.todos('rmpf_logs_acesso').length, 0);
+});
+
 test('falha do Firestore é engolida', async () => {
   const dbRuim = { collection: () => ({ add: () => Promise.reject(new Error('permission-denied')) }) };
   await window.rmpfRegistrarAcessoLog(FISCAL, { db: dbRuim, pagina: 'x.html' });

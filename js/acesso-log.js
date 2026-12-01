@@ -15,9 +15,11 @@
 (function () {
   'use strict';
 
-  // Contas que NÃO entram no log (ex.: conta de teste do mantenedor, como o
-  // _MASTER_EMAIL do VISA/js/sidebar.js), em minúsculas.
-  var EMAILS_FORA_DO_LOG = [];
+  // Contas que NÃO entram no log, em minúsculas: a conta do desenvolvedor
+  // (= _MASTER_EMAIL do VISA/js/sidebar.js) distorcia as estatísticas. O
+  // admin.html do VISA também a filtra na leitura (ACESSO_CFG.rmpf.emailsFora),
+  // o que cobre os registros gravados antes desta exclusão.
+  var EMAILS_FORA_DO_LOG = ['mens.agitat.molem.cns@gmail.com'];
   var CHAVE_SESSAO = 'rmpf_log_acesso_gravado';
 
   /* Dados do dispositivo — mesma classificação do VISA
