@@ -489,6 +489,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/fechamento.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -1123,6 +1124,14 @@
       document.getElementById('visa-sync-admin').style.display = '';
       buildMesSelect('admin-sel-mes');
       buildAnoSelect('admin-sel-ano');
+      // Autocorreção só para frente da competência ativa (js/fechamento.js):
+      // se todos os fiscais ativos já fecharam o mês gravado, avança e avisa.
+      // Caso real: fechamentos de 30/11/2026 feitos um a um deixaram Novembro.
+      try {
+        const corr = await fechCorrigirCompetenciaGeral();
+        const aviso = corr?.corrigido ? fechAvisoCompetenciaGeral(corr) : null;
+        if (aviso) document.getElementById('alert-admin').innerHTML = alerta(aviso.tipo, aviso.html);
+      } catch (e) { console.warn('[Dashboard] Autocorreção da competência ativa:', e); }
       let _um = new Date().getMonth() + 1, _ua = new Date().getFullYear();
       try { ({ mes: _um, ano: _ua } = await db_getProximaCompetencia()); }
       catch (e) { console.warn('[Dashboard] Falha ao obter próxima competência (admin):', e); }

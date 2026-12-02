@@ -77,6 +77,7 @@
   <main class="app-main">
     <div class="page-title">🔍 Conferência de Atividades</div>
     <div id="alert-area"></div>
+    <div id="alert-competencia"></div>
 
     <div class="comp-selector">
       <label>Fiscal:</label>
@@ -282,6 +283,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/fechamento.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -1380,6 +1382,17 @@
     // before the async db_getProximaCompetencia call that follows.
     const params = new URLSearchParams(location.search);
     if (params.get('fiscal')) document.getElementById('sel-fiscal').value = params.get('fiscal');
+
+    // Autocorreção só para frente da competência ativa (js/fechamento.js) ANTES
+    // das importações automáticas, que gravam só na competência ativa: se todos
+    // os fiscais ativos já fecharam o mês gravado, avança e avisa.
+    if (user.perfil === 'Administrador' && typeof window.fechCorrigirCompetenciaGeral === 'function') {
+      try {
+        const corr = await window.fechCorrigirCompetenciaGeral();
+        const aviso = corr?.corrigido ? window.fechAvisoCompetenciaGeral(corr) : null;
+        if (aviso) document.getElementById('alert-competencia').innerHTML = alerta(aviso.tipo, aviso.html);
+      } catch (e) { console.warn('[Conferencia] Autocorreção da competência ativa:', e); }
+    }
 
     // ── Importação automática do VISA (Administrador) ───
     // O botão manual de importação foi removido desta tela; as inspeções do
