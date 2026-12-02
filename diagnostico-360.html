@@ -27,6 +27,9 @@
     .d360-tab th { font-size:.66rem; text-transform:uppercase; color:var(--cinzaT) }
     .d360-tab td.num, .d360-tab th.num { text-align:right; white-space:nowrap }
     .d360-wrap { overflow-x:auto }
+    /* Página sem menu lateral: uma coluna só. */
+    .app-layout { grid-template-columns: 1fr }
+    .app-main { max-width: 1100px; width: 100%; margin: 0 auto }
   </style>
 </head>
 <body>
@@ -36,13 +39,11 @@
 </div>
 <div class="app-layout" id="app" style="display:none">
   <header class="app-header nao-imprimir">
-    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
     <div>
       <div class="logo-text">🏛️ RMPF</div>
       <div class="logo-sub">Diagnóstico do Lançamento 360</div>
     </div>
   </header>
-  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
   <main class="app-main">
     <div class="page-header">
       <h1 class="page-title">🩺 Diagnóstico do Lançamento 360</h1>
@@ -102,20 +103,6 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let _ctx = null;          // { cnaeMap, regraAreaAtiva } — carregado na 1ª execução
-
-  function buildSidebar() {
-    const links = [
-      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
-      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
-      { href: 'ocorrencias.html',    icon: '📌', label: 'Ocorrências' },
-      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
-      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
-      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
-    ];
-    $('sidebar').innerHTML = links.map(l =>
-      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
-    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
-  }
 
   const hojeISO = () => {
     const d = new Date();
@@ -398,8 +385,6 @@
     if (user.perfil !== 'Administrador') { window.location.href = 'dashboard.html'; return; }
     $('loading-overlay').style.display = 'none';
     $('app').style.display = '';
-    buildSidebar();
-    $('hamburger').addEventListener('click', () => $('sidebar').classList.toggle('open'));
     const qs = new URLSearchParams(location.search);
     $('f-de').value = qs.get('de') || window.DATA_INICIO_DIAGNOSTICO_360 || '2026-12-01';
     $('f-ate').value = qs.get('ate') || hojeISO();
