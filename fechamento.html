@@ -441,7 +441,8 @@
 
     if (!r.aptas.length && !r.aguardando.length && r.total) {
       const prox = fechProxComp(comp.mes, comp.ano);
-      h += alerta('ok', `✅ <strong>${escHtml(label)}</strong> está fechado para todos os fiscais. Nada a fazer nesta competência.`)
+      const ativa = cache || fechCompetenciaGeral(_base.fiscais, _base.ultimos) || prox;
+      h += alerta('ok', `✅ <strong>${escHtml(label)}</strong> está fechado para todos os fiscais. Competência ativa: <strong>${escHtml(fechCompLabel(ativa))}</strong>.`)
         + `<div class="btn-group"><button class="btn btn-outline btn-sm" type="button" data-ir="${prox.mes}-${prox.ano}">Ver ${escHtml(fechCompLabel(prox))} →</button></div>`;
     } else {
       if (r.aptas.length) {
@@ -604,7 +605,8 @@
         usuario: { email: _user.email, nome: _user.nome || _user.email },
         onProgresso: (i, n, f) => { btn.textContent = `⏳ ${i}/${n} — ${nomeAbrev(f.nome || f.email)}`; },
       });
-      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, `fechada`, label));
+      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, `fechada`, label))
+        + avisoGeralHtml(res.competenciaGeral);
     } catch (e) {
       alertEl.innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
     }
@@ -625,7 +627,8 @@
       const res = await reabrirLote(r.reabriveis.map(l => l.fiscal), comp.mes, comp.ano, {
         onProgresso: (i, n) => { btn.textContent = `⏳ ${i}/${n}`; },
       });
-      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, 'reaberta', label));
+      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, 'reaberta', label))
+        + avisoGeralHtml(res.competenciaGeral);
     } catch (e) {
       alertEl.innerHTML = alerta('danger', 'Erro ao reabrir: ' + escHtml(e.message));
     }
@@ -638,7 +641,6 @@
     let msg = `Competência <strong>${escHtml(label)}</strong> ${verbo} para <strong>${res.feitos.length}</strong> fiscal(is).`;
     if (res.ignorados.length) msg += '<br>Ignorados: ' + res.ignorados.map(x => `${escHtml(x.fiscal.nome || x.fiscal.email)} (${escHtml(x.motivo)})`).join('; ') + '.';
     if (res.erros.length) msg += '<br>⚠️ Erros: ' + res.erros.map(x => `${escHtml(x.fiscal.nome || x.fiscal.email)}: ${escHtml(x.erro)}`).join('; ');
-    if (res.competenciaGeral?.alterado) msg += `<br>Competência geral atualizada para <strong>${escHtml(fechCompLabel(res.competenciaGeral))}</strong>.`;
     return msg;
   }
 
@@ -869,12 +871,20 @@
     document.getElementById('rel-dt-geracao').textContent = new Date().toLocaleString('pt-BR');
   }
 
+  // Alerta destacado quando a competência ativa (geral) muda — fechar o último
+  // fiscal ativo avança; reabrir recua; autocorreção ao abrir a página.
+  function avisoGeralHtml(g) {
+    const a = fechAvisoCompetenciaGeral(g);
+    return a ? alerta(a.tipo, a.html) : '';
+  }
+
   // Depois de fechar/reabrir: competência geral + visão geral desatualizada.
+  // Devolve o HTML do alerta de mudança da competência ativa ('' se não mudou).
   async function aposAlterarFechamento() {
     _base = null;
     let geral = null;
     try { geral = await fechSincronizarCompetenciaGeral(); } catch (e) { console.warn('[Fechamento] competência geral:', e); }
-    return geral && geral.alterado ? ` Competência geral atualizada para <strong>${escHtml(fechCompLabel(geral))}</strong>.` : '';
+    return avisoGeralHtml(geral);
   }
 
   async function reabrirCompetencia() {
@@ -898,7 +908,7 @@
       const extra = await aposAlterarFechamento();
       await loadFechamento();
       document.getElementById('alert-area').innerHTML = r.status === 'reaberto'
-        ? alerta('ok', `Competência <strong>${escHtml(label)}</strong> reaberta com sucesso.${extra}`)
+        ? alerta('ok', `Competência <strong>${escHtml(label)}</strong> reaberta com sucesso.`) + extra
         : alerta('info', `A competência <strong>${escHtml(label)}</strong> já não estava fechada.`);
       window.scrollTo(0, 0);
     } catch(e) {
@@ -937,7 +947,7 @@
       _result = r.result;
       const extra = await aposAlterarFechamento();
       await loadFechamento();
-      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.${extra}`);
+      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.`) + extra;
       window.scrollTo(0, 0);
     } catch(e) {
       document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
@@ -997,6 +1007,14 @@
     (_base?.fiscais || await db_getTodosFiscais()).forEach(f => {
       const o=document.createElement('option');o.value=f.email||f.id;o.textContent=(f.nome||f.id)+(f.ativo===false?' (inativo)':'');selF.appendChild(o);
     });
+
+    // Autocorreção só para frente: cache num mês que todos os ativos já fecharam.
+    if (_base) {
+      try {
+        const corr = await fechCorrigirCompetenciaGeral(_base);
+        if (corr?.corrigido) document.getElementById('alert-area').innerHTML = avisoGeralHtml(corr);
+      } catch (e) { console.warn('[Fechamento] autocorreção da competência:', e); }
+    }
 
     let comp = _base ? fechCompetenciaGeral(_base.fiscais, _base.ultimos) : null;
     if (!comp) {

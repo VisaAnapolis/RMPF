@@ -79,7 +79,8 @@
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Define o mês/ano exibido por padrão nas telas de Dashboard, Conferência e Ocorrências e a competência
         das importações automáticas. É <strong>atualizada automaticamente</strong> a cada fechamento ou reabertura
-        (a menor competência aberta entre os fiscais ativos); use este controle só para corrigir manualmente.
+        (a menor competência aberta entre os fiscais ativos) e avança sozinha quando todos os fiscais ativos já
+        fecharam o mês gravado. Normalmente não é preciso mexer aqui — reserva para correção manual.
       </p>
       <div id="comp-ativa-info" style="margin-bottom:12px;font-size:.9rem"></div>
       <div class="form-row cols-2" style="max-width:320px;margin-bottom:14px">
@@ -614,6 +615,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/fechamento.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -839,15 +841,31 @@
         selA.appendChild(o);
       }
 
+      // Competência calculada pelos fechamentos (js/fechamento.js) — referência
+      // para a trava do ajuste manual. null = ninguém tem fechamento.
+      let _calc = null;
+      const _rot = c => `${(window.MESES||[])[c.mes-1]}/${c.ano}`;
+      const _linhaCalc = () => _calc
+        ? `<div class="form-hint" style="margin:-4px 0 12px">Pelos fechamentos: <strong>${_rot(_calc)}</strong> (menor competência aberta entre os fiscais ativos).</div>`
+        : '';
+
       (async () => {
+        let aviso = '';
+        try {
+          // Autocorreção só para frente (mês gravado já fechado por todos os ativos).
+          const corr = await fechCorrigirCompetenciaGeral();
+          if (corr) _calc = { mes: corr.mes, ano: corr.ano };
+          const a = corr?.corrigido ? fechAvisoCompetenciaGeral(corr) : null;
+          if (a) aviso = alerta(a.tipo, a.html);
+        } catch (e) { console.warn('[Param] competência pelos fechamentos:', e); }
         try {
           const comp = await db_getCompetenciaAberta();
           if (comp) {
             selM.value = comp.mes;
             selA.value = comp.ano;
-            infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${(window.MESES||[])[comp.mes-1]}/${comp.ano}</strong>`);
+            infoEl.innerHTML = aviso + alerta('info', `Competência ativa atual: <strong>${_rot(comp)}</strong>`) + _linhaCalc();
           } else {
-            infoEl.innerHTML = alerta('warn', 'Nenhuma competência ativa definida. Use os seletores para definir uma.');
+            infoEl.innerHTML = aviso + alerta('warn', 'Nenhuma competência ativa definida. Use os seletores para definir uma.') + _linhaCalc();
           }
         } catch(e) {
           infoEl.innerHTML = alerta('warn', 'Não foi possível obter a competência ativa.');
@@ -858,11 +876,23 @@
         const mes = Number(selM.value);
         const ano = Number(selA.value);
         const btn = document.getElementById('btn-definir-comp-ativa');
+        // Trava da reserva manual: mês diferente do calculado pelos fechamentos.
+        if (_calc && (_calc.mes !== mes || _calc.ano !== ano)) {
+          const atras = fechCompIdx(mes, ano) < fechCompIdx(_calc.mes, _calc.ano);
+          const efeito = atras
+            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência ativa estiver nele, as importações do CVS/SIM e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
+            : `${_rot({ mes, ano })} fica à frente do mês que ainda está aberto (${_rot(_calc)}): as importações passam a gravar em ${_rot({ mes, ano })} e deixam de atualizar ${_rot(_calc)}.`;
+          if (!confirm(`Pelos fechamentos, a competência ativa é ${_rot(_calc)}.
+
+${efeito}
+
+Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
+        }
         btn.disabled = true;
         try {
           await db_setCompetenciaAberta(mes, ano);
           const label = `${(window.MESES||[])[mes-1]}/${ano}`;
-          infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${label}</strong>`);
+          infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${label}</strong>`) + _linhaCalc();
           logEl.innerHTML = alerta('ok', `✅ Competência ativa definida para <strong>${label}</strong>.`);
         } catch(e) {
           logEl.innerHTML = alerta('danger', '🚨 Erro ao definir: ' + escHtml(e.message));

@@ -287,7 +287,43 @@ async function fechSincronizarCompetenciaGeral(base) {
   return { ...geral, alterado: !igual, anterior: atual };
 }
 
+// Autocorreção "só para frente": se a competência geral gravada estiver ATRÁS
+// da calculada pelos fechamentos (mês que todos os fiscais ativos já fecharam),
+// grava a calculada. Cache à frente (ajuste manual para o futuro) é respeitado.
+// Caso real de 30/11/2026: fechamentos feitos um a um, antes do recálculo
+// automático, deixaram o cache em Novembro — e as importações sem Dezembro.
+// Devolve { mes, ano, anterior, corrigido, aFrente } ou null.
+async function fechCorrigirCompetenciaGeral(base) {
+  const { fiscais, ultimos } = base || await fechCarregarBase();
+  const geral = fechCompetenciaGeral(fiscais, ultimos);
+  if (!geral) return null;
+  const atual = await window.db_getCompetenciaAberta().catch(() => null);
+  const ig = fechCompIdx(geral.mes, geral.ano);
+  const ia = atual ? fechCompIdx(atual.mes, atual.ano) : -1;
+  if (ia >= ig) return { ...geral, anterior: atual, corrigido: false, aFrente: ia > ig };
+  await window.db_setCompetenciaAberta(geral.mes, geral.ano);
+  return { ...geral, anterior: atual, corrigido: true, aFrente: false };
+}
+
+// Texto do aviso de mudança da competência geral (fechamento/reabertura/autocorreção).
+// Devolve { tipo, html } ou null quando nada mudou.
+function fechAvisoCompetenciaGeral(g) {
+  if (!g || !(g.alterado || g.corrigido)) return null;
+  const novo = fechCompLabel(g);
+  const ant  = g.anterior ? fechCompLabel(g.anterior) : null;
+  const avancou = !g.anterior || fechCompIdx(g.mes, g.ano) > fechCompIdx(g.anterior.mes, g.anterior.ano);
+  if (!avancou) {
+    return { tipo: 'info', html: `↩️ A competência ativa voltou para <strong>${novo}</strong> (havia fiscal ativo com ${novo} aberto).` };
+  }
+  const efeito = 'as importações do CVS e do SIM, as férias, o Dashboard e a Conferência já trabalham nela.';
+  if (g.corrigido) {
+    return { tipo: 'ok', html: `🔄 A competência ativa estava em <strong>${ant || '—'}</strong>, mas todos os fiscais ativos já fecharam esse mês — avançada automaticamente para <strong>${novo}</strong>; ${efeito}` };
+  }
+  return { tipo: 'ok', html: `🎉 ${ant ? `<strong>${ant}</strong> fechado para todos os fiscais ativos. ` : ''}A competência ativa passou automaticamente para <strong>${novo}</strong> — ${efeito}` };
+}
+
 Object.assign(window, {
+  fechCorrigirCompetenciaGeral, fechAvisoCompetenciaGeral,
   fechCompIdx, fechProxComp, fechCompLabel, fechEstaFechada,
   fechMontarVisao, fechResumo, fechCompetenciaGeral, fechMotivo,
   fechCarregarBase, fechCarregarMes,

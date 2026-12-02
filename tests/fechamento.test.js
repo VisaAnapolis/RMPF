@@ -227,3 +227,59 @@ test('fechCarregarBase + fechMontarVisao: competência aberta lida do banco', as
   assert.equal(por['bruno@t'].estado, 'apta');
   assert.equal(por['dora@t'].compAberta, null);
 });
+
+// ── Competência ativa: avanço ao fechar o último fiscal e autocorreção ──
+test('fechar o último fiscal ativo avança a competência ativa (inativo e novato não seguram)', async () => {
+  [ANA, BRUNO, CAIO, DORA].forEach(semearFiscal);  // Caio sem fechamento; Dora inativa
+  semearFechamento('ana@t', 11, 2026);
+  semearFechamento('bruno@t', 10, 2026);
+  semearFechamento('dora@t', 6, 2026);
+  await db_setCompetenciaAberta(11, 2026);
+
+  await fecharCompetenciaFiscal(BRUNO, 11, 2026, { usuario: ADMIN });
+  const g = await fechSincronizarCompetenciaGeral();
+  assert.equal(g.alterado, true);
+  assert.deepEqual(g.anterior, { mes: 11, ano: 2026 });
+  assert.deepEqual(await db_getCompetenciaAberta(), { mes: 12, ano: 2026 });
+  const aviso = fechAvisoCompetenciaGeral(g);
+  assert.equal(aviso.tipo, 'ok');
+  assert.match(aviso.html, /Novembro\/2026<\/strong> fechado para todos/);
+  assert.match(aviso.html, /Dezembro\/2026/);
+
+  // reabrir Bruno → recua, aviso de recuo
+  await reabrirCompetenciaFiscal(BRUNO, 11, 2026);
+  const g2 = await fechSincronizarCompetenciaGeral();
+  assert.deepEqual(await db_getCompetenciaAberta(), { mes: 11, ano: 2026 });
+  assert.equal(fechAvisoCompetenciaGeral(g2).tipo, 'info');
+  assert.match(fechAvisoCompetenciaGeral(g2).html, /voltou para <strong>Novembro\/2026/);
+});
+
+test('autocorreção: cache atrás avança (caso 30/11); cache à frente é respeitado', async () => {
+  [ANA, BRUNO].forEach(semearFiscal);
+  semearFechamento('ana@t', 11, 2026);
+  semearFechamento('bruno@t', 11, 2026);
+  await db_setCompetenciaAberta(11, 2026);         // fechados um a um, cache parado
+
+  const c = await fechCorrigirCompetenciaGeral();
+  assert.equal(c.corrigido, true);
+  assert.deepEqual(await db_getCompetenciaAberta(), { mes: 12, ano: 2026 });
+  assert.match(fechAvisoCompetenciaGeral(c).html, /estava em <strong>Novembro\/2026/);
+
+  // já correto → nada muda, sem aviso
+  const c2 = await fechCorrigirCompetenciaGeral();
+  assert.equal(c2.corrigido, false);
+  assert.equal(fechAvisoCompetenciaGeral(c2), null);
+
+  // ajuste manual para o futuro → respeitado
+  await db_setCompetenciaAberta(2, 2027);
+  const c3 = await fechCorrigirCompetenciaGeral();
+  assert.equal(c3.corrigido, false);
+  assert.equal(c3.aFrente, true);
+  assert.deepEqual(await db_getCompetenciaAberta(), { mes: 2, ano: 2027 });
+});
+
+test('autocorreção sem nenhum fechamento não grava nada', async () => {
+  semearFiscal(ANA);
+  assert.equal(await fechCorrigirCompetenciaGeral(), null);
+  assert.equal(await db_getCompetenciaAberta(), null);
+});
