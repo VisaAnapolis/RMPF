@@ -126,8 +126,18 @@ test('inspeção gravada pelo 360 sai limpa: 3 fiscais × 3 CNAEs = 9 lançament
   assert.deepEqual(achadosNivel(d, 'warn'), []);
   assert.equal(d.nivelMax, 'ok');
   assert.match(d.explicacao, /9 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) — 1 informado \(INS\) \+ 2 extra/);
-  assert.deepEqual(d.porFiscal.map(p => [p.email, p.pontos, p.pendentes]),
-    [['a@teste', 27, 0], ['b@teste', 27, 0], ['c@teste', 0, 27]]);   // 3º fiscal: aguardando autorização
+  assert.deepEqual(d.porFiscal.map(p => [p.email, p.posicao, p.pontos, p.pendentes]),
+    [['a@teste', 1, 27, 0], ['b@teste', 2, 27, 0], ['c@teste', 3, 0, 27]]);   // 3º fiscal: aguardando autorização
+  // LAN-05 informa (ℹ️, não alerta) quem depende do "🔔 Autorizar".
+  const l05 = regra(d, 'LAN-05');
+  assert.equal(l05.nivel, 'info');
+  assert.match(l05.achados[0].texto, /Carla Costa \(3º fiscal\): 3 lançamento\(s\), 27\.00 pts aguardando "🔔 Autorizar"/);
+  const md = relatorioDiag360Markdown([d], { gerado_em: 'x', filtro: 'x' });
+  assert.match(md, /## Resumo por fiscal/);
+  assert.match(md, /\| Carla Costa \| 1 \| 3 \| 0\.00 \| ⏳ 27\.00 \(3º fiscal/);
+  assert.match(md, /- 3º Carla Costa: 0\.00 pts enviados · ⏳ 27\.00 aguardando/);
+  assert.deepEqual(relatorioDiag360Json([d], {}).fiscais.map(f => [f.email, f.pontos, f.pendentes]),
+    [['a@teste', 27, 0], ['b@teste', 27, 0], ['c@teste', 0, 27]]);
 });
 
 test('corrupções são acusadas pela regra certa, com correção sugerida', async () => {

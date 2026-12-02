@@ -170,7 +170,10 @@ CVS) e um checklist por regra:
 
 Cada achado traz `colecao`, `doc_id`, `campo`, `gravado`, `esperado` e a correção
 sugerida (`atualizar_campo`, `excluir_lancamento`, `regravar_inspecao`,
-`revalidar_mes`, `revisar`). Exporta **Markdown** (leitura/colar no chat) e **JSON**
+`revalidar_mes`, `revisar`). O resumo por fiscal separa **Enviados** de **⏳ aguardando
+autorização**: o 3º fiscal em diante aparece com 0 enviados até o "🔔 Autorizar" da
+Conferência, e a LAN-05 traz um ℹ️ com o nome dele e os pontos que dependem disso
+(não é alerta: os pontos estão corretos). Exporta **Markdown** (leitura/colar no chat) e **JSON**
 (`correcoes` = lista plana dos ⚠️/🚨 corrigíveis — entrada de um script de
 correção futuro). Teste: `tests/diagnostico-360.test.js`.
 

@@ -98,7 +98,7 @@
 <script src="js/visa-import.js"></script>
 <script src="js/insp360.js"></script>
 <!-- ?v= amarra o JS a este HTML (CDN do Pages pode servir .js antigo por até 10 min). -->
-<script src="js/diagnostico-360.js?v=2026120201"></script>
+<script src="js/diagnostico-360.js?v=2026120202"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   let _ctx = null;          // { cnaeMap, regraAreaAtiva } — carregado na 1ª execução
@@ -231,9 +231,10 @@
         <td>${badge(l.status)}${l.pontos_homologado != null ? `<br><span class="d360-meta">hom. ${pts(l.pontos_homologado)}</span>` : ''}</td>
         <td>${fmtTs(l.created_at)}${Number(l.revisao_fiscal) ? `<br><span class="d360-meta">✏️ rev. ${Number(l.revisao_fiscal)}</span>` : ''}</td>
       </tr>`).join('');
-    const porFiscal = d.porFiscal.map(p =>
-      `${escHtml(nomeCurto(p.nome))}: <strong>${pts(p.pontos)}</strong> pts em ${p.n} lanç.` +
-      (p.pendentes ? ` (+${pts(p.pendentes)} aguardando autorização)` : '')).join(' · ');
+    const porFiscal = d.porFiscal.slice().sort((a, b) => (a.posicao || 99) - (b.posicao || 99)).map(p =>
+      `${p.posicao ? p.posicao + 'º ' : ''}${escHtml(nomeCurto(p.nome))}: <strong>${pts(p.pontos)}</strong> pts enviados` +
+      (p.pendentes ? ` · <span style="color:#58a6ff">⏳ ${pts(p.pendentes)} aguardando "🔔 Autorizar"</span>` : '') +
+      ` (${p.n} lanç.)`).join(' · ');
     const comAchado = d.regras.filter(r => r.nivel !== 'ok');
     const okRegras = d.regras.filter(r => r.nivel === 'ok');
     const regraHtml = (r) => `<div class="d360-al ${r.nivel}"><strong>${ICONE[r.nivel]} ${r.codigo}</strong> ${escHtml(r.nome)}</div>` +
@@ -266,14 +267,9 @@
 
   function renderResumo(itens) {
     const n = (nv) => itens.filter(i => i.d.nivelMax === nv).length;
-    const fiscais = new Map();
+    const fiscais = diag360ResumoFiscais(itens.map(i => i.d));
     const porRegra = {};
     for (const { d } of itens) {
-      for (const p of d.porFiscal) {
-        const f = fiscais.get(p.email) || { nome: p.nome, insp: 0, n: 0, pontos: 0, pendentes: 0 };
-        f.insp++; f.n += p.n; f.pontos += p.pontos; f.pendentes += p.pendentes;
-        fiscais.set(p.email, f);
-      }
       for (const r of d.regras) {
         const k = r.achados.filter(a => a.nivel === 'erro' || a.nivel === 'warn').length;
         if (k) porRegra[r.codigo] = (porRegra[r.codigo] || 0) + k;
@@ -299,10 +295,13 @@
       </tr></thead><tbody>${REGRAS_DIAGNOSTICO_360.map(([c, nome]) => `<tr>
         <td>${porRegra[c] ? '⚠️' : '✅'} ${c}</td><td>${escHtml(nome)}</td><td class="num">${porRegra[c] || 0}</td></tr>`).join('')}</tbody></table></div>
       <div class="d360-wrap" style="margin-top:12px"><table class="d360-tab"><thead><tr>
-        <th>Fiscal</th><th class="num">Inspeções</th><th class="num">Lançamentos</th><th class="num">Pontos enviados</th><th class="num">Aguardando autorização</th>
-      </tr></thead><tbody>${[...fiscais.values()].sort((a, b) => b.pontos - a.pontos).map(f => `<tr>
+        <th>Fiscal</th><th class="num">Inspeções</th><th class="num">Lançamentos</th><th class="num">Enviados</th><th>Aguardando autorização</th>
+      </tr></thead><tbody>${fiscais.map(f => `<tr>
         <td>${escHtml(nomeCurto(f.nome))}</td><td class="num">${f.insp}</td><td class="num">${f.n}</td>
-        <td class="num">${pts(f.pontos)}</td><td class="num">${f.pendentes ? pts(f.pendentes) : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <td class="num">${pts(f.pontos)}</td>
+        <td>${f.pendentes ? `<span style="color:#58a6ff;font-weight:600">⏳ ${pts(f.pendentes)}</span><br><span class="d360-meta">3º fiscal — 🔔 Autorizar na Conferência</span>` : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="d360-meta" style="margin-top:6px">"Enviados" não inclui o 3º fiscal em diante enquanto pendente: os pontos
+      dele existem e passam a contar depois do "🔔 Autorizar" na Conferência (vale para todos os pendentes da inspeção).</p>
       <p class="d360-meta" style="margin-top:8px">"Nominal" = pontuação sem as regras do dia (plantão, OPF, ocorrência).
       LAN-07 refaz as regras do dia com os lançamentos, a escala e as ocorrências de hoje de cada fiscal.
       O recálculo usa a tabela de CNAE de hoje.</p>`;
