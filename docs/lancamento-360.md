@@ -143,7 +143,38 @@ Sem a publicação manual no Console ▸ Firestore ▸ Rules, o salvamento falha
 - Menus do perfil Fiscal em todas as páginas.
 - `VISA/admin.html` — checkbox "🔄 Participante da Transição 360" e selo na lista de usuários.
 
-## 7. Testes
+## 7. Diagnóstico (`diagnostico-360.html`)
+
+Página de **Administrador**, fora do menu (acesso só pela URL, aceita
+`?de=AAAA-MM-DD&ate=AAAA-MM-DD&c=360-AAAA-NNNNN`), **somente leitura**. Criada na
+implantação da digitação (dez/2026) para conferir, sem a senha do fiscal, o que
+cada inspeção 360 gravou. Lógica em `js/diagnostico-360.js`
+(`diagnosticarInsp360`, puro e testado); a página só lê o Firestore e os dados do
+VISA e chama o mesmo motor do 360 (`calcularInspecao360`, `montarDocLancamento360`).
+
+Por inspeção: explicação de **por que** gerou N lançamentos (fiscais-360 × CNAEs,
+informado INS + extras CAE digitados pelo fiscal — o mesmo padrão da importação do
+CVS) e um checklist por regra:
+
+| Código | Regra |
+|---|---|
+| INS-01…05 | regulado; data (≥ 03/11/2026, mês/ano, não futura em relação à gravação); documento no catálogo; nº do documento; entrega coerente com o tipo (+ marca 📭 nos lançamentos) |
+| INS-06/07 | CNAEs na tabela de competência e **no cadastro de atividades do regulado** (`data/reg`, cadastro de hoje) |
+| INS-08…11 | fiscais (sem repetição, autor na lista); participante 360 gravado × `usuarios.transicao360` de hoje; `editores`/`chaves`; modalidade |
+| INS-12/13 | outra inspeção 360 do mesmo regulado e dia (mesmo documento e nº = dobro); mesma visita vinda do CVS (🚨 só se CVS e 360 estiverem homologados) |
+| LAN-01/02 | lista `lancamentos` × `manuais` (faltando/órfão); quantidade pelo recálculo nominal |
+| LAN-03 | campo a campo × `montarDocLancamento360` (campos que dependem da tabela de hoje — complexidade, pontos/dispositivo nominais, tipo, origem do CNAE — viram ⚠️) |
+| LAN-04…06 | sem `visa_controle`/origem `insp360`; status (3º em diante `pendente` até autorizar, autorização vigente para a equipe); `pontos` ≤ `pontos_nominal`, redução só com `zerado_motivo` |
+| LAN-07 | regras do dia com o **estado real de cada fiscal-360** (lançamentos do mês sem esta inspeção, escala, ocorrências aceitas) — diferença = a revalidação do mês ainda não aplicou |
+| LAN-08/09 | `pontos_homologado` × status; mesmo fiscal + CNAE repetido |
+
+Cada achado traz `colecao`, `doc_id`, `campo`, `gravado`, `esperado` e a correção
+sugerida (`atualizar_campo`, `excluir_lancamento`, `regravar_inspecao`,
+`revalidar_mes`, `revisar`). Exporta **Markdown** (leitura/colar no chat) e **JSON**
+(`correcoes` = lista plana dos ⚠️/🚨 corrigíveis — entrada de um script de
+correção futuro). Teste: `tests/diagnostico-360.test.js`.
+
+## 8. Testes
 
 `tests/insp360-calculo.test.js` — a mesma inspeção calculada pela importação do
 CVS e pelo 360 sai igual campo a campo (média, baixa, dupla, trio, extras sob o
@@ -153,3 +184,4 @@ origens nas regras de não cumulatividade; duplicidade CVS×360; validação (ca
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
+`tests/diagnostico-360.test.js` — diagnóstico: inspeção gravada pelo 360 sai limpa; corrupções acusadas pela regra certa; relatórios.

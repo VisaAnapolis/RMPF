@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Diagnóstico do Lançamento 360 — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .d360-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:12px }
+    .d360-nums { display:flex; gap:28px; flex-wrap:wrap; margin:4px 0 12px }
+    .d360-num { font-size:1.7rem; font-weight:700; color:var(--azul) }
+    .d360-num-lbl { font-size:.78rem; color:var(--cinzaT) }
+    .d360-insp { border:1px solid var(--cinzaL); border-left:5px solid #3fb950; border-radius:8px; padding:14px 16px; margin:14px 0 }
+    .d360-insp.nivel-warn { border-left-color:#d29922 }
+    .d360-insp.nivel-erro { border-left-color:#f85149 }
+    .d360-cab { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline }
+    .d360-ctrl { font-family:monospace; font-weight:700; font-size:1rem }
+    .d360-meta { font-size:.84rem; color:var(--cinzaT); margin:6px 0 }
+    .d360-expl { font-size:.88rem; margin:8px 0; line-height:1.5 }
+    .d360-al { font-size:.84rem; margin:3px 0; line-height:1.45 }
+    .d360-al.erro { color:#f85149 } .d360-al.warn { color:#d29922 } .d360-al.ok { color:#3fb950 }
+    .d360-tab { width:100%; border-collapse:collapse; font-size:.8rem; margin-top:8px }
+    .d360-tab th, .d360-tab td { padding:5px 7px; border-bottom:1px solid var(--cinzaL); text-align:left; vertical-align:top }
+    .d360-tab th { font-size:.66rem; text-transform:uppercase; color:var(--cinzaT) }
+    .d360-tab td.num, .d360-tab th.num { text-align:right; white-space:nowrap }
+    .d360-wrap { overflow-x:auto }
+  </style>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Diagnóstico do Lançamento 360</div>
+    </div>
+  </header>
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">🩺 Diagnóstico do Lançamento 360</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        Mostra, para cada inspeção digitada no 360, <strong>o que foi gravado</strong> e <strong>por quê</strong>:
+        quantos lançamentos ela gerou (um por fiscal do 360 × CNAE, como a importação do CVS), se os
+        CNAEs constam do <strong>cadastro de atividades do regulado</strong>, se o recálculo de hoje bate
+        com o gravado, e se há outra inspeção 360 do mesmo regulado no dia (dobro) ou o mesmo atendimento
+        vindo do CVS. <strong>Somente leitura</strong>: nada é alterado.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Filtro</div>
+      <div class="d360-grid">
+        <div class="form-group">
+          <label class="form-label" for="f-de">Visita de</label>
+          <input class="form-control" id="f-de" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-ate">até</label>
+          <input class="form-control" id="f-ate" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-ctrl">ou Controle 360</label>
+          <input class="form-control" id="f-ctrl" placeholder="360-2026-00024" autocomplete="off">
+        </div>
+      </div>
+      <label style="font-size:.85rem;display:flex;gap:6px;align-items:center;margin-bottom:12px">
+        <input type="checkbox" id="f-so-alerta"> Mostrar só inspeções com alerta (⚠️/🚨)
+      </label>
+      <button class="btn btn-primary" id="btn-diag">🔍 Diagnosticar</button>
+      <div id="status" class="d360-meta" style="margin-top:10px"></div>
+    </div>
+
+    <div id="resumo" class="card" style="display:none"></div>
+    <div id="lista"></div>
+  </main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calculo.js"></script>
+<script src="js/firestore.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/acesso-log.js"></script>
+<script src="js/guard.js"></script>
+<script src="js/plantao-escala.js"></script>
+<script src="js/visa-import.js"></script>
+<script src="js/insp360.js"></script>
+<!-- ?v= amarra o JS a este HTML (CDN do Pages pode servir .js antigo por até 10 min). -->
+<script src="js/diagnostico-360.js?v=2026120201"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let _ctx = null;          // { cnaeMap, regraAreaAtiva } — carregado na 1ª execução
+
+  function buildSidebar() {
+    const links = [
+      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
+      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
+      { href: 'ocorrencias.html',    icon: '📌', label: 'Ocorrências' },
+      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
+      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
+    ];
+    $('sidebar').innerHTML = links.map(l =>
+      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  const hojeISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const fmtTs = (t) => {
+    const d = t && t.toDate ? t.toDate() : (t ? new Date(t) : null);
+    if (!d || isNaN(d)) return '—';
+    return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  };
+  const pts = (n) => (Number(n) || 0).toFixed(2);
+
+  async function carregarContexto() {
+    if (_ctx) return _ctx;
+    $('status').textContent = '⏳ Carregando tabela de CNAE do VISA…';
+    const [cnaeMap, area] = await Promise.all([
+      insp360CarregarCnaeMap(),
+      db_getVisaAreaAlimentacaoConfig().catch(() => ({ ativo: true })),
+    ]);
+    _ctx = { cnaeMap, regraAreaAtiva: area.ativo !== false };
+    return _ctx;
+  }
+
+  async function buscarInspecoes() {
+    const ctrl = $('f-ctrl').value.trim();
+    if (ctrl) {
+      const i = await db_getInsp360(ctrl);
+      return i ? [i] : [];
+    }
+    const de = $('f-de').value, ate = $('f-ate').value || hojeISO();
+    if (!de) throw new Error('Informe a data inicial ou um controle 360.');
+    const snap = await window.db.collection('insp360').where('data', '>=', de).where('data', '<=', ate).get();
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.numero || a.id).localeCompare(String(b.numero || b.id)));
+  }
+
+  async function lancamentosDe(numero) {
+    const snap = await window.db.collection('manuais').where('insp360_numero', '==', String(numero)).get();
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }
+  const _porRegulado = new Map();
+  async function dadosDoRegulado(codigo) {
+    if (_porRegulado.has(codigo)) return _porRegulado.get(codigo);
+    const [outras360, cvs, atividades] = await Promise.all([
+      db_getInsp360PorRegulado(codigo).catch(() => []),
+      window.db.collection('manuais').where('codigo', '==', String(codigo)).get()
+        .then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []),
+      insp360CarregarAtividadesRegulado(codigo),
+    ]);
+    const r = { outras360, cvs, atividades };
+    _porRegulado.set(codigo, r);
+    return r;
+  }
+
+  const ctxCalc = (ctx) => ({
+    cnaeMap: ctx.cnaeMap, regraAreaAtiva: ctx.regraAreaAtiva,
+    resolverArea: (cod) => insp360ResolverAreaRegulado(cod),
+  });
+  async function recalcular(insp, ctx) {
+    try {
+      return await calcularInspecao360(diag360FormDaInspecao(insp),
+        { ...ctxCalc(ctx), usuarioEmail: null, estadoPontosUsuario: null, diaCobertoUsuario: false });   // nominal
+    } catch (e) {
+      console.warn('[diag360] recálculo falhou', insp.numero, e);
+      return null;
+    }
+  }
+
+  // Regras do dia de cada fiscal-360, com o estado REAL dele (lançamentos do
+  // mês sem esta inspeção, escala da gerência, ocorrências aceitas) — o mesmo
+  // que o 360 faz para o fiscal logado e a revalidação do mês faz depois.
+  const _cacheMes = new Map();
+  async function regrasDoDia(insp, ctx) {
+    const out = new Map();
+    const [ano, mes] = String(insp.data).split('-').map(Number);
+    for (const f of (insp.fiscais || [])) {
+      if (!(f.eh360 && f.email)) continue;
+      const email = String(f.email).toLowerCase();
+      try {
+        const k = `${email}|${mes}|${ano}`;
+        if (!_cacheMes.has(k)) {
+          _cacheMes.set(k, Promise.all([db_getManuais(f.email, mes, ano), _getOcorrenciasAceitasVisa(f.email, mes, ano)]));
+        }
+        const [docs, ocorr] = await _cacheMes.get(k);
+        const outros = docs.filter(d => d.insp360_numero !== (insp.numero || insp.id));
+        const estado = await _getEstadoPontosVisa(new Map(), f.email, mes, ano, f.nome, outros);
+        const diaCoberto = _dataCobertaOcorrVisa(insp.data, ocorr);
+        const calc = await calcularInspecao360(diag360FormDaInspecao(insp),
+          { ...ctxCalc(ctx), usuarioEmail: f.email, estadoPontosUsuario: estado, diaCobertoUsuario: false });
+        out.set(email, { calc, diaCoberto });
+      } catch (e) {
+        out.set(email, { erro: e.message || String(e) });
+      }
+    }
+    return out;
+  }
+
+  const ICONE = { erro: '🚨', warn: '⚠️', info: 'ℹ️', ok: '✅' };
+
+  function renderInsp(insp, lancs, d) {
+    const fiscais = (insp.fiscais || []).map((f, i) =>
+      `${i + 1}º ${escHtml(nomeCurto(f.nome))}${f.eh360 ? ' <span title="Participante da Transição 360">🔄</span>' : ''}`).join(' · ');
+    const linhas = lancs.slice().sort((a, b) =>
+      String(a.fiscal_nome || '').localeCompare(String(b.fiscal_nome || '')) ||
+      (a.cnae_origem === 'INS' ? -1 : b.cnae_origem === 'INS' ? 1 : 0) ||
+      String(a.visa_cnae || '').localeCompare(String(b.visa_cnae || ''))
+    ).map(l => `<tr>
+        <td>${escHtml(nomeCurto(l.fiscal_nome || l.fiscal_email || '—'))}</td>
+        <td>${escHtml(l.visa_cnae || '—')}<br><span class="d360-meta">${escHtml(String(l.descricao || '').replace(/^CNAE [^—]+— /, ''))}</span></td>
+        <td>${escHtml(l.cnae_origem || '—')}</td>
+        <td>${escHtml(l.complexidade || '—')}</td>
+        <td class="num">${pts(l.pontos)}${l.pontos_nominal != null && Number(l.pontos_nominal) !== Number(l.pontos) ? `<br><span class="d360-meta">nominal ${pts(l.pontos_nominal)}</span>` : ''}</td>
+        <td>${badge(l.status)}${l.pontos_homologado != null ? `<br><span class="d360-meta">hom. ${pts(l.pontos_homologado)}</span>` : ''}</td>
+        <td>${fmtTs(l.created_at)}${Number(l.revisao_fiscal) ? `<br><span class="d360-meta">✏️ rev. ${Number(l.revisao_fiscal)}</span>` : ''}</td>
+      </tr>`).join('');
+    const porFiscal = d.porFiscal.map(p =>
+      `${escHtml(nomeCurto(p.nome))}: <strong>${pts(p.pontos)}</strong> pts em ${p.n} lanç.` +
+      (p.pendentes ? ` (+${pts(p.pendentes)} aguardando autorização)` : '')).join(' · ');
+    const comAchado = d.regras.filter(r => r.nivel !== 'ok');
+    const okRegras = d.regras.filter(r => r.nivel === 'ok');
+    const regraHtml = (r) => `<div class="d360-al ${r.nivel}"><strong>${ICONE[r.nivel]} ${r.codigo}</strong> ${escHtml(r.nome)}</div>` +
+      r.achados.map(a => `<div class="d360-al ${a.nivel}" style="margin-left:18px">${ICONE[a.nivel]} ${escHtml(a.texto)}` +
+        (a.correcao ? ` <code>→ ${escHtml(a.correcao)}</code>` : '') + `</div>`).join('');
+    return `<div class="d360-insp nivel-${d.nivelMax}">
+      <div class="d360-cab">
+        <span class="d360-ctrl">${ICONE[d.nivelMax]} ${escHtml(d.numero)}</span>
+        <span class="d360-meta">visita ${fmtData(insp.data)} · gravado ${fmtTs(insp.criado_em)} por ${escHtml(insp.criado_por || '—')}` +
+        (insp.alterado_em && insp.criado_em && fmtTs(insp.alterado_em) !== fmtTs(insp.criado_em) ? ` · alterado ${fmtTs(insp.alterado_em)} por ${escHtml(insp.alterado_por || '—')}` : '') + `</span>
+      </div>
+      <div class="d360-meta"><strong>${escHtml(insp.codigo || '')}</strong> — ${escHtml(insp.razao || '—')}</div>
+      <div class="d360-meta">${escHtml(insp.documento || '—')} nº ${escHtml(insp.numero_documento || '—')}` +
+        `${insp.entregue === false ? ' · 📭 não entregue' : ''} · CNAE informado ${escHtml(insp.cnae || '—')}` +
+        `${(insp.cnaes_extras || []).length ? ' · extras: ' + insp.cnaes_extras.map(escHtml).join(', ') : ' · sem extras'}</div>
+      <div class="d360-meta">Fiscais: ${fiscais || '—'}</div>
+      <div class="d360-expl">${escHtml(d.explicacao)}</div>
+      ${comAchado.map(regraHtml).join('')}
+      <details style="margin:4px 0"><summary class="d360-al ok" style="cursor:pointer">✅ ${okRegras.length} de ${d.regras.length} regras sem achado</summary>
+        ${okRegras.map(r => `<div class="d360-al ok" style="margin-left:18px">✅ ${r.codigo} ${escHtml(r.nome)}</div>`).join('')}
+      </details>
+      <div class="d360-wrap"><table class="d360-tab"><thead><tr>
+        <th>Fiscal</th><th>CNAE</th><th>Origem</th><th>Compl.</th><th class="num">Pontos</th><th>Status</th><th>Criado</th>
+      </tr></thead><tbody>${linhas || '<tr><td colspan="7">Nenhum lançamento.</td></tr>'}</tbody></table></div>
+      <div class="d360-meta" style="margin-top:8px">${porFiscal}</div>
+    </div>`;
+  }
+
+  let _relatorio = null;     // { md, json } da última execução
+
+  function renderResumo(itens) {
+    const n = (nv) => itens.filter(i => i.d.nivelMax === nv).length;
+    const fiscais = new Map();
+    const porRegra = {};
+    for (const { d } of itens) {
+      for (const p of d.porFiscal) {
+        const f = fiscais.get(p.email) || { nome: p.nome, insp: 0, n: 0, pontos: 0, pendentes: 0 };
+        f.insp++; f.n += p.n; f.pontos += p.pontos; f.pendentes += p.pendentes;
+        fiscais.set(p.email, f);
+      }
+      for (const r of d.regras) {
+        const k = r.achados.filter(a => a.nivel === 'erro' || a.nivel === 'warn').length;
+        if (k) porRegra[r.codigo] = (porRegra[r.codigo] || 0) + k;
+      }
+    }
+    const totLanc = itens.reduce((s, i) => s + i.lancs.length, 0);
+    $('resumo').style.display = '';
+    $('resumo').innerHTML = `<div class="card-title">📋 Resumo</div>
+      <div class="d360-nums">
+        <div><div class="d360-num">${itens.length}</div><div class="d360-num-lbl">Inspeções 360</div></div>
+        <div><div class="d360-num">${totLanc}</div><div class="d360-num-lbl">Lançamentos</div></div>
+        <div><div class="d360-num" style="color:#3fb950">${n('ok')}</div><div class="d360-num-lbl">✅ Sem alerta</div></div>
+        <div><div class="d360-num" style="color:#d29922">${n('warn')}</div><div class="d360-num-lbl">⚠️ Conferir</div></div>
+        <div><div class="d360-num" style="color:#f85149">${n('erro')}</div><div class="d360-num-lbl">🚨 Inconsistência</div></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-outline" id="btn-copiar">📋 Copiar relatório</button>
+        <button class="btn btn-outline" id="btn-md">⬇️ Baixar relatório (.md)</button>
+        <button class="btn btn-outline" id="btn-json">⬇️ Baixar dados para correção (.json)</button>
+      </div>
+      <div class="d360-wrap"><table class="d360-tab"><thead><tr>
+        <th>Regra</th><th>Descrição</th><th class="num">Achados ⚠️/🚨</th>
+      </tr></thead><tbody>${REGRAS_DIAGNOSTICO_360.map(([c, nome]) => `<tr>
+        <td>${porRegra[c] ? '⚠️' : '✅'} ${c}</td><td>${escHtml(nome)}</td><td class="num">${porRegra[c] || 0}</td></tr>`).join('')}</tbody></table></div>
+      <div class="d360-wrap" style="margin-top:12px"><table class="d360-tab"><thead><tr>
+        <th>Fiscal</th><th class="num">Inspeções</th><th class="num">Lançamentos</th><th class="num">Pontos enviados</th><th class="num">Aguardando autorização</th>
+      </tr></thead><tbody>${[...fiscais.values()].sort((a, b) => b.pontos - a.pontos).map(f => `<tr>
+        <td>${escHtml(nomeCurto(f.nome))}</td><td class="num">${f.insp}</td><td class="num">${f.n}</td>
+        <td class="num">${pts(f.pontos)}</td><td class="num">${f.pendentes ? pts(f.pendentes) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="d360-meta" style="margin-top:8px">"Nominal" = pontuação sem as regras do dia (plantão, OPF, ocorrência).
+      LAN-07 refaz as regras do dia com os lançamentos, a escala e as ocorrências de hoje de cada fiscal.
+      O recálculo usa a tabela de CNAE de hoje.</p>`;
+    $('btn-copiar').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(_relatorio.md); $('btn-copiar').textContent = '✅ Copiado'; }
+      catch (_) { baixar('diagnostico-360.md', _relatorio.md, 'text/markdown'); }
+      setTimeout(() => { $('btn-copiar').textContent = '📋 Copiar relatório'; }, 2500);
+    });
+    $('btn-md').addEventListener('click', () => baixar(`diagnostico-360-${_relatorio.sufixo}.md`, _relatorio.md, 'text/markdown'));
+    $('btn-json').addEventListener('click', () => baixar(`diagnostico-360-${_relatorio.sufixo}.json`,
+      JSON.stringify(_relatorio.json, null, 2), 'application/json'));
+  }
+
+  function baixar(nome, texto, tipo) {
+    const url = URL.createObjectURL(new Blob([texto], { type: tipo + ';charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  let _usuarios = null;
+  async function carregarUsuarios() {
+    if (_usuarios) return _usuarios;
+    try {
+      const snap = await window.db.collection('usuarios').get();
+      _usuarios = new Map(snap.docs.map(d => d.data()).filter(u => u.email).map(u => [String(u.email).toLowerCase(), u]));
+    } catch (e) {
+      console.warn('[diag360] usuarios indisponíveis', e);
+      _usuarios = null;
+    }
+    return _usuarios;
+  }
+
+  async function diagnosticar() {
+    const btn = $('btn-diag');
+    btn.disabled = true;
+    $('lista').innerHTML = ''; $('resumo').style.display = 'none';
+    _porRegulado.clear(); _cacheMes.clear();
+    try {
+      if (typeof window.relatorioDiag360Json !== 'function') {
+        throw new Error('o navegador carregou uma versão antiga do script desta página — recarregue (Ctrl+Shift+R) ou aguarde alguns minutos.');
+      }
+      const ctx = await carregarContexto();
+      const usuarios = await carregarUsuarios();
+      $('status').textContent = '⏳ Lendo inspeções 360…';
+      const insps = await buscarInspecoes();
+      if (!insps.length) { $('status').textContent = 'Nenhuma inspeção 360 encontrada.'; return; }
+      const itens = [];
+      let k = 0;
+      for (const insp of insps) {
+        k++;
+        $('status').textContent = `⏳ Analisando ${k}/${insps.length} — ${insp.numero || insp.id}…`;
+        const [lancs, reg] = await Promise.all([
+          lancamentosDe(insp.numero || insp.id),
+          dadosDoRegulado(String(insp.codigo || '')),
+        ]);
+        const calc = await recalcular(insp, ctx);
+        const dia = await regrasDoDia(insp, ctx);
+        const d = diagnosticarInsp360({
+          insp: { ...insp, numero: insp.numero || insp.id }, lancs, calc, dia, usuarios,
+          cnaeMap: ctx.cnaeMap, documentos360: window.DOCUMENTOS_360, dataInicio360: window.DATA_INICIO_360,
+          exigeEntrega: insp360ExigeEntrega, ...reg,
+        });
+        itens.push({ insp, lancs, d });
+      }
+      const ctrl = $('f-ctrl').value.trim();
+      const meta = {
+        gerado_em: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+        usuario: (window.currentUser && window.currentUser.email) || '',
+        versao_app: window.APP_VERSION || '',
+        filtro: ctrl ? `controle ${ctrl}` : `visita de ${$('f-de').value} até ${$('f-ate').value || hojeISO()}`,
+      };
+      const res = itens.map(i => i.d);
+      _relatorio = {
+        md: relatorioDiag360Markdown(res, meta), json: relatorioDiag360Json(res, meta),
+        sufixo: ctrl ? ctrl : `${$('f-de').value}_a_${$('f-ate').value || hojeISO()}`,
+      };
+      renderResumo(itens);
+      const mostrar = $('f-so-alerta').checked ? itens.filter(i => i.d.nivelMax !== 'ok') : itens;
+      $('lista').innerHTML = mostrar.length
+        ? `<div class="card">${mostrar.map(i => renderInsp(i.insp, i.lancs, i.d)).join('')}</div>`
+        : '<div class="card">Nenhuma inspeção com alerta. 🎉</div>';
+      $('status').textContent = `Concluído: ${insps.length} inspeção(ões) — ${new Date().toLocaleTimeString('pt-BR')}.`;
+    } catch (e) {
+      console.error(e);
+      $('status').innerHTML = `<span style="color:#f85149">🚨 ${escHtml(e.message || String(e))}</span>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  requireAuth(async user => {
+    if (user.perfil !== 'Administrador') { window.location.href = 'dashboard.html'; return; }
+    $('loading-overlay').style.display = 'none';
+    $('app').style.display = '';
+    buildSidebar();
+    $('hamburger').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+    const qs = new URLSearchParams(location.search);
+    $('f-de').value = qs.get('de') || window.DATA_INICIO_DIAGNOSTICO_360 || '2026-12-01';
+    $('f-ate').value = qs.get('ate') || hojeISO();
+    if (qs.get('c')) $('f-ctrl').value = qs.get('c');
+    $('btn-diag').addEventListener('click', diagnosticar);
+    $('f-ctrl').addEventListener('keydown', e => { if (e.key === 'Enter') diagnosticar(); });
+    diagnosticar();
+  });
+</script>
+</body>
+</html>
