@@ -707,20 +707,30 @@ async function isMesFechado(fiscalEmail, mes, ano) {
 // `fiscalEmail` for fornecido; caso contrário consulta globalmente.
 // Fallback: mês corrente se nenhum fechamento for encontrado.
 
+// Último fechamento do fiscal (o documento inteiro) ou `null` se ele nunca
+// teve competência fechada. 1 leitura: orderBy + limit(1) sobre o índice
+// composto (fiscal_email ASC, ano DESC, mes DESC). Base da "competência aberta
+// do fiscal" (mês seguinte a este) na visão geral do Fechamento.
+async function getUltimoFechamentoFiscal(fiscalEmail) {
+  if (!fiscalEmail) return null;
+  const snap = await window.db.collection('fechamentos')
+    .where('fiscal_email', '==', fiscalEmail)
+    .orderBy('ano', 'desc')
+    .orderBy('mes', 'desc')
+    .limit(1)
+    .get();
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() };
+}
+
 async function getUltimoMesFechado(fiscalEmail) {
   const now = new Date();
   // Para fiscal individual: usa orderBy + limit(1) — retorna apenas 1 documento.
   // Para admin (sem fiscalEmail): busca todos pois precisa agrupar por fiscal.
-  // Nota: requer índice composto em `fechamentos` para (fiscal_email ASC, ano DESC, mes DESC).
   if (fiscalEmail) {
-    const snap = await window.db.collection('fechamentos')
-      .where('fiscal_email', '==', fiscalEmail)
-      .orderBy('ano', 'desc')
-      .orderBy('mes', 'desc')
-      .limit(1)
-      .get();
-    if (snap.empty) return { mes: now.getMonth() + 1, ano: now.getFullYear() };
-    const d = snap.docs[0].data();
+    const d = await getUltimoFechamentoFiscal(fiscalEmail);
+    if (!d) return { mes: now.getMonth() + 1, ano: now.getFullYear() };
     return { mes: d.mes, ano: d.ano };
   }
   const snap = await window.db.collection('fechamentos').get();
@@ -1518,6 +1528,7 @@ window.db_deleteFechamento               = deleteFechamento;
 window.db_isMesFechado                   = isMesFechado;
 window.db_getFechamentosPosterioresFiscal = getFechamentosPosterioresFiscal;
 window.db_getUltimoMesFechado            = getUltimoMesFechado;
+window.db_getUltimoFechamentoFiscal     = getUltimoFechamentoFiscal;
 window.db_getUltimoMesAberto    = getUltimoMesAberto; // alias
 window.db_getProximaCompetencia = getProximaCompetencia;
 window.db_getFechamentosMes     = getFechamentosMes;

@@ -59,9 +59,9 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `meus-lancamentos.html` | Lançamentos do fiscal, alertas, corrigir e reenviar | Fiscal |
 | `ocorrencias.html` | Registrar / aceitar afastamentos | Fiscal registra; Administrador decide |
 | `conferencia.html` | Homologação por documento | Administrador |
-| `fechamento.html` | Fechamento e reabertura, relatório em PDF | Administrador |
+| `fechamento.html` | Visão geral de todos os fiscais (competência aberta de cada um, situação, pendências), fechamento/reabertura individual e em lote, relatório em PDF | Administrador |
 | `admin.html` | Usuários, versão, modo de acesso | Administrador |
-| `parametrizacao.html` | Competência aberta, flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
+| `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |
 | `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Administrador |
 | `corrige-opf-srv.html` | Correção pontual de nov/2026 (transição 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Administrador |
@@ -107,7 +107,8 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 `npm test` (`node --test tests/*.test.js`):
 - `visa-import-snapshot.test.js` — a importação com snapshot produz o mesmo banco e relatório que a versão anterior (homologado alterado, recusado, órfão, fiscal removido, CNAE reclassificado, plantão, mês fechado);
 - `insp360-calculo.test.js` — motor de cálculo do 360;
-- `ferias-auto-sync.test.js` — sincronização de férias.
+- `ferias-auto-sync.test.js` — sincronização de férias;
+- `fechamento.test.js` — fechamento mensal: competência aberta por fiscal, guarda de ordem, lote e competência geral.
 
 ## 8. Índice dos documentos de `docs/`
 
