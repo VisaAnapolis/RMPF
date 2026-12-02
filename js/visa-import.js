@@ -587,7 +587,8 @@ function parseTaxaArea(text) {
 // antes do corte fica como estava:
 //   • vistoria com documento NÃO entregue pontua como entregue (CNAE informado
 //     + extras); a falta de entrega vira só um alerta (📭) para a chefia;
-//   • Análise de RPA passa a ser tratada como Análise de PAS (serviço interno).
+//   • Análise de RPA passa a ser pontuada como Manifestação do fiscal autuante
+//     (MAN, 12 pts fixos, sem complexidade nem CNAEs extras).
 const DATA_CORTE_NAO_ENTREGUE = '2026-12-01';   // 1º de dezembro: novembro (fechado) fica na regra antiga
 function aposCorteNaoEntregue(dataISO) {
   return !!dataISO && String(dataISO).slice(0, 10) >= DATA_CORTE_NAO_ENTREGUE;
@@ -623,13 +624,17 @@ function resolverTipoVisa(tipoRaw, complexidade, dataISO) {
     return               { tipo_id: 7, tipo_codigo: 'REL', tipo_nome: 'Elaboração de relatório técnico de inspeção',
                            item_pontuacao: 11, pontos: 12, descLabel: 'Relatório técnico' };
   }
-  if (norm === 'ANALISE DE PAS' || (norm === 'ANALISE DE RPA' && aposCorteNaoEntregue(dataISO))) {
-    // RPA (a partir do corte) = PAS: serviço interno, mesma pontuação.
-    const rotulo = norm === 'ANALISE DE RPA' ? 'Análise de RPA' : 'Análise de PAS';
+  if (norm === 'ANALISE DE RPA' && aposCorteNaoEntregue(dataISO)) {
+    // RPA (a partir do corte) = Manifestação do fiscal autuante: 12 pts fixos,
+    // na importação do CSV e no Lançamento 360. Antes do corte, cai em VIS.
+    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do servidor autuante',
+             item_pontuacao: 8, pontos: 12, descLabel: 'Análise de RPA' };
+  }
+  if (norm === 'ANALISE DE PAS') {
     if (c === 'alta')  return { tipo_id: 2, tipo_codigo: 'ARQ', tipo_nome: 'Análise de projeto arquitetônico',
-                                item_pontuacao: 4, pontos: 24, descLabel: rotulo };
+                                item_pontuacao: 4, pontos: 24, descLabel: 'Análise de PAS' };
     return               { tipo_id: 2, tipo_codigo: 'ARQ', tipo_nome: 'Análise de projeto arquitetônico',
-                           item_pontuacao: 5, pontos: 12, descLabel: rotulo };
+                           item_pontuacao: 5, pontos: 12, descLabel: 'Análise de PAS' };
   }
   if (norm === 'RELATORIO HARMONIZADO') {
     return { tipo_id: 8, tipo_codigo: 'RLH', tipo_nome: 'Relatório técnico harmonizado (SNVS)',
