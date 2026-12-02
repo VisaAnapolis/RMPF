@@ -31,6 +31,54 @@
     .rel-table th, .rel-table td { border:1px solid #9e9e9e; padding:5px 8px; }
     .rel-table th { background:#e3f2fd; color:#0d47a1; }
     .rel-footer { font-size:.72rem;color:#666;margin-top:32px;text-align:center }
+
+    /* ── Visão geral (todos os fiscais) ── */
+    .fech-progresso { height: 8px; background: var(--cinzaL); border-radius: 4px; overflow: hidden; margin: 6px 0 12px; }
+    .fech-progresso > span { display: block; height: 100%; background: var(--verdeC); }
+    .fech-banner-titulo { font-weight: 700; font-size: 1rem; }
+    .fech-banner-titulo small { font-weight: 500; color: var(--cinzaT); font-size: .82rem; }
+    .fech-banner .alert { margin-bottom: 8px; }
+    .fech-banner .btn-group { margin-top: 4px; }
+    .fech-filtros { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .fech-filtros button { border: 1px solid var(--cinzaL); background: var(--branco); color: var(--cinzaT);
+      border-radius: 16px; padding: 4px 12px; font-size: .8rem; font-weight: 600; cursor: pointer; }
+    .fech-filtros button.ativo { background: var(--azulP); color: var(--azul); border-color: var(--azul); }
+    .comp-chip { display: inline-block; border: none; border-radius: 12px; padding: 3px 10px;
+      font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .comp-chip.ok     { background: var(--verdeP); color: var(--verde); }
+    .comp-chip.atraso { background: var(--vermP);  color: var(--verm); }
+    .comp-chip.neutro { background: var(--cinzaB); color: var(--cinzaT); }
+    .comp-chip:disabled { cursor: default; }
+    .fech-sub { font-size: .74rem; color: var(--cinzaT); margin-top: 2px; }
+    .fech-pend { display: flex; gap: 4px; flex-wrap: wrap; }
+    .fech-inativo { font-size: .68rem; font-weight: 700; text-transform: uppercase; color: var(--cinzaT);
+      background: var(--cinzaB); border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; }
+    #tbl-visao tr.fech-linha-inativa td { opacity: .75; }
+    .fech-legenda { font-size: .76rem; color: var(--cinzaT); margin-top: 8px; line-height: 1.6; }
+    .fech-rodape { border-top: 1px solid var(--cinzaL); margin-top: 14px; padding-top: 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .fech-rodape small { color: var(--cinzaT); font-size: .76rem; }
+    .fech-voltar { margin-bottom: 12px; }
+    @media (max-width: 600px) {
+      .fech-banner .btn-group .btn { width: 100%; }
+      .fech-rodape .btn { width: 100%; }
+      /* Cartão compacto: rótulo à esquerda, valor à direita; nome em destaque */
+      #tbl-visao tbody tr:not(.empty-row) td {
+        flex-direction: row; align-items: center; justify-content: space-between;
+        gap: 8px; padding: 6px 12px; text-align: right;
+      }
+      #tbl-visao tbody tr:not(.empty-row) td::before { flex: 0 0 auto; text-align: left; }
+      #tbl-visao tbody tr:not(.empty-row) td:first-child {
+        font-weight: 700; font-size: .95rem; background: var(--cinzaB); text-align: left;
+        border-radius: var(--radius) var(--radius) 0 0; justify-content: flex-start;
+      }
+      #tbl-visao tbody tr:not(.empty-row) td:first-child::before,
+      #tbl-visao tbody tr:not(.empty-row) td:last-child::before { content: none; }
+      #tbl-visao tbody tr:not(.empty-row) td:last-child { justify-content: flex-end; }
+      #tbl-visao .fech-pend { justify-content: flex-end; }
+      #tbl-visao .fech-sub { margin-top: 0; }
+      #tbl-visao td > div:has(> .badge) { text-align: right; }
+    }
     @media print {
       .area-relatorio { margin: 0 !important; padding: 0 !important; }
       .rel-section h3 { color: #1565c0 !important; border-bottom-color: #1565c0 !important; }
@@ -71,17 +119,70 @@
     <div class="page-title nao-imprimir">🔒 Fechamento Mensal</div>
     <div id="alert-area" class="nao-imprimir"></div>
 
-    <!-- Selector -->
+    <!-- ===== VISÃO GERAL: todos os fiscais na competência ===== -->
+    <div id="visao-wrap" class="nao-imprimir">
+      <div class="comp-selector">
+        <label for="vis-mes">Competência:</label>
+        <select class="form-control" id="vis-mes" style="max-width:140px"></select>
+        <select class="form-control" id="vis-ano" style="max-width:90px"></select>
+        <button class="btn btn-outline btn-sm" id="btn-vis-atualizar">🔄 Atualizar</button>
+      </div>
+
+      <div class="card fech-banner" id="visao-banner">
+        <div class="spinner"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="visao-titulo">👥 Situação dos fiscais</div>
+        <div class="fech-filtros" id="visao-filtros" role="group" aria-label="Filtrar fiscais"></div>
+        <div class="table-wrap">
+          <table class="rmpf-table" id="tbl-visao">
+            <thead>
+              <tr>
+                <th>Fiscal</th>
+                <th title="Mês seguinte ao último fechamento do fiscal">Competência aberta</th>
+                <th id="th-situacao">Situação</th>
+                <th>Aguardando decisão</th>
+                <th class="td-num">Apuração</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-visao">
+              <tr class="empty-row"><td colspan="6"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="fech-legenda">
+          <strong>Competência aberta</strong> = mês seguinte ao último fechamento do fiscal
+          (<span class="comp-chip ok" style="cursor:default">verde</span> é a competência selecionada,
+          <span class="comp-chip atraso" style="cursor:default">vermelho</span> ficou para trás — feche-a antes; toque no mês para abri-lo).
+          <strong>Aguardando decisão</strong>: ⏳ enviados para homologação · 🔔 autorização de 3º fiscal ·
+          ⚠️ recusados · 📝 rascunhos. Enviados e autorizações ficam <strong>fora do PP</strong> se a competência for fechada antes da decisão.
+          Apuração em itálico = prévia com PN 0.
+        </div>
+        <div class="fech-rodape" id="visao-rodape" style="display:none">
+          <small id="visao-rodape-txt"></small>
+          <button class="btn btn-warn btn-sm" id="btn-reabrir-todos" type="button">🔓 Reabrir para todos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DETALHE DE UM FISCAL ===== -->
+    <div id="detalhe-wrap" style="display:none">
+    <div class="fech-voltar nao-imprimir">
+      <button class="btn btn-outline btn-sm" id="btn-voltar-visao" type="button">← Visão geral</button>
+    </div>
     <div class="comp-selector nao-imprimir">
-      <label>Fiscal:</label>
-      <select class="form-control" id="sel-fiscal" style="max-width:200px">
+      <label for="sel-fiscal">Fiscal:</label>
+      <select class="form-control" id="sel-fiscal" style="max-width:220px">
         <option value="">— selecione —</option>
       </select>
-      <label>Competência:</label>
+      <label for="sel-mes">Competência:</label>
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
       <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
     </div>
+    <div id="comp-fiscal-info" class="nao-imprimir"></div>
 
     <!-- Summary -->
     <div id="summary-wrap" style="display:none">
@@ -111,6 +212,7 @@
             </div>
           </div>
           <div id="pn-alert"></div>
+          <div id="pend-alert"></div>
           <div class="btn-group mt-2">
             <button class="btn btn-warn" id="btn-recalc">🔄 Recalcular</button>
             <button class="btn btn-primary" id="btn-fechar">🔒 Fechar Competência e Gerar Relatório</button>
@@ -213,6 +315,7 @@
         <button class="btn btn-primary" onclick="imprimirRelatorio()">🖨️ Imprimir / Salvar PDF</button>
       </div>
     </div>
+    </div><!-- /detalhe-wrap -->
   </main>
   <footer class="app-footer nao-imprimir">
     RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
@@ -227,6 +330,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/fechamento.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -242,6 +346,14 @@
   // apenas no status de cada lançamento, porque um lançamento aceito/homologado
   // depois do fechamento continua sem o status 'fechado'.
   let _fechado   = false;
+  // Situação do fiscal carregado no detalhe (guarda de ordem): linha de fechMontarVisao.
+  let _linhaDet  = null;
+
+  // Visão geral: base (fiscais + último fechamento de cada um) e linhas do mês.
+  let _base      = null;
+  let _linhas    = [];
+  let _visaoComp = null;
+  let _filtro    = 'todos';
 
   const TIPO_LABELS = { ferias:'Férias', licenca_premio_pre_lc548:'Lic.-prêmio pré-LC 548', licenca_medica:'Lic. Médica', licenca_gestante:'Lic. Gestante', cargo_comissao:'Cargo Comissão', afastamento_legal:'Outros afast. imperativos', outros:'Outros afast. imperativos' };
 
@@ -258,6 +370,296 @@
       if(i===y)o.selected=true;selA.appendChild(o);
     }
   }
+
+  // Garante que o ano exista no <select> (competência antiga/futura vinda do banco).
+  function setComp(mesId, anoId, mes, ano) {
+    const selA = document.getElementById(anoId);
+    if (![...selA.options].some(o => Number(o.value) === Number(ano))) {
+      const o = document.createElement('option'); o.value = ano; o.textContent = ano;
+      const antes = [...selA.options].find(x => Number(x.value) > Number(ano));
+      selA.insertBefore(o, antes || null);
+    }
+    document.getElementById(mesId).value = mes;
+    selA.value = ano;
+  }
+
+  function nomeAbrev(nome) {
+    const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
+    if (partes.length < 2) return partes[0] || nome || '';
+    const prep = new Set(['de','da','do','das','dos','e']);
+    return partes[0] + ' ' + partes.slice(1).filter(p => !prep.has(p.toLowerCase())).map(p => p[0].toUpperCase() + '.').join(' ');
+  }
+
+  function fmtDataHora(ts) {
+    const d = ts?.toDate?.();
+    return d ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  }
+
+  function linkConferencia(email, mes, ano) {
+    return `conferencia.html?fiscal=${encodeURIComponent(email)}&mes=${mes}&ano=${ano}`;
+  }
+
+  // ══════════════════════════ VISÃO GERAL ══════════════════════════
+
+  async function carregarVisao(recarregarBase) {
+    const mes = Number(document.getElementById('vis-mes').value);
+    const ano = Number(document.getElementById('vis-ano').value);
+    _visaoComp = { mes, ano };
+    const banner = document.getElementById('visao-banner');
+    const tbody  = document.getElementById('tbody-visao');
+    banner.innerHTML = '<div class="spinner"></div>';
+    tbody.innerHTML  = '<tr class="empty-row"><td colspan="6"><div class="spinner"></div></td></tr>';
+    document.getElementById('visao-titulo').textContent = `👥 Situação dos fiscais — ${fechCompLabel(_visaoComp)}`;
+    document.getElementById('th-situacao').textContent  = `Situação em ${fechCompLabel(_visaoComp, true)}`;
+    try {
+      if (!_base || recarregarBase) _base = await fechCarregarBase();
+      const doMes = await fechCarregarMes(mes, ano);
+      _linhas = fechMontarVisao({ ..._base, ...doMes, mes, ano });
+      const cache = await db_getCompetenciaAberta().catch(() => null);
+      renderBanner(cache);
+      renderTabela();
+    } catch (e) {
+      banner.innerHTML = alerta('danger', 'Erro ao carregar a visão geral: ' + escHtml(e.message));
+      tbody.innerHTML  = '<tr class="empty-row"><td colspan="6">Erro</td></tr>';
+    }
+  }
+
+  function renderBanner(cache) {
+    const r = fechResumo(_linhas);
+    const comp = _visaoComp;
+    const label = fechCompLabel(comp);
+    const pct = r.total ? Math.round(r.fechadas.length * 100 / r.total) : 0;
+    const nomes = ls => ls.map(l => escHtml(nomeAbrev(l.nome))).join(', ');
+    let h = `<div class="fech-banner-titulo">${escHtml(label)} — ${r.fechadas.length} de ${r.total} fiscais fechados
+      <small>(${pct}%)</small></div>
+      <div class="fech-progresso" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+
+    // Mês ainda em curso?
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    const ultimoDia = `${comp.ano}-${String(comp.mes).padStart(2,'0')}-${String(new Date(comp.ano, comp.mes, 0).getDate()).padStart(2,'0')}`;
+    const emCurso = hoje <= ultimoDia;
+
+    if (!r.aptas.length && !r.aguardando.length && r.total) {
+      const prox = fechProxComp(comp.mes, comp.ano);
+      h += alerta('ok', `✅ <strong>${escHtml(label)}</strong> está fechado para todos os fiscais. Nada a fazer nesta competência.`)
+        + `<div class="btn-group"><button class="btn btn-outline btn-sm" type="button" data-ir="${prox.mes}-${prox.ano}">Ver ${escHtml(fechCompLabel(prox))} →</button></div>`;
+    } else {
+      if (r.aptas.length) {
+        h += alerta(emCurso ? 'info' : 'warn',
+          `🔓 <strong>Falta${r.aptas.length > 1 ? 'm' : ''} fechar ${r.aptas.length}</strong> em ${escHtml(label)}: ${nomes(r.aptas)}`
+          + (emCurso ? `<br>📅 O mês ainda está em curso (termina em ${fmtData(ultimoDia)}) — normalmente o fechamento é feito depois disso.` : ''));
+      }
+      if (r.comPend.length) {
+        h += alerta('warn',
+          `⏳ ${r.comPend.length} fiscal(is) com <strong>${r.pendLanc} lançamento(s) aguardando decisão</strong> (${formatPontos(r.pendPts)} pts): ${nomes(r.comPend)} — `
+          + `Se fechar agora, esses pontos ficam fora do PP. <a href="conferencia.html">Abrir Conferência</a>`);
+      }
+      if (r.aguardando.length) {
+        h += alerta('warn',
+          `⛔ ${r.aguardando.length} fiscal(is) ainda com <strong>competência anterior aberta</strong>: `
+          + r.aguardando.map(l => `${escHtml(nomeAbrev(l.nome))} (${escHtml(fechCompLabel(l.compAberta, true))})`).join(', ')
+          + `. Eles só podem fechar ${escHtml(label)} depois de fechar o mês anterior — toque no mês vermelho da tabela.`);
+      }
+      if (r.aptas.length) {
+        h += `<div class="btn-group"><button class="btn btn-danger" id="btn-fechar-restantes" type="button">🔒 Fechar ${escHtml(label)} para ${r.aptas.length === 1 ? 'o fiscal restante' : `os ${r.aptas.length} restantes`}</button></div>`
+          + `<div class="form-hint">Fechamento em lote: PN 0 e sem observação. Para glosa ou observação, use "Abrir" no fiscal.</div>`;
+      }
+    }
+
+    // Competência geral (cache usado pelas importações e como padrão das telas).
+    const geral = fechCompetenciaGeral(_base.fiscais, _base.ultimos);
+    if (geral) {
+      const igual = cache && Number(cache.mes) === geral.mes && Number(cache.ano) === geral.ano;
+      h += `<div class="fech-sub" style="margin-top:10px">Competência geral (importações e telas): <strong>${escHtml(fechCompLabel(cache || geral))}</strong>`
+        + (igual ? ' — de acordo com os fechamentos.' :
+          ` — pelos fechamentos deveria ser <strong>${escHtml(fechCompLabel(geral))}</strong>. `
+          + `<button class="btn btn-outline btn-sm" id="btn-ajustar-geral" type="button">Ajustar</button>`)
+        + `</div>`;
+    }
+
+    const banner = document.getElementById('visao-banner');
+    banner.innerHTML = h;
+    banner.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
+      const [m, a] = b.dataset.ir.split('-').map(Number);
+      setComp('vis-mes', 'vis-ano', m, a);
+      carregarVisao(false);
+    }));
+    document.getElementById('btn-fechar-restantes')?.addEventListener('click', () => fecharRestantes(r));
+    document.getElementById('btn-ajustar-geral')?.addEventListener('click', async e => {
+      e.target.disabled = true;
+      try {
+        await fechSincronizarCompetenciaGeral(_base);
+        await carregarVisao(false);
+      } catch (err) {
+        document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao ajustar: ' + escHtml(err.message));
+      }
+    });
+
+    // Rodapé: reabertura em lote (só quem pode reabrir).
+    const rod = document.getElementById('visao-rodape');
+    if (r.reabriveis.length) {
+      rod.style.display = '';
+      document.getElementById('visao-rodape-txt').textContent =
+        `${r.reabriveis.length} fiscal(is) com ${fechCompLabel(comp)} fechado e sem mês posterior fechado.`;
+      document.getElementById('btn-reabrir-todos').textContent = `🔓 Reabrir ${fechCompLabel(comp, true)} para todos`;
+    } else {
+      rod.style.display = 'none';
+    }
+  }
+
+  function linhaFiltrada(l) {
+    if (_filtro === 'abertos')  return !fechEstaFechada(l);
+    if (_filtro === 'fechados') return fechEstaFechada(l);
+    return true;
+  }
+
+  function renderFiltros() {
+    const n = { todos: _linhas.length, abertos: _linhas.filter(l => !fechEstaFechada(l)).length, fechados: _linhas.filter(fechEstaFechada).length };
+    const rot = { todos: 'Todos', abertos: 'A fechar', fechados: 'Fechados' };
+    const el = document.getElementById('visao-filtros');
+    el.innerHTML = Object.keys(rot).map(k =>
+      `<button type="button" data-filtro="${k}" class="${_filtro === k ? 'ativo' : ''}" aria-pressed="${_filtro === k}">${rot[k]} (${n[k]})</button>`).join('');
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { _filtro = b.dataset.filtro; renderTabela(); }));
+  }
+
+  function celCompAberta(l) {
+    if (!l.compAberta) {
+      return `<span class="comp-chip neutro" title="O fiscal ainda não tem nenhum fechamento">— nunca fechou</span>`;
+    }
+    const sel = fechCompIdx(_visaoComp.mes, _visaoComp.ano);
+    const idx = fechCompIdx(l.compAberta.mes, l.compAberta.ano);
+    const cls = idx === sel ? 'ok' : idx < sel ? 'atraso' : 'neutro';
+    const tit = idx < sel ? 'Competência anterior ainda aberta — feche-a antes' : idx === sel ? 'É a competência selecionada' : 'Competência aberta do fiscal';
+    return `<button type="button" class="comp-chip ${cls}" title="${tit}" data-abrir="${escHtml(l.chave)}" data-mes="${l.compAberta.mes}" data-ano="${l.compAberta.ano}">${escHtml(fechCompLabel(l.compAberta, true))}</button>`;
+  }
+
+  function celSituacao(l) {
+    if (l.estado === 'fechada') {
+      const f = l.fechamento || {};
+      const quando = fmtDataHora(f.fechado_em);
+      const por = f.fechado_por_nome || f.fechado_por || '';
+      return `<div><span class="badge badge-fechado">🔒 Fechada</span>`
+        + ((quando || por) ? `<div class="fech-sub">${quando ? 'em ' + escHtml(quando) : ''}${por ? ' por ' + escHtml(nomeAbrev(por)) : ''}</div>` : '') + '</div>';
+    }
+    if (l.estado === 'posterior_fechado') {
+      return `<div><span class="badge badge-fechado">🔒 Travada</span><div class="fech-sub">${escHtml(fechCompLabel(l.ultimo, true))} já fechado</div></div>`;
+    }
+    if (l.estado === 'aguarda_anterior') {
+      return `<span class="badge badge-recusado">⛔ Aguarda ${escHtml(fechCompLabel(l.compAberta, true))}</span>`;
+    }
+    return `<span class="badge badge-enviado">🔓 Aberta</span>`;
+  }
+
+  function celPendencias(l) {
+    const p = l.pend, it = [];
+    if (p.qtdEnviados)    it.push(`<span class="badge badge-enviado" title="Enviados aguardando homologação">⏳ ${p.qtdEnviados}${p.enviados ? ` · ${formatPontos(p.enviados)} pts` : ''}</span>`);
+    if (p.qtdAutorizacao) it.push(`<span class="badge badge-pendente" title="Aguardando autorização de 3º fiscal">🔔 ${p.qtdAutorizacao}</span>`);
+    if (p.qtdRecusados)   it.push(`<span class="badge badge-recusado" title="Recusados">⚠️ ${p.qtdRecusados}</span>`);
+    if (p.qtdRascunhos)   it.push(`<span class="badge badge-rascunho" title="Rascunhos não enviados">📝 ${p.qtdRascunhos}</span>`);
+    return it.length ? `<div class="fech-pend">${it.join('')}</div>` : '—';
+  }
+
+  function celApuracao(l) {
+    if (l.fechamento) return `<strong>${l.apuracao}%</strong>`;
+    if (!l.qtdLancamentos) return '—';
+    return `<em title="Prévia com PN 0 — PV ${formatPontos(l.previa.pv)}">${l.apuracao}%</em>`;
+  }
+
+  function renderTabela() {
+    renderFiltros();
+    const tbody = document.getElementById('tbody-visao');
+    const vis = _linhas.filter(linhaFiltrada);
+    if (!vis.length) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${_linhas.length ? 'Nenhum fiscal neste filtro' : 'Nenhum fiscal cadastrado'}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = vis.map(l => `<tr class="${l.ativo ? '' : 'fech-linha-inativa'}">
+        <td data-label="Fiscal">${escHtml(l.nome)}${l.ativo ? '' : '<span class="fech-inativo">inativo</span>'}</td>
+        <td data-label="Competência aberta">${celCompAberta(l)}</td>
+        <td data-label="Situação em ${escHtml(fechCompLabel(_visaoComp, true))}">${celSituacao(l)}</td>
+        <td data-label="Aguardando decisão">${celPendencias(l)}</td>
+        <td data-label="Apuração" class="td-num">${celApuracao(l)}</td>
+        <td data-label="Ações"><button type="button" class="btn btn-outline btn-sm" data-abrir="${escHtml(l.chave)}" data-mes="${_visaoComp.mes}" data-ano="${_visaoComp.ano}">Abrir</button></td>
+      </tr>`).join('');
+    tbody.querySelectorAll('[data-abrir]').forEach(b => b.addEventListener('click', () =>
+      abrirDetalhe(b.dataset.abrir, Number(b.dataset.mes), Number(b.dataset.ano))));
+  }
+
+  async function fecharRestantes(r) {
+    const comp = _visaoComp, label = fechCompLabel(comp);
+    let msg = `Fechar ${label} para ${r.aptas.length} fiscal(is)?\n\n` + r.aptas.map(l => `• ${l.nome}`).join('\n');
+    if (r.comPend.length) {
+      msg += `\n\n⚠️ ${r.pendLanc} lançamento(s) (${formatPontos(r.pendPts)} pts) ainda aguardam decisão e ficarão FORA do PP:\n`
+        + r.comPend.map(l => `• ${l.nome}: ${l.pend.qtdAguardando} lanç. (${formatPontos(l.pend.ptsAguardando)} pts)`).join('\n');
+    }
+    if (r.aguardando.length) msg += `\n\n${r.aguardando.length} fiscal(is) com mês anterior aberto não serão fechados.`;
+    msg += `\n\nPN = 0 e sem observação. A competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
+    if (!confirm(msg)) return;
+
+    const btn = document.getElementById('btn-fechar-restantes');
+    const alertEl = document.getElementById('alert-area');
+    btn.disabled = true;
+    try {
+      const res = await fecharLote(r.aptas.map(l => l.fiscal), comp.mes, comp.ano, {
+        usuario: { email: _user.email, nome: _user.nome || _user.email },
+        onProgresso: (i, n, f) => { btn.textContent = `⏳ ${i}/${n} — ${nomeAbrev(f.nome || f.email)}`; },
+      });
+      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, `fechada`, label));
+    } catch (e) {
+      alertEl.innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
+    }
+    window.scrollTo(0, 0);
+    await carregarVisao(true);
+  }
+
+  async function reabrirTodos() {
+    const r = fechResumo(_linhas);
+    const comp = _visaoComp, label = fechCompLabel(comp);
+    if (!r.reabriveis.length) return;
+    if (!confirm(`Reabrir ${label} para ${r.reabriveis.length} fiscal(is)?\n\n` + r.reabriveis.map(l => `• ${l.nome}`).join('\n')
+      + `\n\nOs lançamentos fechados voltam a "aceito" e os fechamentos (com PN e observação) são removidos.`)) return;
+    const btn = document.getElementById('btn-reabrir-todos');
+    const alertEl = document.getElementById('alert-area');
+    btn.disabled = true;
+    try {
+      const res = await reabrirLote(r.reabriveis.map(l => l.fiscal), comp.mes, comp.ano, {
+        onProgresso: (i, n) => { btn.textContent = `⏳ ${i}/${n}`; },
+      });
+      alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, 'reaberta', label));
+    } catch (e) {
+      alertEl.innerHTML = alerta('danger', 'Erro ao reabrir: ' + escHtml(e.message));
+    }
+    btn.disabled = false;
+    window.scrollTo(0, 0);
+    await carregarVisao(true);
+  }
+
+  function relatorioLote(res, verbo, label) {
+    let msg = `Competência <strong>${escHtml(label)}</strong> ${verbo} para <strong>${res.feitos.length}</strong> fiscal(is).`;
+    if (res.ignorados.length) msg += '<br>Ignorados: ' + res.ignorados.map(x => `${escHtml(x.fiscal.nome || x.fiscal.email)} (${escHtml(x.motivo)})`).join('; ') + '.';
+    if (res.erros.length) msg += '<br>⚠️ Erros: ' + res.erros.map(x => `${escHtml(x.fiscal.nome || x.fiscal.email)}: ${escHtml(x.erro)}`).join('; ');
+    if (res.competenciaGeral?.alterado) msg += `<br>Competência geral atualizada para <strong>${escHtml(fechCompLabel(res.competenciaGeral))}</strong>.`;
+    return msg;
+  }
+
+  function mostrarVisao() {
+    document.getElementById('detalhe-wrap').style.display = 'none';
+    document.getElementById('visao-wrap').style.display = '';
+    history.replaceState(null, '', 'fechamento.html');
+  }
+
+  function abrirDetalhe(email, mes, ano) {
+    document.getElementById('sel-fiscal').value = email;
+    setComp('sel-mes', 'sel-ano', mes, ano);
+    document.getElementById('alert-area').innerHTML = '';
+    document.getElementById('visao-wrap').style.display = 'none';
+    document.getElementById('detalhe-wrap').style.display = '';
+    history.replaceState(null, '', `fechamento.html?fiscal=${encodeURIComponent(email)}&mes=${mes}&ano=${ano}`);
+    window.scrollTo(0, 0);
+    loadFechamento();
+  }
+
+  // ══════════════════════════ DETALHE ══════════════════════════
 
   function imprimirRelatorio() {
     const mes = Number(document.getElementById('sel-mes').value);
@@ -284,18 +686,24 @@
     document.getElementById('alert-area').innerHTML = '';
     document.getElementById('summary-wrap').style.display = 'none';
     document.getElementById('print-btn-wrap').style.display = 'none';
+    document.getElementById('comp-fiscal-info').innerHTML = '<div class="spinner"></div>';
 
-    const fiscais = await db_getTodosFiscais();
-    _fiscalSel = fiscais.find(f => (f.email||f.id) === fiscalEmail);
+    const fiscais = _base?.fiscais || await db_getTodosFiscais();
+    _fiscalSel = fiscais.find(f => (f.email||f.id) === fiscalEmail) || { email: fiscalEmail, nome: fiscalEmail };
 
-    const [manuais, ocorrs, fechamento] = await Promise.all([
+    const [manuais, ocorrs, fechamento, ultimo] = await Promise.all([
       db_getManuais(fiscalEmail, mes, ano),
       db_getOcorrencias(fiscalEmail, mes, ano),
       db_getFechamento(fiscalEmail, mes, ano),
+      db_getUltimoFechamentoFiscal(fiscalEmail).catch(() => null),
     ]);
     _manuais = manuais;
     _ocorrs  = ocorrs;
     _fechado = !!fechamento;
+    _linhaDet = fechMontarVisao({
+      fiscais: [_fiscalSel], ultimos: new Map([[fiscalEmail, ultimo]]),
+      fechamentosMes: fechamento ? [fechamento] : [], manuaisMes: manuais, mes, ano,
+    })[0];
 
     // Restore saved pnExtra if competência was already closed; otherwise keep field value
     const pnExtra = fechamento
@@ -303,6 +711,7 @@
       : Number(document.getElementById('pn-extra')?.value || 0);
 
     renderSummary(pnExtra, mes, ano);
+    renderInfoCompFiscal();
 
     if (fechamento) {
       mostrarJaFechado(fechamento);
@@ -313,13 +722,56 @@
       document.getElementById('f-obs').value       = '';
       document.getElementById('f-obs').disabled    = false;
       if (_user.perfil === 'Administrador') {
-        document.getElementById('btn-recalc').disabled = false;
-        document.getElementById('btn-fechar').disabled = false;
+        // Guarda de ordem: só se fecha a competência aberta do fiscal.
+        const podeFechar = _linhaDet.estado === 'apta';
+        document.getElementById('btn-recalc').disabled = !podeFechar;
+        document.getElementById('btn-fechar').disabled = !podeFechar;
       }
       document.getElementById('ja-fechado-banner').style.display = 'none';
       document.getElementById('admin-form-fields').style.display = '';
       document.getElementById('rel-obs-section').style.display = 'none';
+      renderPendencias();
     }
+  }
+
+  // Faixa "Competência aberta deste fiscal" no topo do detalhe.
+  function renderInfoCompFiscal() {
+    const el = document.getElementById('comp-fiscal-info');
+    const l = _linhaDet;
+    if (!l) { el.innerHTML = ''; return; }
+    const nome = escHtml(l.nome);
+    const sel = fechCompLabel({ mes: Number(document.getElementById('sel-mes').value), ano: Number(document.getElementById('sel-ano').value) });
+    const aberta = l.compAberta ? `<strong>${escHtml(fechCompLabel(l.compAberta))}</strong>` : '<strong>nenhum fechamento ainda</strong>';
+    let h;
+    if (l.estado === 'aguarda_anterior') {
+      h = alerta('warn', `⛔ A competência aberta de ${nome} é ${aberta}. Feche-a antes de ${escHtml(sel)} — os meses são fechados em ordem.`)
+        + `<div class="btn-group mb-2"><button class="btn btn-outline btn-sm" type="button" id="btn-ir-aberta">Ir para ${escHtml(fechCompLabel(l.compAberta))}</button></div>`;
+    } else if (l.estado === 'posterior_fechado') {
+      h = alerta('warn', `🔒 ${nome} já tem ${escHtml(fechCompLabel(l.ultimo))} fechado — ${escHtml(sel)} está travada e não pode ser fechada nem alterada. Competência aberta: ${aberta}.`);
+    } else if (l.estado === 'fechada') {
+      h = alerta('info', `Competência aberta de ${nome}: ${aberta}.`);
+    } else {
+      h = alerta('info', `📅 Competência aberta de ${nome}: ${l.compAberta ? aberta : `${aberta} (pode fechar ${escHtml(sel)})`}.`);
+    }
+    el.innerHTML = h;
+    document.getElementById('btn-ir-aberta')?.addEventListener('click', () =>
+      abrirDetalhe(l.chave, l.compAberta.mes, l.compAberta.ano));
+  }
+
+  // Aviso de lançamentos não decididos antes do botão Fechar.
+  function renderPendencias() {
+    const el = document.getElementById('pend-alert');
+    const p = _linhaDet?.pend;
+    if (!p) { el.innerHTML = ''; return; }
+    const it = [];
+    if (p.qtdEnviados)    it.push(`⏳ ${p.qtdEnviados} enviado(s) aguardando homologação (${formatPontos(p.enviados)} pts)`);
+    if (p.qtdAutorizacao) it.push(`🔔 ${p.qtdAutorizacao} aguardando autorização de 3º fiscal (${formatPontos(p.autorizacao)} pts)`);
+    if (p.qtdRecusados)   it.push(`⚠️ ${p.qtdRecusados} recusado(s)`);
+    if (p.qtdRascunhos)   it.push(`📝 ${p.qtdRascunhos} rascunho(s) não enviado(s)`);
+    if (!it.length) { el.innerHTML = alerta('ok', '✅ Nenhum lançamento aguardando decisão nesta competência.'); return; }
+    const conf = `<a href="${linkConferencia(_linhaDet.chave, document.getElementById('sel-mes').value, document.getElementById('sel-ano').value)}">Abrir na Conferência</a>`;
+    el.innerHTML = alerta(p.qtdAguardando ? 'warn' : 'info',
+      `${it.join('<br>')}${p.qtdAguardando ? '<br><strong>Enviados e autorizações pendentes ficam fora do PP se fechar agora.</strong>' : ''} ${conf}`);
   }
 
   function mostrarJaFechado(rec) {
@@ -331,6 +783,7 @@
       document.getElementById('btn-recalc').disabled = true;
       document.getElementById('btn-fechar').disabled = true;
     }
+    document.getElementById('pend-alert').innerHTML = '';
 
     const dt = rec.fechado_em?.toDate?.()?.toLocaleString('pt-BR') || '—';
     const por = rec.fechado_por_nome || rec.fechado_por || '—';
@@ -416,40 +869,37 @@
     document.getElementById('rel-dt-geracao').textContent = new Date().toLocaleString('pt-BR');
   }
 
+  // Depois de fechar/reabrir: competência geral + visão geral desatualizada.
+  async function aposAlterarFechamento() {
+    _base = null;
+    let geral = null;
+    try { geral = await fechSincronizarCompetenciaGeral(); } catch (e) { console.warn('[Fechamento] competência geral:', e); }
+    return geral && geral.alterado ? ` Competência geral atualizada para <strong>${escHtml(fechCompLabel(geral))}</strong>.` : '';
+  }
+
   async function reabrirCompetencia() {
     const fiscalEmail = document.getElementById('sel-fiscal').value;
     const mes  = Number(document.getElementById('sel-mes').value);
     const ano  = Number(document.getElementById('sel-ano').value);
+    const label = fechCompLabel({ mes, ano });
 
-    // Guard: disallow reopening when a later month is already closed
-    const posteriores = await db_getFechamentosPosterioresFiscal(fiscalEmail, mes, ano);
-    if (posteriores.length > 0) {
-      const prox = posteriores[0];
-      document.getElementById('alert-area').innerHTML = alerta('warn',
-        `Não é possível reabrir <strong>${MESES[mes-1]}/${ano}</strong> porque o mês ` +
-        `<strong>${MESES[prox.mes-1]}/${prox.ano}</strong> também está fechado. ` +
-        `Reabra os meses em ordem decrescente (do mais recente para o mais antigo).`
-      );
-      window.scrollTo(0, 0);
-      return;
-    }
-
-    if (!confirm(`Reabrir a competência ${MESES[mes-1]}/${ano} para ${_fiscalSel?.nome||fiscalEmail}?\n\nOs lançamentos fechados voltarão ao status "aceito" e o fechamento será removido.`)) return;
+    if (!confirm(`Reabrir a competência ${label} para ${_fiscalSel?.nome||fiscalEmail}?\n\nOs lançamentos fechados voltarão ao status "aceito" e o fechamento será removido.`)) return;
 
     try {
-      // Revert all 'fechado' manuais back to 'aceito'
-      const todosLanc = await db_getManuais(fiscalEmail, mes, ano);
-      const updates = todosLanc
-        .filter(m => m.status === 'fechado')
-        .map(m => db_updateManual(m.id, { status: 'aceito' }));
-      await Promise.all(updates);
-
-      // Delete fechamento record
-      await db_deleteFechamento(fiscalEmail, mes, ano);
-
-      // Reload the page state
+      const r = await reabrirCompetenciaFiscal(_fiscalSel || { email: fiscalEmail }, mes, ano);
+      if (r.status === 'posterior_fechado') {
+        document.getElementById('alert-area').innerHTML = alerta('warn',
+          `Não é possível reabrir <strong>${escHtml(label)}</strong> porque o mês ` +
+          `<strong>${escHtml(fechCompLabel(r.posterior))}</strong> também está fechado. ` +
+          `Reabra os meses em ordem decrescente (do mais recente para o mais antigo).`);
+        window.scrollTo(0, 0);
+        return;
+      }
+      const extra = await aposAlterarFechamento();
       await loadFechamento();
-      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência <strong>${MESES[mes-1]}/${ano}</strong> reaberta com sucesso.`);
+      document.getElementById('alert-area').innerHTML = r.status === 'reaberto'
+        ? alerta('ok', `Competência <strong>${escHtml(label)}</strong> reaberta com sucesso.${extra}`)
+        : alerta('info', `A competência <strong>${escHtml(label)}</strong> já não estava fechada.`);
       window.scrollTo(0, 0);
     } catch(e) {
       document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao reabrir: ' + escHtml(e.message));
@@ -462,54 +912,35 @@
     const ano  = Number(document.getElementById('sel-ano').value);
     const obs  = document.getElementById('f-obs').value.trim();
     const pnExtra = Number(document.getElementById('pn-extra').value || 0);
+    const label = fechCompLabel({ mes, ano });
+    const p = _linhaDet?.pend;
 
-    if (!confirm(`Fechar a competência ${MESES[mes-1]}/${ano} para ${_fiscalSel?.nome||fiscalEmail}? Esta ação não pode ser desfeita.`)) return;
+    let msg = `Fechar a competência ${label} para ${_fiscalSel?.nome||fiscalEmail}?`;
+    if (p && p.qtdAguardando) {
+      msg += `\n\n⚠️ ${p.qtdAguardando} lançamento(s) (${formatPontos(p.ptsAguardando)} pts) ainda aguardam decisão e ficarão FORA do PP.`;
+    }
+    msg += `\n\nA competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
+    if (!confirm(msg)) return;
 
     try {
-      // Mark all accepted manuais as fechado
-      const updates = _manuais
-        .filter(m => m.status === 'aceito' || m.status === 'homologado')
-        .map(m => db_updateManual(m.id, { status: 'fechado' }));
-      await Promise.all(updates);
-
-      // Persist fechamento record so the state can be restored on reload
-      await db_saveFechamento(fiscalEmail, mes, ano, {
-        fiscal_nome:     _fiscalSel?.nome || fiscalEmail,
-        pn_extra:        pnExtra,
-        obs,
-        apuracao:        _result.apuracao,
-        pp:              _result.pp,
-        pn:              _result.pn,
-        pv:              _result.pv,
-        pv_lim:          _result.pvLim,
-        fechado_por:      _user.email,
-        fechado_por_nome: _user.nome || _user.email,
+      const r = await fecharCompetenciaFiscal(_fiscalSel || { email: fiscalEmail }, mes, ano, {
+        pnExtra, obs, manuais: _manuais,
+        usuario: { email: _user.email, nome: _user.nome || _user.email },
       });
-
-      // Update local manuais list so renderSummary counts them as fechado
-      _manuais = _manuais.map(m =>
-        (m.status === 'aceito' || m.status === 'homologado') ? { ...m, status: 'fechado' } : m
-      );
-      _fechado = true;
-
-      // Redesenha as tabelas com o novo estado: sem isso, a tabela em tela e o
-      // relatório de impressão continuavam exibindo os alertas de fora do prazo
-      // até que a página fosse recarregada.
-      renderSummary(pnExtra, mes, ano);
-
-      // Show obs in report
-      if (obs) {
-        document.getElementById('rel-obs-section').style.display = '';
-        document.getElementById('rel-obs-text').textContent = obs;
+      if (r.status !== 'fechado') {
+        await loadFechamento();
+        document.getElementById('alert-area').innerHTML = alerta('warn',
+          `Não foi possível fechar <strong>${escHtml(label)}</strong>: ${escHtml(fechMotivo(r))}.`);
+        window.scrollTo(0, 0);
+        return;
       }
-
-      document.getElementById('print-btn-wrap').style.display = 'flex';
-      document.getElementById('btn-fechar').disabled = true;
-      document.getElementById('admin-form-fields').style.display = 'none';
-      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.`);
+      _result = r.result;
+      const extra = await aposAlterarFechamento();
+      await loadFechamento();
+      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.${extra}`);
       window.scrollTo(0, 0);
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao fechar: ' + e.message);
+      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
     }
   }
 
@@ -522,44 +953,70 @@
     document.getElementById('app').style.display = '';
     document.getElementById('header-nome').textContent = nomeCurto(user.nome||user.email);
 
-    if (user.perfil === 'Administrador') {
-      document.getElementById('sidebar-admin-link').innerHTML =
-        '<a href="admin.html" class="sidebar-link"><span class="icon">⚙️</span>Admin</a>';
-      document.getElementById('sidebar-param-link').innerHTML =
-        '<a href="parametrizacao.html" class="sidebar-link"><span class="icon">🔧</span>Parametrização</a>';
-    }
+    document.getElementById('sidebar-admin-link').innerHTML =
+      '<a href="admin.html" class="sidebar-link"><span class="icon">⚙️</span>Admin</a>';
+    document.getElementById('sidebar-param-link').innerHTML =
+      '<a href="parametrizacao.html" class="sidebar-link"><span class="icon">🔧</span>Parametrização</a>';
 
     buildSels('sel-mes','sel-ano');
-    let _um = new Date().getMonth() + 1, _ua = new Date().getFullYear();
-    try {
-      const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência. Verifique sua conexão.')), 8000));
-      ({ mes: _um, ano: _ua } = await Promise.race([db_getProximaCompetencia(), _toCmp]));
-    } catch (e) { console.warn('[Fechamento] Falha ao obter próxima competência:', e); }
-    document.getElementById('sel-mes').value = _um;
-    document.getElementById('sel-ano').value = _ua;
+    buildSels('vis-mes','vis-ano');
 
-    const fiscais = await db_getTodosFiscais();
-    const selF = document.getElementById('sel-fiscal');
-    fiscais.forEach(f => {
-      const o=document.createElement('option');o.value=f.email||f.id;o.textContent=f.nome||f.id;selF.appendChild(o);
+    document.getElementById('btn-carregar').addEventListener('click', () => {
+      const e = document.getElementById('sel-fiscal').value;
+      if (!e) { document.getElementById('alert-area').innerHTML = alerta('warn','Selecione um fiscal.'); return; }
+      abrirDetalhe(e, Number(document.getElementById('sel-mes').value), Number(document.getElementById('sel-ano').value));
     });
-
-    document.getElementById('btn-carregar').addEventListener('click', loadFechamento);
+    document.getElementById('btn-vis-atualizar').addEventListener('click', () => carregarVisao(true));
+    document.getElementById('vis-mes').addEventListener('change', () => carregarVisao(false));
+    document.getElementById('vis-ano').addEventListener('change', () => carregarVisao(false));
+    document.getElementById('btn-reabrir-todos').addEventListener('click', reabrirTodos);
+    document.getElementById('btn-voltar-visao').addEventListener('click', () => {
+      document.getElementById('alert-area').innerHTML = '';
+      mostrarVisao();
+      carregarVisao(!_base);
+    });
     document.getElementById('btn-logout').addEventListener('click', () => {
       window.sharedLogout();
     });
     document.getElementById('hamburger').addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('open');
     });
+    document.getElementById('btn-fechar').addEventListener('click', fecharCompetencia);
+    document.getElementById('btn-recalc').addEventListener('click', () => {
+      const pn = Number(document.getElementById('pn-extra').value || 0);
+      const mes = Number(document.getElementById('sel-mes').value);
+      const ano = Number(document.getElementById('sel-ano').value);
+      renderSummary(pn, mes, ano);
+    });
 
-    if (user.perfil === 'Administrador') {
-      document.getElementById('btn-fechar').addEventListener('click', fecharCompetencia);
-      document.getElementById('btn-recalc').addEventListener('click', () => {
-        const pn = Number(document.getElementById('pn-extra').value || 0);
-        const mes = Number(document.getElementById('sel-mes').value);
-        const ano = Number(document.getElementById('sel-ano').value);
-        renderSummary(pn, mes, ano);
-      });
+    // Base da visão geral: fiscais + último fechamento de cada um. A competência
+    // padrão é a competência geral calculada pelos fechamentos (fallback: cache
+    // de Parametrização / mês corrente).
+    try { _base = await fechCarregarBase(); } catch (e) { console.warn('[Fechamento] base:', e); _base = null; }
+    const selF = document.getElementById('sel-fiscal');
+    (_base?.fiscais || await db_getTodosFiscais()).forEach(f => {
+      const o=document.createElement('option');o.value=f.email||f.id;o.textContent=(f.nome||f.id)+(f.ativo===false?' (inativo)':'');selF.appendChild(o);
+    });
+
+    let comp = _base ? fechCompetenciaGeral(_base.fiscais, _base.ultimos) : null;
+    if (!comp) {
+      try {
+        const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência.')), 8000));
+        comp = await Promise.race([db_getProximaCompetencia(), _toCmp]);
+      } catch (e) { console.warn('[Fechamento] Falha ao obter próxima competência:', e); }
+    }
+    comp = comp || { mes: new Date().getMonth() + 1, ano: new Date().getFullYear() };
+    setComp('vis-mes', 'vis-ano', comp.mes, comp.ano);
+    setComp('sel-mes', 'sel-ano', comp.mes, comp.ano);
+
+    // Link direto: fechamento.html?fiscal=…&mes=…&ano=…
+    const qs = new URLSearchParams(location.search);
+    const qFiscal = qs.get('fiscal');
+    if (qFiscal) {
+      const qm = Number(qs.get('mes')) || comp.mes, qa = Number(qs.get('ano')) || comp.ano;
+      abrirDetalhe(qFiscal, qm, qa);
+    } else {
+      carregarVisao(false);
     }
   });
 </script>

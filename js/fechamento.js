@@ -1,0 +1,297 @@
+// js/fechamento.js
+// Fechamento mensal — lógica ÚNICA do fechamento individual e do lote
+// (fechamento.html; o lote saiu de parametrizacao.html em dez/2026).
+//
+// Conceitos (RN-APU-002 a 006):
+//   • Competência aberta DO FISCAL = mês seguinte ao último `fechamentos` dele
+//     (fiscal que nunca fechou: sem competência aberta definida → pode fechar
+//     qualquer mês).
+//   • Guarda de ordem: só se fecha a competência aberta do fiscal. Fechar um mês
+//     posterior com o anterior aberto travaria o anterior em silêncio
+//     (`isMesFechado` trata como fechado todo mês anterior a um fechado).
+//   • Reabertura: só se nenhum mês posterior estiver fechado (do mais recente
+//     para o mais antigo) — vale também no lote.
+//   • Competência geral (`app_config/competencia_aberta`, usada pelas
+//     importações e como padrão das telas) = a MENOR competência aberta entre
+//     os fiscais ATIVOS que já têm algum fechamento. É recalculada depois de
+//     todo fechar/reabrir (individual ou lote).
+//
+// Funções puras (testáveis sem banco): fechCompIdx, fechProxComp, fechCompLabel,
+// fechMontarVisao, fechResumo, fechCompetenciaGeral.
+// Com banco (window.db_*): fechCarregarBase, fechCarregarMes,
+// fecharCompetenciaFiscal, reabrirCompetenciaFiscal, fecharLote, reabrirLote,
+// fechSincronizarCompetenciaGeral.
+
+(function () {
+'use strict';
+
+const _MESES = () => (window.MESES || ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']);
+
+function fechCompIdx(mes, ano) { return Number(ano) * 12 + (Number(mes) - 1); }
+
+function fechProxComp(mes, ano) {
+  let m = Number(mes) + 1, a = Number(ano);
+  if (m > 12) { m = 1; a++; }
+  return { mes: m, ano: a };
+}
+
+function fechCompLabel(comp, curto) {
+  if (!comp) return '—';
+  const nome = _MESES()[Number(comp.mes) - 1] || String(comp.mes);
+  return `${curto ? nome.slice(0, 3) : nome}/${comp.ano}`;
+}
+
+function _chave(f) { return f.email || f.id; }
+
+function _manuaisDoFiscal(f, manuaisMes) {
+  return (manuaisMes || []).filter(m => m.fiscal_email === f.email || m.fiscal_email === f.id);
+}
+
+function _pendencias(manuais) {
+  const ag = (typeof window.resumoPontosAguardando === 'function')
+    ? window.resumoPontosAguardando(manuais)
+    : { enviados: 0, qtdEnviados: 0, autorizacao: 0, qtdAutorizacao: 0 };
+  return {
+    ...ag,
+    qtdRecusados: manuais.filter(m => m.status === 'recusado').length,
+    qtdRascunhos: manuais.filter(m => m.status === 'rascunho').length,
+    // Lançamentos que ficam FORA do PP se a competência for fechada agora.
+    qtdAguardando: ag.qtdEnviados + ag.qtdAutorizacao,
+    ptsAguardando: Math.round((ag.enviados + ag.autorizacao) * 100) / 100,
+  };
+}
+
+// ── Visão geral (pura) ───────────────────────────────────────────────
+// fiscais:        [{ id, email, nome, ativo }]
+// ultimos:        Map(chave → último fechamento do fiscal | null)
+// fechamentosMes: fechamentos da competência selecionada (todos os fiscais)
+// manuaisMes:     lançamentos da competência selecionada (todos os fiscais)
+// Estado de cada fiscal NA COMPETÊNCIA SELECIONADA:
+//   'fechada'           — há fechamento deste mês;
+//   'posterior_fechado' — sem registro, mas um mês posterior já foi fechado
+//                         (travada: conta como fechada);
+//   'apta'              — é a competência aberta do fiscal (ou ele nunca fechou);
+//   'aguarda_anterior'  — a competência aberta do fiscal é anterior a esta.
+function fechMontarVisao({ fiscais, ultimos, fechamentosMes, manuaisMes, mes, ano }) {
+  const sel = fechCompIdx(mes, ano);
+  const porEmail = new Map((fechamentosMes || []).map(f => [f.fiscal_email, f]));
+  const ult = ultimos instanceof Map ? ultimos : new Map(Object.entries(ultimos || {}));
+
+  const linhas = (fiscais || []).map(f => {
+    const chave = _chave(f);
+    const ultimo = ult.get(chave) || (f.email && ult.get(f.email)) || null;
+    const compAberta = ultimo ? fechProxComp(ultimo.mes, ultimo.ano) : null;
+    const fechamento = porEmail.get(f.email) || porEmail.get(f.id)
+      || (ultimo && fechCompIdx(ultimo.mes, ultimo.ano) === sel ? ultimo : null);
+
+    let estado;
+    if (fechamento) estado = 'fechada';
+    else if (ultimo && fechCompIdx(ultimo.mes, ultimo.ano) > sel) estado = 'posterior_fechado';
+    else if (!compAberta || fechCompIdx(compAberta.mes, compAberta.ano) === sel) estado = 'apta';
+    else estado = 'aguarda_anterior';
+
+    const manuais = _manuaisDoFiscal(f, manuaisMes);
+    const previa = (typeof window.calcular === 'function')
+      ? window.calcular([], manuais, 0)
+      : { pp: 0, pn: 0, pv: 0, pvLim: 0, apuracao: 0 };
+
+    return {
+      fiscal: f,
+      chave,
+      nome: f.nome || chave,
+      ativo: f.ativo !== false,
+      ultimo,
+      compAberta,
+      estado,
+      fechamento,
+      manuais,
+      qtdLancamentos: manuais.length,
+      pend: _pendencias(manuais),
+      previa,
+      apuracao: fechamento ? Number(fechamento.apuracao || 0) : previa.apuracao,
+    };
+  });
+
+  // Ativos primeiro, depois inativos; dentro de cada grupo, por nome.
+  linhas.sort((a, b) => (a.ativo === b.ativo ? 0 : a.ativo ? -1 : 1)
+    || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return linhas;
+}
+
+function fechEstaFechada(l) { return l.estado === 'fechada' || l.estado === 'posterior_fechado'; }
+
+// Totais para o banner de orientação.
+function fechResumo(linhas) {
+  const fechadas    = linhas.filter(fechEstaFechada);
+  const aptas       = linhas.filter(l => l.estado === 'apta');
+  const aguardando  = linhas.filter(l => l.estado === 'aguarda_anterior');
+  const comPend     = aptas.filter(l => l.pend.qtdAguardando > 0);
+  return {
+    total: linhas.length,
+    fechadas, aptas, aguardando, comPend,
+    pendLanc: comPend.reduce((s, l) => s + l.pend.qtdAguardando, 0),
+    pendPts:  Math.round(comPend.reduce((s, l) => s + l.pend.ptsAguardando, 0) * 100) / 100,
+    // Só reabre quem não tem mês posterior fechado (RN-APU-003).
+    reabriveis: linhas.filter(l => l.estado === 'fechada'
+      && !(l.ultimo && l.fechamento && fechCompIdx(l.ultimo.mes, l.ultimo.ano) > fechCompIdx(l.fechamento.mes, l.fechamento.ano))),
+  };
+}
+
+// Competência geral = menor competência aberta entre os fiscais ATIVOS que já
+// têm algum fechamento. Fiscal sem fechamento (novo) e inativo não seguram o
+// mês. `null` se ninguém tiver fechamento.
+function fechCompetenciaGeral(fiscais, ultimos) {
+  const ult = ultimos instanceof Map ? ultimos : new Map(Object.entries(ultimos || {}));
+  let min = null;
+  for (const f of fiscais || []) {
+    if (f.ativo === false) continue;
+    const u = ult.get(_chave(f)) || (f.email && ult.get(f.email));
+    if (!u) continue;
+    const c = fechProxComp(u.mes, u.ano);
+    if (!min || fechCompIdx(c.mes, c.ano) < fechCompIdx(min.mes, min.ano)) min = c;
+  }
+  return min;
+}
+
+// ── Leitura ──────────────────────────────────────────────────────────
+// Base: fiscais + último fechamento de cada um (1 leitura por fiscal).
+async function fechCarregarBase() {
+  const fiscais = await window.db_getTodosFiscais();
+  const ults = await Promise.all(fiscais.map(f =>
+    window.db_getUltimoFechamentoFiscal(_chave(f)).catch(() => null)));
+  const ultimos = new Map();
+  fiscais.forEach((f, i) => ultimos.set(_chave(f), ults[i]));
+  return { fiscais, ultimos };
+}
+
+async function fechCarregarMes(mes, ano) {
+  const [fechamentosMes, manuaisMes] = await Promise.all([
+    window.db_getFechamentosMes(mes, ano),
+    window.db_getManuaisTodos(mes, ano),
+  ]);
+  return { fechamentosMes, manuaisMes };
+}
+
+// ── Gravação ─────────────────────────────────────────────────────────
+// Fecha UMA competência de UM fiscal. Não lança para os casos de regra —
+// devolve { status } para a tela explicar:
+//   'fechado' | 'ja_fechado' | 'posterior_fechado' | 'aguarda_anterior'
+// opts: { pnExtra, obs, usuario: {email, nome}, manuais (já carregados) }
+async function fecharCompetenciaFiscal(fiscal, mes, ano, opts = {}) {
+  const email = _chave(fiscal);
+  const sel = fechCompIdx(mes, ano);
+  const ultimo = await window.db_getUltimoFechamentoFiscal(email);
+  if (ultimo) {
+    const iu = fechCompIdx(ultimo.mes, ultimo.ano);
+    if (iu === sel) return { status: 'ja_fechado', fechamento: ultimo };
+    if (iu > sel)   return { status: 'posterior_fechado', posterior: { mes: Number(ultimo.mes), ano: Number(ultimo.ano) } };
+    const aberta = fechProxComp(ultimo.mes, ultimo.ano);
+    if (fechCompIdx(aberta.mes, aberta.ano) < sel) return { status: 'aguarda_anterior', compAberta: aberta };
+  }
+
+  const pnExtra = Number(opts.pnExtra || 0);
+  const manuais = opts.manuais || await window.db_getManuais(email, mes, ano);
+  const result  = window.calcular([], manuais, pnExtra);
+  const pend    = _pendencias(manuais);
+
+  await Promise.all(manuais
+    .filter(m => m.status === 'aceito' || m.status === 'homologado')
+    .map(m => window.db_updateManual(m.id, { status: 'fechado' })));
+
+  const usuario = opts.usuario || {};
+  await window.db_saveFechamento(email, mes, ano, {
+    fiscal_nome:      fiscal.nome || email,
+    pn_extra:         pnExtra,
+    obs:              opts.obs || '',
+    apuracao:         result.apuracao,
+    pp:               result.pp,
+    pn:               result.pn,
+    pv:               result.pv,
+    pv_lim:           result.pvLim,
+    fechado_por:      usuario.email || '',
+    fechado_por_nome: usuario.nome || usuario.email || '',
+  });
+  return { status: 'fechado', result, pend };
+}
+
+// Reabre UMA competência de UM fiscal:
+//   'reaberto' | 'sem_fechamento' | 'posterior_fechado'
+async function reabrirCompetenciaFiscal(fiscal, mes, ano) {
+  const email = _chave(fiscal);
+  const rec = await window.db_getFechamento(email, mes, ano);
+  if (!rec) return { status: 'sem_fechamento' };
+  const posteriores = await window.db_getFechamentosPosterioresFiscal(email, mes, ano);
+  if (posteriores.length) {
+    const p = posteriores[0];
+    return { status: 'posterior_fechado', posterior: { mes: Number(p.mes), ano: Number(p.ano) } };
+  }
+  const manuais = await window.db_getManuais(email, mes, ano);
+  await Promise.all(manuais
+    .filter(m => m.status === 'fechado')
+    .map(m => window.db_updateManual(m.id, { status: 'aceito' })));
+  await window.db_deleteFechamento(email, mes, ano);
+  return { status: 'reaberto' };
+}
+
+// Texto curto do motivo de um fiscal ter sido ignorado.
+function fechMotivo(r) {
+  switch (r && r.status) {
+    case 'ja_fechado':        return 'já estava fechado';
+    case 'sem_fechamento':    return 'não estava fechado';
+    case 'aguarda_anterior':  return `competência aberta é ${fechCompLabel(r.compAberta)} — feche-a antes`;
+    case 'posterior_fechado': return `${fechCompLabel(r.posterior)} já está fechado`;
+    default:                  return r && r.status ? String(r.status) : 'motivo desconhecido';
+  }
+}
+
+async function _lote(fiscais, fn, ok, onProgresso) {
+  const feitos = [], ignorados = [], erros = [];
+  let i = 0;
+  for (const f of fiscais) {
+    i++;
+    if (typeof onProgresso === 'function') onProgresso(i, fiscais.length, f);
+    try {
+      const r = await fn(f);
+      if (r.status === ok) feitos.push({ fiscal: f, ...r });
+      else ignorados.push({ fiscal: f, ...r, motivo: fechMotivo(r) });
+    } catch (e) {
+      erros.push({ fiscal: f, erro: e && e.message ? e.message : String(e) });
+    }
+  }
+  return { feitos, ignorados, erros };
+}
+
+// Lote: PN 0 e sem observação (glosa/observação → fechamento individual).
+async function fecharLote(fiscais, mes, ano, { usuario, onProgresso } = {}) {
+  const r = await _lote(fiscais, f => fecharCompetenciaFiscal(f, mes, ano, { usuario }), 'fechado', onProgresso);
+  r.competenciaGeral = await fechSincronizarCompetenciaGeral().catch(() => null);
+  return r;
+}
+
+async function reabrirLote(fiscais, mes, ano, { onProgresso } = {}) {
+  const r = await _lote(fiscais, f => reabrirCompetenciaFiscal(f, mes, ano), 'reaberto', onProgresso);
+  r.competenciaGeral = await fechSincronizarCompetenciaGeral().catch(() => null);
+  return r;
+}
+
+// Recalcula a competência geral pelos fechamentos e grava o cache
+// `app_config/competencia_aberta` se mudou. Devolve { mes, ano, alterado,
+// anterior } ou null (ninguém tem fechamento — cache intocado).
+async function fechSincronizarCompetenciaGeral(base) {
+  const { fiscais, ultimos } = base || await fechCarregarBase();
+  const geral = fechCompetenciaGeral(fiscais, ultimos);
+  if (!geral) return null;
+  const atual = await window.db_getCompetenciaAberta().catch(() => null);
+  const igual = atual && Number(atual.mes) === geral.mes && Number(atual.ano) === geral.ano;
+  if (!igual) await window.db_setCompetenciaAberta(geral.mes, geral.ano);
+  return { ...geral, alterado: !igual, anterior: atual };
+}
+
+Object.assign(window, {
+  fechCompIdx, fechProxComp, fechCompLabel, fechEstaFechada,
+  fechMontarVisao, fechResumo, fechCompetenciaGeral, fechMotivo,
+  fechCarregarBase, fechCarregarMes,
+  fecharCompetenciaFiscal, reabrirCompetenciaFiscal,
+  fecharLote, reabrirLote, fechSincronizarCompetenciaGeral,
+});
+})();
