@@ -588,7 +588,7 @@ function parseTaxaArea(text) {
 //   • vistoria com documento NÃO entregue pontua como entregue (CNAE informado
 //     + extras); a falta de entrega vira só um alerta (📭) para a chefia;
 //   • Análise de RPA passa a ser tratada como Análise de PAS (serviço interno).
-const DATA_CORTE_NAO_ENTREGUE = '2026-12-02';
+const DATA_CORTE_NAO_ENTREGUE = '2026-12-01';   // 1º de dezembro: novembro (fechado) fica na regra antiga
 function aposCorteNaoEntregue(dataISO) {
   return !!dataISO && String(dataISO).slice(0, 10) >= DATA_CORTE_NAO_ENTREGUE;
 }

@@ -41,7 +41,7 @@ pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
 360 chama exatamente as mesmas funções:
 
 - `montarCnaeMapVisa(texto)` — `cnae.csv` → mapa de competência/complexidade (com override do Decreto 49.723/2023).
-- `montarAlvosInspecaoVisa({...})` — CNAEs-alvo: informado + extras de competência, área (alta de alimentação IA/AG: 8/16/48, flag da Parametrização), redução dupla/trio (12→9, 6→3), teto guloso de 48. Documento **não entregue** em vistoria: a partir de 02/12/2026 pontua como entregue (só o alerta 📭, RN-CNF-010); antes do corte, só o CNAE informado (extras desconsiderados).
+- `montarAlvosInspecaoVisa({...})` — CNAEs-alvo: informado + extras de competência, área (alta de alimentação IA/AG: 8/16/48, flag da Parametrização), redução dupla/trio (12→9, 6→3), teto guloso de 48. Documento **não entregue** em vistoria: a partir de 01/12/2026 pontua como entregue (só o alerta 📭, RN-CNF-010); antes do corte, só o CNAE informado (extras desconsiderados).
 - `regraDiaVistoriaVisa({...})` — zeragem por plantão manual/escala (item 9), OPF (item 18), relatório técnico de alta (item 13) e item 4 da alimentação.
 
 ### 3.1 Não cumulatividade — igual ao CSV
@@ -170,7 +170,10 @@ CVS) e um checklist por regra:
 
 Cada achado traz `colecao`, `doc_id`, `campo`, `gravado`, `esperado` e a correção
 sugerida (`atualizar_campo`, `excluir_lancamento`, `regravar_inspecao`,
-`revalidar_mes`, `revisar`). Exporta **Markdown** (leitura/colar no chat) e **JSON**
+`revalidar_mes`, `revisar`). O resumo por fiscal separa **Enviados** de **⏳ aguardando
+autorização**: o 3º fiscal em diante aparece com 0 enviados até o "🔔 Autorizar" da
+Conferência, e a LAN-05 traz um ℹ️ com o nome dele e os pontos que dependem disso
+(não é alerta: os pontos estão corretos). Exporta **Markdown** (leitura/colar no chat) e **JSON**
 (`correcoes` = lista plana dos ⚠️/🚨 corrigíveis — entrada de um script de
 correção futuro). Teste: `tests/diagnostico-360.test.js`.
 

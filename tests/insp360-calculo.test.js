@@ -471,6 +471,17 @@ test('RPA antes do corte segue como vistoria; depois, como PAS', () => {
   assert.equal(resolverTipoVisa('ANÁLISE DE PAS', 'média', '2026-11-20').tipo_codigo, 'ARQ');
 });
 
+test('corte em 01/12/2026: novembro (competência fechada) na regra antiga, mesmo lançado depois', () => {
+  assert.equal(window.DATA_CORTE_NAO_ENTREGUE, '2026-12-01');
+  // Documento não entregue: 30/11 corta os extras; 01/12 já pontua como entregue.
+  assert.equal(extrasCortadosNaoEntregue(true, '2026-11-30'), true);
+  assert.equal(extrasCortadosNaoEntregue(true, '2026-12-01'), false);
+  assert.equal(extrasCortadosNaoEntregue(false, '2026-11-30'), false);
+  // Análise de RPA: 30/11 = vistoria; 01/12 = PAS.
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-11-30').tipo_codigo, 'VIS');
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-12-01').tipo_codigo, 'ARQ');
+});
+
 test('ícone 📭: só documento com entrega (vistoria/coleta) marcado como não entregue', () => {
   const base = { doc_nao_entregue: true, tipo_codigo: 'VIS', origem: 'visa_csv', visa_controle: '133',
     data: '2026-12-03', documento: 'TERMO DE INTIMAÇÃO', numero: '000123', fiscal_nome: 'Ana Alves' };

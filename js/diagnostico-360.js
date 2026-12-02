@@ -17,7 +17,7 @@
   'use strict';
 
   const DATA_INICIO_DIAGNOSTICO_360 = '2026-12-01';   // início da digitação em produção
-  const VERSAO_DIAGNOSTICO = '1';
+  const VERSAO_DIAGNOSTICO = '2';
 
   const REGRAS = [
     ['INS-01', 'Regulado informado'],
@@ -397,6 +397,23 @@
       }
     }
 
+    // LAN-05 (informativo): 3º fiscal em diante — quem depende do "🔔 Autorizar".
+    // Os pontos existem, mas não somam em "Enviados" enquanto pendentes.
+    for (let idx = 2; idx < fiscaisInsp.length; idx++) {
+      const f = fiscaisInsp[idx];
+      const dele = lancs.filter(l => _low(l.fiscal_email) === _low(f.email));
+      if (!dele.length) continue;
+      const pend = dele.filter(l => l.status === 'pendente');
+      const soma = _r2(pend.reduce((t, l) => t + (Number(l.pontos) || 0), 0));
+      if (pend.length) {
+        achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): ${pend.length} lançamento(s), ${soma.toFixed(2)} pts aguardando ` +
+          '"🔔 Autorizar" na Conferência — os pontos estão corretos, mas não somam em "Enviados" até a autorização ' +
+          '(vale para todos os pendentes desta inspeção).');
+      } else if (dele.some(l => l.terceiro_autorizado === true)) {
+        achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): já autorizado pela chefia.`);
+      }
+    }
+
     // LAN-06 Pontos × nominal
     for (const l of lancs) {
       const nom = _num(l.pontos_nominal), pts = _num(l.pontos);
@@ -492,7 +509,8 @@
     const porFiscal = new Map();
     for (const l of lancs) {
       const k = _low(l.fiscal_email);
-      const p = porFiscal.get(k) || { nome: _nomeL(l), email: k, n: 0, pontos: 0, pendentes: 0 };
+      const posicao = fiscaisInsp.findIndex(f => _low(f.email) === k) + 1;   // 1º, 2º, 3º… (0 = fora da lista)
+      const p = porFiscal.get(k) || { nome: _nomeL(l), email: k, posicao, n: 0, pontos: 0, pendentes: 0 };
       p.n++;
       if (l.status === 'pendente') p.pendentes += Number(l.pontos) || 0;
       else if (l.status !== 'recusado') p.pontos += Number(l.pontos) || 0;
@@ -532,6 +550,19 @@
     return t;
   }
 
+  // Soma por fiscal no período (enviados × aguardando autorização).
+  function _resumoFiscais(resultados) {
+    const m = new Map();
+    for (const r of resultados) {
+      for (const p of r.porFiscal) {
+        const f = m.get(p.email) || { nome: p.nome, email: p.email, insp: 0, n: 0, pontos: 0, pendentes: 0 };
+        f.insp++; f.n += p.n; f.pontos = _r2(f.pontos + p.pontos); f.pendentes = _r2(f.pendentes + p.pendentes);
+        m.set(p.email, f);
+      }
+    }
+    return [...m.values()].sort((a, b) => (b.pontos + b.pendentes) - (a.pontos + a.pendentes) || a.nome.localeCompare(b.nome));
+  }
+
   function relatorioMarkdown(resultados, meta) {
     const t = _totais(resultados);
     const L = [];
@@ -541,6 +572,21 @@
     L.push(`- Filtro: ${meta.filtro}`);
     L.push(`- Inspeções: ${t.inspecoes} · Lançamentos: ${t.lancamentos} · ✅ ${t.ok} · ⚠️ ${t.warn} · 🚨 ${t.erro}`);
     L.push('');
+    const fiscais = _resumoFiscais(resultados);
+    if (fiscais.length) {
+      L.push('## Resumo por fiscal');
+      L.push('');
+      L.push('| Fiscal | Inspeções | Lançamentos | Enviados | Aguardando autorização |');
+      L.push('|---|---:|---:|---:|---|');
+      for (const f of fiscais) {
+        L.push(`| ${f.nome} | ${f.insp} | ${f.n} | ${f.pontos.toFixed(2)} | ` +
+          (f.pendentes ? `⏳ ${f.pendentes.toFixed(2)} (3º fiscal — 🔔 Autorizar na Conferência)` : '—') + ' |');
+      }
+      L.push('');
+      L.push('"Enviados" não inclui o 3º fiscal em diante enquanto pendente: os pontos dele existem e ' +
+        'passam a contar depois do "🔔 Autorizar" na Conferência.');
+      L.push('');
+    }
     L.push('## Achados por regra (⚠️ + 🚨)');
     L.push('');
     L.push('| Regra | Descrição | Achados |');
@@ -561,6 +607,10 @@
       L.push(`- Regulado: ${r.codigo} — ${r.razao}`);
       L.push(`- Documento: ${r.documento} nº ${r.numero_documento} · gravado em ${r.criado_em || '—'} por ${r.criado_por || '—'}`);
       L.push(`- ${r.explicacao}`);
+      for (const p of r.porFiscal) {
+        L.push(`- ${p.posicao ? p.posicao + 'º ' : ''}${p.nome}: ${p.pontos.toFixed(2)} pts enviados` +
+          (p.pendentes ? ` · ⏳ ${p.pendentes.toFixed(2)} aguardando "🔔 Autorizar"` : '') + ` (${p.n} lanç.)`);
+      }
       L.push('');
       L.push('| Fiscal | CNAE | Orig. | Compl. | Pontos | Nominal | Status | Rev. | id |');
       L.push('|---|---|---|---|---:|---:|---|---:|---|');
@@ -596,15 +646,17 @@
         }
       }
     }
-    return { meta: { ...meta, versao_diagnostico: VERSAO_DIAGNOSTICO }, totais: _totais(resultados), correcoes, inspecoes: resultados };
+    return { meta: { ...meta, versao_diagnostico: VERSAO_DIAGNOSTICO }, totais: _totais(resultados),
+      fiscais: _resumoFiscais(resultados), correcoes, inspecoes: resultados };
   }
 
-  const api = { diagnosticarInsp360, relatorioMarkdown, relatorioJson, formDaInspecao, REGRAS };
+  const api = { diagnosticarInsp360, relatorioMarkdown, relatorioJson, formDaInspecao, REGRAS, resumoFiscais: _resumoFiscais };
   window.DATA_INICIO_DIAGNOSTICO_360 = DATA_INICIO_DIAGNOSTICO_360;
   window.REGRAS_DIAGNOSTICO_360 = REGRAS;
   window.diagnosticarInsp360 = diagnosticarInsp360;
   window.relatorioDiag360Markdown = relatorioMarkdown;
   window.relatorioDiag360Json = relatorioJson;
+  window.diag360ResumoFiscais = _resumoFiscais;
   window.diag360FormDaInspecao = formDaInspecao;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
