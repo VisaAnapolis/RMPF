@@ -458,6 +458,19 @@ test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = Man
   assert.equal(rpa.tipo_codigo, 'MAN');
   assert.equal(rpa.pontos, 12);
   assert.equal(rpa.doc_nao_entregue ?? null, null);
+  // Auditoria de Divergências (Parametrização = mesma importação em simulação):
+  // um RPA gravado pela v1.48.0 como PAS (ARQ) aparece como alterado na origem.
+  db._col('manuais').set(rpa.id, { ...rpa, tipo_id: 2, tipo_codigo: 'ARQ', item_pontuacao: 5,
+    tipo_nome: 'Análise de projeto arquitetônico', status: 'aceito', pontos_homologado: 12 });
+  const aud = await importarInspecoesVISA({
+    fiscalEmail: null, mes: 12, ano: ANO, allFiscais: FISCAIS, simulacao: true,
+    onProgress: silencioso, onProgressBar: silencioso,
+  });
+  const audRpa = aud.relatorio.find(it => String(it.controle) === '3002');
+  assert.ok(audRpa, 'auditoria aponta o RPA gravado como PAS');
+  assert.match(audRpa.acao, /^reabrir/);
+  assert.deepEqual(audRpa.diff.filter(d => d.campo === 'tipo_codigo').map(d => [d.de, d.para]), [['ARQ', 'MAN']]);
+  assert.equal(db._col('manuais').get(rpa.id).tipo_codigo, 'ARQ', 'simulação não grava');
   // Coleta não entregue: marca 📭, pontuação da coleta inalterada.
   const col = importados.find(d => d.visa_controle === '3003');
   assert.equal(col.tipo_codigo, 'COL');
