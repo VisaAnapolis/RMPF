@@ -1092,6 +1092,8 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
 .i360-busca { position: relative; }
 .i360-acoes { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
 .i360-link { font-size: .78rem; white-space: nowrap; }
+.doc-link-360 { color: var(--verde); text-decoration: underline dotted; text-underline-offset: 2px; }
+.doc-link-360 .text-muted { color: inherit; }
 .i360-resultados {
   position: absolute; z-index: 30; left: 0; right: 0; top: 100%;
   background: var(--branco); border: 1px solid var(--cinzaL); border-radius: 6px;

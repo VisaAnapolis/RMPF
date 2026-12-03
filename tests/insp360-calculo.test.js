@@ -551,6 +551,11 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.deepEqual(campos({ ...ok, link360: '360.anapolis.go.gov.br/x' }), ['f-link360']);
   assert.ok(insp360LinkHtml(LINK).includes('target="_blank"'));
   assert.equal(insp360LinkHtml('javascript:alert(1)'), '');
+  // Conferência: o documento/nº do lançamento 360 vira o link.
+  const lanc = { origem: 'insp360', documento: 'TERMO DE INTIMAÇÃO', numero: '2026-00050', link_360: LINK };
+  assert.ok(documentoComLink360Html(lanc).startsWith('<a href="' + LINK + '" target="_blank"'));
+  assert.equal(documentoComLink360Html({ ...lanc, link_360: null }), documentoComNumeroHtml(lanc));
+  assert.equal(documentoComLink360Html({ ...lanc, origem: 'visa_csv' }), documentoComNumeroHtml(lanc));
   // A pergunta só vale para documento que se entrega (vistoria e coleta).
   assert.deepEqual(campos({ ...ok, documento: 'TERMO DE COLETA DE AMOSTRA', entregue: null }), ['f-entregue']);
   assert.deepEqual(campos({ ...ok, documento: 'CERTIDÃO', entregue: null }), []);
