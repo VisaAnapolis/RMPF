@@ -46,6 +46,11 @@
   const MOTIVO_PENDENCIA_360 =
     'Inspeção com mais de dois fiscais — no Lançamento 360 não há OS para conferir a autorização prévia; aguarda autorização do administrador';
 
+  // Link do portal 360 (opcional): validação e exibição em js/utils.js
+  // (insp360LinkValido / insp360LinkHtml), que a Conferência também carrega.
+  const LINK_360_PREFIXO = 'https://360.anapolis.go.gov.br/';
+  const link360Valido = (v) => window.insp360LinkValido(v);
+
   // Status que travam o lançamento: o 360 nunca os altera nem apaga.
   const STATUS_TRAVADOS = ['aceito', 'homologado', 'fechado', 'recusado'];
   const ehTravado = (m) => !!m && STATUS_TRAVADOS.includes(m.status);
@@ -301,6 +306,7 @@
       numero: insp.numeroDoc ? String(insp.numeroDoc).trim() : null,
       // Documento não entregue ao estabelecimento: alerta 📭 nas telas.
       doc_nao_entregue: insp.entregue === false ? true : null,
+      link_360: link360Valido(insp.link360) ? String(insp.link360).trim() : null,
       status: lanc.status,
       motivo_pendencia: lanc.status === 'pendente' ? MOTIVO_PENDENCIA_360 : null,
       origem: 'insp360',
@@ -329,6 +335,10 @@
     const erros = [];
     const add = (campo, msg) => erros.push({ campo, msg });
     if (!insp.codigo) add('f-regulado-busca', 'Falta escolher o regulado na lista.');
+    if (insp.link360 && !link360Valido(insp.link360)) {
+      add('f-link360', 'O link do portal 360 precisa começar com ' + LINK_360_PREFIXO +
+        ' — copie da barra de endereço do navegador com a inspeção aberta no 360 (ou deixe em branco).');
+    }
 
     if (!insp.data) add('f-data', 'Falta a data da visita.');
     else if (!/^\d{4}-\d{2}-\d{2}$/.test(insp.data)) add('f-data', 'Confira a data da visita — o formato não foi reconhecido.');
@@ -526,6 +536,7 @@
       modalidade: MODALIDADE_360,
       cnae: String(insp.cnae || '').trim(),
       cnaes_extras: (insp.cnaesExtras || []).filter(Boolean),
+      link_360: link360Valido(insp.link360) ? String(insp.link360).trim() : null,
       fiscais: calc.porFiscal.map(f => ({ nome: f.nome, email: f.email || null, eh360: !!f.eh360 })),
       editores, chaves, lancamentos: [...new Set(lancamentos)],
       alterado_por: usuario.email,
