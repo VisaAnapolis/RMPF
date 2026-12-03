@@ -779,7 +779,8 @@
         <td data-label="Tipo">${tipo.nome ? escHtml(tipo.nome) : escHtml(m.tipo_codigo||'—')}</td>
         <td data-label="Origem da Demanda">${isVigilanciaAtiva ? `<span class="text-vigilancia-ativa">${escHtml(m.motivo_os)}</span>` : escHtml(m.motivo_os || '—')}</td>
         <td data-label="OS" class="td-nowrap">${escHtml(m.os_numero || '—')}</td>
-        <td data-label="Documento">${window.documentoComLink360Html ? window.documentoComLink360Html(m) : escHtml(m.documento || '—')}</td>
+        <td data-label="Documento">${window.documentoComLink360Html ? window.documentoComLink360Html(m)
+          : window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—')}</td>
         <td data-label="Origem CNAE" class="td-center">${escHtml(m.cnae_origem || '—')}</td>
         <td data-label="Complexidade" class="td-center">${window.complexidadeHtml ? window.complexidadeHtml(m) : (m.complexidade || '—')}${window.cnaeAltaIndicadaHtml ? window.cnaeAltaIndicadaHtml(m, isAdmin) : ''}</td>
         <td data-label="Área" class="td-center td-nowrap">${m.visa_area != null ? escHtml((Math.round(m.visa_area * 100) / 100) + ' m²') : '—'}</td>
