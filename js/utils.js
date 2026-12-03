@@ -1856,3 +1856,58 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 window.documentoExigeEntrega = documentoExigeEntrega;
 window.docNaoEntregueHtml    = docNaoEntregueHtml;
+
+// ── Sidebar retrátil (tablet/desktop) ───────────────────────────────────
+// Botão no fim do menu lateral recolhe o menu numa faixa só de ícones e
+// devolve. No tablet (tela de toque de 769 a 1366 px) o menu já abre
+// recolhido; a escolha do usuário fica no aparelho (localStorage) e vale para
+// todas as páginas. No celular (≤ 768 px) segue o ☰ de sempre — o botão some.
+// As páginas regravam o innerHTML do #sidebar depois do login: um observer
+// recoloca o botão e os títulos (dica com o nome do item) a cada regravação.
+(function sidebarRetratil() {
+  const CHAVE = 'rmpf_sidebar_retraida';
+  function ehTablet() {
+    try { return window.matchMedia('(min-width: 769px) and (max-width: 1366px) and (pointer: coarse)').matches; }
+    catch (e) { return false; }
+  }
+  function lerPreferencia() {
+    try { const v = localStorage.getItem(CHAVE); if (v === '1' || v === '0') return v === '1'; } catch (e) {}
+    return ehTablet();
+  }
+  function iniciar() {
+    const nav = document.querySelector('.app-sidebar');
+    const layout = nav && nav.closest('.app-layout');
+    if (!nav || !layout) return;
+    const aplicar = (retraida) => {
+      layout.classList.toggle('sb-retraida', retraida);
+      const b = nav.querySelector('.sidebar-retrair');
+      if (b) {
+        b.textContent = retraida ? '»' : '« Recolher menu';
+        b.title = retraida ? 'Expandir o menu' : 'Recolher o menu';
+        b.setAttribute('aria-expanded', retraida ? 'false' : 'true');
+      }
+    };
+    const garantirBotao = () => {
+      nav.querySelectorAll('.sidebar-link').forEach(a => {
+        if (!a.title) a.title = a.textContent.replace(/\s+/g, ' ').trim();
+      });
+      if (nav.querySelector('.sidebar-retrair')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sidebar-retrair';
+      b.addEventListener('click', () => {
+        const r = !layout.classList.contains('sb-retraida');
+        try { localStorage.setItem(CHAVE, r ? '1' : '0'); } catch (e) {}
+        aplicar(r);
+      });
+      nav.appendChild(b);
+      aplicar(layout.classList.contains('sb-retraida'));
+    };
+    layout.classList.toggle('sb-retraida', lerPreferencia());
+    garantirBotao();
+    new MutationObserver(garantirBotao).observe(nav, { childList: true, subtree: true });
+  }
+  if (typeof document === 'undefined') return;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();

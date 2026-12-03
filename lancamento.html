@@ -294,6 +294,7 @@
   // Reenviar"). Depois de homologado/fechado, só o gestor devolve à fila
   // ("↩ Pendente" na Conferência). Mesmo modelo da importação do CSV e do
   // Lançamento 360: até a decisão, vale o último dado informado.
+  let _redirecionando = false;   // edição salva: voltando para Meus Lançamentos
   let _edicao = null;   // documento original em edição (null = lançamento novo)
   const ORIGENS_NAO_MANUAIS = ['visa_csv', 'sim_csv', 'insp360', 'ocorrencia', 'ferias_visa'];
 
@@ -544,6 +545,7 @@
       if (_edicao) {
         const txt = { rascunho: 'guardado como rascunho', enviado: 'atualizado e enviado para conferência' }[status] || 'atualizado';
         showAlert('ok', `Pronto! O lançamento <strong>${escHtml(controle)}</strong> foi ${txt}. Voltando para Meus Lançamentos…`);
+        _redirecionando = true;   // botões seguem desativados até sair da página
         setTimeout(() => { window.location.href = 'meus-lancamentos.html'; }, 1500);
         return;
       }
@@ -555,7 +557,7 @@
     } catch (e) {
       showAlert('danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + '). Confira a conexão e tente de novo — nada do que você digitou foi perdido.');
     } finally {
-      btns.forEach(b => { b.disabled = false; });
+      if (!_redirecionando) btns.forEach(b => { b.disabled = false; });
     }
   }
 
