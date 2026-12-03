@@ -485,9 +485,13 @@ function round2(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
-/** Formata um total de pontos para exibição, sempre com 2 casas decimais. */
+/**
+ * Formata pontos para exibição: decimais só quando existem (até 2 casas, sem
+ * zero à direita) — 45 · 45.45 · 636.3 · 2.67. Valor inteiro sai sem ".00".
+ * Só exibição: os cálculos seguem com round2 (js/calculo.js).
+ */
 function formatPontos(n) {
-  return round2(n).toFixed(2);
+  return String(Number(round2(n).toFixed(2)));
 }
 
 // ── Regra de produtividade — fiscais de 30 horas semanais ──────────────
