@@ -422,7 +422,7 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
 .rmpf-table .td-nowrap { white-space: nowrap; }
 /* Controle: largura padrão suficiente para "VISA-129629"; valores maiores são
    truncados com reticências (texto completo no title/hover). */
-.rmpf-table .td-controle { white-space: nowrap; }
+.rmpf-table .td-controle { white-space: normal; }
 .rmpf-table .link-regulado { color: var(--azul, #1565c0); cursor: pointer; text-decoration: underline dotted; }
 .rmpf-table .link-regulado:hover { text-decoration: underline; }
 .rmpf-table .empty-row td {
@@ -710,11 +710,11 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
   padding: 2px 6px;
   border-radius: 4px;
   color: var(--cinzaT);
-  white-space: nowrap;
+  /* Nunca corta ("VISA-1341…" no tablet): se faltar espaço, quebra no hífen. */
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: inline-block;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   vertical-align: middle;
   box-sizing: border-box;
 }
