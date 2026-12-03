@@ -118,6 +118,19 @@
         </div>
       </div>
 
+      <!-- Endereço da inspeção no portal 360 (como o anexo das Ocorrências):
+           a chefia abre o documento direto da Conferência. -->
+      <div class="form-group">
+        <label class="form-label" for="f-link360">🔗 Link da inspeção no portal 360 <span class="i360-nota">(opcional)</span></label>
+        <input type="url" class="form-control" id="f-link360" autocomplete="off" inputmode="url"
+               placeholder="No site do 360, abra a inspeção, toque na barra de endereço do navegador, copie e cole aqui">
+        <div class="i360-nota" style="margin-top:4px">
+          Como copiar: abra a inspeção no portal 360 → toque na <strong>barra de endereço</strong> do navegador (lá em cima) →
+          <strong>Copiar</strong> → volte aqui, toque no campo e <strong>Colar</strong>. Começa com
+          <code>https://360.anapolis.go.gov.br/</code>.
+        </div>
+      </div>
+
       <div class="btn-group" style="margin-top:8px">
         <button type="button" class="btn btn-primary" id="btn-salvar" disabled>💾 Salvar inspeção</button>
         <button type="button" class="btn btn-default" id="btn-limpar">Limpar</button>
@@ -177,9 +190,10 @@
   let _ativPromise = Promise.resolve();
   let extras = [];                  // CNAEs extras
   let editando = null;              // doc insp360 em edição
-  // Acabou de salvar: o Salvar fica desativado até o fiscal mexer no
-  // formulário (ou abrir outra inspeção pelo Editar).
-  let _recemSalvo = false;
+  // Formulário em uso (inspeção aberta pelo Editar ou nova sendo digitada):
+  // Salvar ativo e Editar da lista desativado. Parado (página aberta, depois
+  // de salvar ou de Limpar/Cancelar): o contrário.
+  let _formAtivo = false;
   let ultimoCalc = null;            // { insp, calc }
   let _seqCalc = 0;
   // Ciência do fiscal ("Salvar assim mesmo") para a inspeção exatamente como
@@ -397,6 +411,7 @@
       cnae: cnaeDoTexto($('f-cnae').value),
       cnaesExtras: extras.slice(),
       fiscais: fiscaisDoForm(),
+      link360: $('f-link360').value.trim(),
     };
   }
 
@@ -420,7 +435,7 @@
   // Pendências para salvar (js/insp360.js › validarInspecao360): tudo o que a
   // chefia precisa para conferir o lançamento. Destaca os campos com problema.
   const CAMPOS_VALIDADOS = ['f-regulado-busca', 'f-data', 'f-documento', 'f-numero-doc',
-    'f-entregue', 'f-cnae', 'f-cnae-extra', 'fiscais-linhas'];
+    'f-entregue', 'f-cnae', 'f-cnae-extra', 'fiscais-linhas', 'f-link360'];
   function validar(insp, destacar) {
     const erros = validarInspecao360(insp, { cnaeMap, hoje: hojeISO(), usuarioEmail: user.email, atividadesRegulado });
     if (destacar) {
@@ -566,30 +581,33 @@
   }
 
   function atualizarBotaoSalvar() {
-    // Para o participante 360 o botão fica sempre ativo: o clique valida e
-    // lista o que falta (desabilitado, ele não diria por quê).
-    $('btn-salvar').disabled = !podeSalvar || _recemSalvo;
+    // Com o formulário em uso o botão fica ativo mesmo incompleto: o clique
+    // valida e lista o que falta (desabilitado, ele não diria por quê).
+    $('btn-salvar').disabled = !podeSalvar || !_formAtivo;
     $('btn-salvar').title = !podeSalvar ? 'O salvamento está liberado para os fiscais da fase de transição 360'
-      : _recemSalvo ? 'Inspeção salva — altere o formulário ou abra outra pelo Editar' : '';
+      : !_formAtivo ? 'Preencha uma nova inspeção ou abra uma da lista pelo Editar' : '';
   }
-  // Editando uma inspeção: o Editar da lista fica desativado (todas as
-  // linhas) e o Excluir da que está aberta também; "Limpar" vira "Cancelar
-  // edição". Ao salvar ou cancelar, volta tudo.
+  // Formulário em uso: o Editar da lista fica desativado (todas as linhas) e o
+  // Excluir da inspeção aberta também; "Limpar" vira "Cancelar edição" quando
+  // há inspeção aberta. Ao salvar, limpar ou cancelar, volta tudo.
   function atualizarBotoesLista() {
     document.querySelectorAll('#lista [data-editar]').forEach(b => {
-      b.disabled = !!editando;
-      b.title = editando ? `Termine (salve) ou cancele a edição de ${editando.numero} primeiro` : '';
+      b.disabled = _formAtivo;
+      b.title = !_formAtivo ? ''
+        : editando ? `Salve ou cancele a edição de ${editando.numero} primeiro`
+        : 'Salve ou limpe a inspeção que está sendo digitada primeiro';
     });
     document.querySelectorAll('#lista [data-excluir]').forEach(b => {
       b.disabled = !!(editando && b.dataset.excluir === editando.numero);
     });
     $('btn-limpar').textContent = editando ? 'Cancelar edição' : 'Limpar';
   }
-  function marcarAlterado() {
-    if (!_recemSalvo) return;
-    _recemSalvo = false;
+  function definirFormAtivo(ativo) {
+    _formAtivo = !!ativo;
     atualizarBotaoSalvar();
+    atualizarBotoesLista();
   }
+  function marcarAlterado() { if (!_formAtivo) definirFormAtivo(true); }
 
   // ── Salvar ─────────────────────────────────────────────
   async function salvar() {
@@ -665,7 +683,6 @@
         msg += '<br>📭 Inspeção salva com o documento marcado como <strong>não entregue</strong>.';
       }
       _cienteAssinatura = null;
-      _recemSalvo = true;
       showAlert('ok', msg);
       limpar(true);
       $('l-mes').value = mes; $('l-ano').value = ano;
@@ -708,7 +725,8 @@
     addLinhaFiscal(user.perfil === 'Fiscal' ? user.email : '', user.perfil === 'Fiscal');
     addLinhaFiscal('');
     if (!manterAlerta) $('alert-area').innerHTML = '';
-    atualizarBotoesLista();
+    $('f-link360').value = '';
+    definirFormAtivo(false);
     calcular();
   }
 
@@ -725,17 +743,18 @@
     }
     if (!_lista.length) { $('lista').innerHTML = '<p class="text-muted">Nenhuma inspeção 360 nesta competência.</p>'; return; }
     $('lista').innerHTML = '<div class="table-wrap"><table class="rmpf-table"><thead><tr>' +
-      '<th>Nº 360</th><th>Data</th><th>Regulado</th><th>Documento</th><th>CNAE</th><th>Fiscais</th><th>Ações</th>' +
+      '<th>Nº 360</th><th style="width:96px">Data</th><th>Regulado</th><th>Documento</th><th style="width:96px">CNAE</th><th>Fiscais</th>' +
+      `<th style="width:${podeSalvar ? 148 : 70}px">Ações</th>` +
       '</tr></thead><tbody>' + _lista.map(i => `<tr>
         <td data-label="Nº 360">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
-        <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
+        <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}${window.insp360LinkHtml(i.link_360)}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
         <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
         <td data-label="Ações">${podeSalvar
-          ? `<button class="btn btn-outline btn-sm" data-editar="${escHtml(i.numero)}">✏️ Editar</button>
-             <button class="btn btn-danger btn-sm" data-excluir="${escHtml(i.numero)}">🗑️</button>`
+          ? `<div class="i360-acoes"><button class="btn btn-outline btn-sm" data-editar="${escHtml(i.numero)}">✏️ Editar</button>` +
+            `<button class="btn btn-danger btn-sm" data-excluir="${escHtml(i.numero)}" title="Excluir">🗑️</button></div>`
           : '—'}</td>
       </tr>`).join('') + '</tbody></table></div>';
     atualizarBotoesLista();
@@ -754,9 +773,7 @@
       return;
     }
     editando = i;
-    _recemSalvo = false;
-    atualizarBotoesLista();
-    atualizarBotaoSalvar();
+    definirFormAtivo(true);
     $('titulo-form').textContent = `✏️ Editando ${i.numero}`;
     await selecionarRegulado(i.codigo);
     if (!regulado) {           // regulado fora do índice atual: mantém o gravado
@@ -770,6 +787,7 @@
     atualizarCampoEntregue();
     if (!$('f-entregue').disabled) $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
     $('f-cnae').value = i.cnae || '';
+    $('f-link360').value = i.link_360 || '';
     extras = (i.cnaes_extras || []).slice();
     renderCnaes();
     $('fiscais-linhas').innerHTML = '';

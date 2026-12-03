@@ -23,6 +23,24 @@ function visaAppSidebarLink() {
   return `<a href="${url}"${alvo} class="sidebar-link sidebar-link--app-externo"><span class="icon">🏥</span>APP VISA</a>`;
 }
 
+// ── Lançamento 360: link da inspeção no portal 360 ───────────────────────
+// Endereço da inspeção no portal 360 (opcional): só o domínio oficial, para
+// o link exibido na Conferência nunca levar a outro site.
+const LINK_360_PREFIXO = 'https://360.anapolis.go.gov.br/';
+function insp360LinkValido(v) {
+  const t = String(v || '').trim();
+  if (!t.startsWith(LINK_360_PREFIXO) || /\s/.test(t)) return false;
+  try { return new URL(t).host === '360.anapolis.go.gov.br'; } catch (e) { return false; }
+}
+function insp360LinkHtml(link) {
+  if (!insp360LinkValido(link)) return '';
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return ` <a href="${esc(String(link).trim())}" target="_blank" rel="noopener noreferrer" ` +
+    'title="Abrir a inspeção no portal 360" class="i360-link">🔗 360</a>';
+}
+window.insp360LinkValido = insp360LinkValido;
+window.insp360LinkHtml = insp360LinkHtml;
+
 const TABELA_PONTUACAO = [
   { item: 1,  complexidade: "Alta",  pontos: 48, descricao: "Vistoria ou atendimento a denúncia por estabelecimento" },
   { item: 2,  complexidade: "Média", pontos: 12, descricao: "Vistoria ou atendimento a denúncia por estabelecimento" },
