@@ -84,19 +84,26 @@
       </div>
 
       <!-- CNAEs -->
+      <!-- Regulado com atividades no cadastro do CVS: combo + lista vertical de
+           marcar (só elas são aceitas). Sem cadastro: digitação livre na tabela
+           de competência (input + datalist). `f-cnae` segue como fonte do valor. -->
       <div class="form-group">
-        <label class="form-label required" for="f-cnae">CNAE informado</label>
+        <label class="form-label required" for="f-cnae-sel">CNAE principal da inspeção</label>
+        <select class="form-control" id="f-cnae-sel" style="display:none"></select>
         <input type="text" class="form-control" id="f-cnae" list="dl-cnae" autocomplete="off"
                placeholder="Digite o código ou parte da descrição (ex.: 5611-2/01)">
-        <div id="cnae-sugestoes" class="i360-chips"></div>
+        <div id="cnae-sugestoes" class="i360-nota" style="margin-top:6px"></div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="f-cnae-extra">CNAEs extras (outras atividades vistoriadas)</label>
-        <div style="display:flex;gap:8px">
-          <input type="text" class="form-control" id="f-cnae-extra" list="dl-cnae" autocomplete="off" placeholder="CNAE adicional">
-          <button type="button" class="btn btn-default" id="btn-add-extra">+ Adicionar</button>
+        <label class="form-label" for="f-cnae-extra">Outras atividades vistoriadas <span class="i360-nota">(opcional)</span></label>
+        <div id="cnae-extras-lista" class="i360-ativ-lista" style="display:none"></div>
+        <div id="cnae-extras-livre">
+          <div style="display:flex;gap:8px">
+            <input type="text" class="form-control" id="f-cnae-extra" list="dl-cnae" autocomplete="off" placeholder="CNAE adicional">
+            <button type="button" class="btn btn-default" id="btn-add-extra">+ Adicionar</button>
+          </div>
+          <div id="cnae-extras" class="i360-chips"></div>
         </div>
-        <div id="cnae-extras" class="i360-chips"></div>
       </div>
       <datalist id="dl-cnae"></datalist>
 
@@ -166,6 +173,7 @@
   // Subclasses cadastradas do regulado (validação do CNAE): undefined enquanto
   // carrega/sem regulado, [] sem atividade cadastrada, null se a leitura falhou.
   let atividadesRegulado;
+  let ativCadastro = null;          // [{subclasse, atividade, tipo}] do regulado (modo cadastro)
   let _ativPromise = Promise.resolve();
   let extras = [];                  // CNAEs extras
   let editando = null;              // doc insp360 em edição
@@ -250,21 +258,27 @@
     regulado = regIndex.find(r => r.codigo === String(codigo)) || null;
     atividadesRegulado = undefined;
     $('regulado-resultados').style.display = 'none';
-    if (!regulado) { $('regulado-selecionado').innerHTML = ''; agendarCalculo(); return; }
+    if (!regulado) { $('regulado-selecionado').innerHTML = ''; ativCadastro = null; renderCnaes(); agendarCalculo(); return; }
     $('f-regulado-busca').value = `${regulado.codigo} — ${regulado.razao}`;
     $('regulado-selecionado').innerHTML =
       `✔️ <strong>${escHtml(regulado.razao)}</strong>${regulado.fantasia ? ' · ' + escHtml(regulado.fantasia) : ''}` +
       `${regulado.documento ? ' · ' + escHtml(regulado.documento) : ''}`;
-    $('cnae-sugestoes').innerHTML = '<span class="i360-nota">Buscando atividades cadastradas…</span>';
+    ativCadastro = null;
+    renderCnaes();
+    $('cnae-sugestoes').textContent = 'Buscando atividades cadastradas…';
     const ativ = await carregarAtividades(regulado.codigo);
     if (!regulado || String(regulado.codigo) !== String(codigo)) return;
+    ativCadastro = ativ && ativ.length ? ativ : null;
+    // Uma atividade só: é ela o CNAE principal.
+    if (ativCadastro && ativCadastro.length === 1 && !cnaeDoTexto($('f-cnae').value)) {
+      $('f-cnae').value = ativCadastro[0].subclasse;
+    }
+    renderCnaes();
     $('cnae-sugestoes').innerHTML = ativ === null
-      ? '<span class="i360-nota">⚠️ Não foi possível carregar as atividades cadastradas — escolha o regulado de novo em instantes.</span>'
+      ? '⚠️ Não foi possível carregar as atividades cadastradas — escolha o regulado de novo em instantes.'
       : ativ.length
-      ? '<span class="i360-nota">Atividades do cadastro (só estas são aceitas):</span> ' + ativ.map(a =>
-          `<button type="button" class="i360-chip i360-sugestao" data-cnae="${escHtml(a.subclasse)}" title="${escHtml(a.atividade)}">` +
-          `${escHtml(a.subclasse)}${a.tipo ? ' · ' + escHtml(a.tipo) : ''}</button>`).join('')
-      : '';
+      ? `As opções são as ${ativ.length === 1 ? 'a única atividade' : ativ.length + ' atividades'} do cadastro deste regulado no CVS — só elas são aceitas.`
+      : 'Este regulado não tem atividade cadastrada no CVS: digite o CNAE (vale qualquer um da tabela de competência).';
     agendarCalculo();
   }
 
@@ -276,6 +290,47 @@
   function descCnae(c) {
     const i = cnaeMap.get(c);
     return i ? `${c} — ${i.descricao} (${formatComplexidade ? formatComplexidade(i.complexidade) : i.complexidade})` : `${c} — sem competência da vigilância`;
+  }
+  function modoCadastro() { return Array.isArray(ativCadastro) && ativCadastro.length > 0; }
+  // Elemento visível de um campo validado (no modo cadastro, o combo e a lista
+  // de marcar substituem os inputs de texto, que ficam ocultos).
+  function elCampo(id) {
+    if (modoCadastro()) {
+      if (id === 'f-cnae') return $('f-cnae-sel');
+      if (id === 'f-cnae-extra') return $('cnae-extras-lista');
+    }
+    return $(id);
+  }
+  function rotuloAtiv(a) {
+    return `${a.subclasse} · ${a.atividade || (cnaeMap.get(a.subclasse) || {}).descricao || ''}` +
+      (a.tipo ? ` (${a.tipo})` : '');
+  }
+  // Modo cadastro: combo do principal + lista vertical de marcar com as demais
+  // atividades. CNAE gravado fora do cadastro (edição antiga, troca de
+  // regulado) continua visível, sinalizado, para poder trocar ou desmarcar.
+  function renderCnaes() {
+    const cad = modoCadastro();
+    $('f-cnae-sel').style.display = cad ? '' : 'none';
+    $('f-cnae').style.display = cad ? 'none' : '';
+    $('cnae-extras-lista').style.display = cad ? '' : 'none';
+    $('cnae-extras-livre').style.display = cad ? 'none' : '';
+    if (!cad) { renderExtras(); return; }
+    const princ = cnaeDoTexto($('f-cnae').value);
+    const noCad = new Set(ativCadastro.map(a => a.subclasse));
+    const fora = c => ({ subclasse: c, atividade: (cnaeMap.get(c) || {}).descricao || '', tipo: 'fora do cadastro' });
+    const opcoes = ativCadastro.slice();
+    if (princ && !noCad.has(princ)) opcoes.push(fora(princ));
+    $('f-cnae-sel').innerHTML = '<option value="">— escolha a atividade principal —</option>' +
+      opcoes.map(a => `<option value="${escHtml(a.subclasse)}">${escHtml(rotuloAtiv(a))}</option>`).join('');
+    $('f-cnae-sel').value = princ;
+    const itens = ativCadastro.filter(a => a.subclasse !== princ)
+      .concat(extras.filter(c => !noCad.has(c)).map(fora));
+    $('cnae-extras-lista').innerHTML = itens.length
+      ? '<div class="i360-nota" style="margin-bottom:4px">Marque as outras atividades que também foram vistoriadas. As não marcadas não entram no cálculo.</div>' +
+        itens.map(a => `<label class="i360-ativ"><input type="checkbox" data-extra-cb="${escHtml(a.subclasse)}"` +
+          `${extras.includes(a.subclasse) ? ' checked' : ''}> <span><strong>${escHtml(a.subclasse)}</strong>` +
+          ` · ${escHtml(a.atividade || '')}${a.tipo ? ` <span class="text-muted">(${escHtml(a.tipo)})</span>` : ''}</span></label>`).join('')
+      : '<div class="i360-nota">O cadastro deste regulado não tem outra atividade além da principal.</div>';
   }
   function renderExtras() {
     $('cnae-extras').innerHTML = extras.map((c, i) =>
@@ -367,12 +422,13 @@
     const erros = validarInspecao360(insp, { cnaeMap, hoje: hojeISO(), usuarioEmail: user.email, atividadesRegulado });
     if (destacar) {
       const comErro = new Set(erros.map(e => e.campo));
-      for (const id of CAMPOS_VALIDADOS) $(id).classList.toggle('i360-invalido', comErro.has(id));
+      limparDestaques();
+      for (const id of CAMPOS_VALIDADOS) if (comErro.has(id)) elCampo(id).classList.add('i360-invalido');
     }
     return erros;
   }
   function limparDestaques() {
-    for (const id of CAMPOS_VALIDADOS) $(id).classList.remove('i360-invalido');
+    for (const id of CAMPOS_VALIDADOS.concat(['f-cnae-sel', 'cnae-extras-lista'])) $(id).classList.remove('i360-invalido');
   }
 
   // Estado do dia do fiscal logado (próprios lançamentos, escala, ocorrências).
@@ -594,7 +650,7 @@
     } catch (e) {
       console.error(e);
       if (e.campo) {             // recusa de negócio (ex.: inspeção já lançada)
-        $(e.campo).classList.add('i360-invalido');
+        elCampo(e.campo).classList.add('i360-invalido');
         showAlert('info', escHtml(e.message));
         return;
       }
@@ -610,6 +666,7 @@
     editando = null;
     regulado = null;
     atividadesRegulado = undefined;
+    ativCadastro = null;
     extras = [];
     $('titulo-form').textContent = '📄 Nova inspeção';
     $('f-regulado-busca').value = '';
@@ -623,7 +680,7 @@
     limparDestaques();
     $('f-cnae').value = '';
     $('f-cnae-extra').value = '';
-    renderExtras();
+    renderCnaes();
     $('fiscais-linhas').innerHTML = '';
     addLinhaFiscal(user.perfil === 'Fiscal' ? user.email : '', user.perfil === 'Fiscal');
     addLinhaFiscal('');
@@ -686,7 +743,7 @@
     if (!$('f-entregue').disabled) $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
     $('f-cnae').value = i.cnae || '';
     extras = (i.cnaes_extras || []).slice();
-    renderExtras();
+    renderCnaes();
     $('fiscais-linhas').innerHTML = '';
     for (const f of (i.fiscais || [])) addLinhaFiscal(f.email, false);
     if ((i.fiscais || []).length < 2) addLinhaFiscal('');
@@ -756,19 +813,12 @@
       showAlert('danger', 'Não foi possível carregar as tabelas do VISA: ' + escHtml(e.message));
     }
 
-    $('f-regulado-busca').addEventListener('input', () => { regulado = null; atividadesRegulado = undefined; $('regulado-selecionado').innerHTML = ''; mostrarResultados(); agendarCalculo(); });
+    $('f-regulado-busca').addEventListener('input', () => { regulado = null; atividadesRegulado = undefined; ativCadastro = null; renderCnaes(); $('cnae-sugestoes').innerHTML = ''; $('regulado-selecionado').innerHTML = ''; mostrarResultados(); agendarCalculo(); });
     $('f-regulado-busca').addEventListener('focus', mostrarResultados);
     document.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-codigo]');
       if (b) { selecionarRegulado(b.dataset.codigo); return; }
       if (!ev.target.closest('.i360-busca')) $('regulado-resultados').style.display = 'none';
-      const s = ev.target.closest('[data-cnae]');
-      if (s) {
-        const c = s.dataset.cnae;
-        if (!cnaeDoTexto($('f-cnae').value)) $('f-cnae').value = c;
-        else if (c !== cnaeDoTexto($('f-cnae').value) && !extras.includes(c)) { extras.push(c); renderExtras(); }
-        agendarCalculo(); return;
-      }
       const rm = ev.target.closest('[data-rm-extra]');
       if (rm) { extras.splice(Number(rm.dataset.rmExtra), 1); renderExtras(); agendarCalculo(); return; }
       const ed = ev.target.closest('[data-editar]');
@@ -782,6 +832,20 @@
     $('f-cnae').addEventListener('change', agendarCalculo);
     $('f-cnae').addEventListener('input', agendarCalculo);
     $('btn-add-extra').addEventListener('click', adicionarExtra);
+    $('f-cnae-sel').addEventListener('change', () => {
+      const c = $('f-cnae-sel').value;
+      $('f-cnae').value = c;
+      extras = extras.filter(x => x !== c);   // o principal não repete nos extras
+      renderCnaes(); agendarCalculo();
+    });
+    $('cnae-extras-lista').addEventListener('change', (ev) => {
+      const cb = ev.target.closest('[data-extra-cb]');
+      if (!cb) return;
+      const c = cb.dataset.extraCb;
+      extras = extras.filter(x => x !== c);
+      if (cb.checked) extras.push(c);
+      agendarCalculo();
+    });
     $('f-cnae-extra').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarExtra(); } });
     $('fiscais-linhas').addEventListener('change', () => { atualizarSelos(); agendarCalculo(); });
     $('btn-add-fiscal').addEventListener('click', () => addLinhaFiscal(''));

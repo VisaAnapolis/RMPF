@@ -1085,6 +1085,10 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
   border-radius: 14px; background: var(--azulP); color: var(--azul); font-size: .78rem;
 }
 .i360-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .9rem; padding: 0; }
+.i360-ativ-lista { border: 1px solid var(--cinzaL); border-radius: 8px; padding: 8px 10px; }
+.i360-ativ { display: flex; align-items: flex-start; gap: 8px; padding: 8px 2px; border-top: 1px solid var(--cinzaB); cursor: pointer; font-size: .88rem; line-height: 1.35; }
+.i360-ativ:first-of-type { border-top: 0; }
+.i360-ativ input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 auto; }
 .i360-sugestao { background: var(--cinzaB); color: inherit; border: 1px dashed var(--cinzaL); cursor: pointer; }
 .i360-fiscal-linha { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 .i360-total { font-weight: 700; }
