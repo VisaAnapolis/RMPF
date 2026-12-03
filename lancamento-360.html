@@ -40,7 +40,7 @@
     <div id="faixa-acesso"></div>
     <div id="alert-area"></div>
 
-    <div class="card" style="max-width:860px">
+    <div class="card" id="form-360" style="max-width:860px">
       <div class="card-title"><span id="titulo-form">📄 Nova inspeção</span></div>
 
       <!-- Regulado -->
@@ -177,6 +177,9 @@
   let _ativPromise = Promise.resolve();
   let extras = [];                  // CNAEs extras
   let editando = null;              // doc insp360 em edição
+  // Acabou de salvar: o Salvar fica desativado até o fiscal mexer no
+  // formulário (ou abrir outra inspeção pelo Editar).
+  let _recemSalvo = false;
   let ultimoCalc = null;            // { insp, calc }
   let _seqCalc = 0;
   // Ciência do fiscal ("Salvar assim mesmo") para a inspeção exatamente como
@@ -565,8 +568,27 @@
   function atualizarBotaoSalvar() {
     // Para o participante 360 o botão fica sempre ativo: o clique valida e
     // lista o que falta (desabilitado, ele não diria por quê).
-    $('btn-salvar').disabled = !podeSalvar;
-    $('btn-salvar').title = podeSalvar ? '' : 'O salvamento está liberado para os fiscais da fase de transição 360';
+    $('btn-salvar').disabled = !podeSalvar || _recemSalvo;
+    $('btn-salvar').title = !podeSalvar ? 'O salvamento está liberado para os fiscais da fase de transição 360'
+      : _recemSalvo ? 'Inspeção salva — altere o formulário ou abra outra pelo Editar' : '';
+  }
+  // Editando uma inspeção: o Editar da lista fica desativado (todas as
+  // linhas) e o Excluir da que está aberta também; "Limpar" vira "Cancelar
+  // edição". Ao salvar ou cancelar, volta tudo.
+  function atualizarBotoesLista() {
+    document.querySelectorAll('#lista [data-editar]').forEach(b => {
+      b.disabled = !!editando;
+      b.title = editando ? `Termine (salve) ou cancele a edição de ${editando.numero} primeiro` : '';
+    });
+    document.querySelectorAll('#lista [data-excluir]').forEach(b => {
+      b.disabled = !!(editando && b.dataset.excluir === editando.numero);
+    });
+    $('btn-limpar').textContent = editando ? 'Cancelar edição' : 'Limpar';
+  }
+  function marcarAlterado() {
+    if (!_recemSalvo) return;
+    _recemSalvo = false;
+    atualizarBotaoSalvar();
   }
 
   // ── Salvar ─────────────────────────────────────────────
@@ -643,6 +665,7 @@
         msg += '<br>📭 Inspeção salva com o documento marcado como <strong>não entregue</strong>.';
       }
       _cienteAssinatura = null;
+      _recemSalvo = true;
       showAlert('ok', msg);
       limpar(true);
       $('l-mes').value = mes; $('l-ano').value = ano;
@@ -685,6 +708,7 @@
     addLinhaFiscal(user.perfil === 'Fiscal' ? user.email : '', user.perfil === 'Fiscal');
     addLinhaFiscal('');
     if (!manterAlerta) $('alert-area').innerHTML = '';
+    atualizarBotoesLista();
     calcular();
   }
 
@@ -714,6 +738,7 @@
              <button class="btn btn-danger btn-sm" data-excluir="${escHtml(i.numero)}">🗑️</button>`
           : '—'}</td>
       </tr>`).join('') + '</tbody></table></div>';
+    atualizarBotoesLista();
   }
 
   async function editar(numero) {
@@ -729,6 +754,9 @@
       return;
     }
     editando = i;
+    _recemSalvo = false;
+    atualizarBotoesLista();
+    atualizarBotaoSalvar();
     $('titulo-form').textContent = `✏️ Editando ${i.numero}`;
     await selecionarRegulado(i.codigo);
     if (!regulado) {           // regulado fora do índice atual: mantém o gravado
@@ -851,6 +879,12 @@
     $('btn-add-fiscal').addEventListener('click', () => addLinhaFiscal(''));
     $('btn-salvar').addEventListener('click', salvar);
     $('btn-limpar').addEventListener('click', () => limpar(false));
+    // Qualquer mudança no formulário reativa o Salvar depois de um salvamento.
+    ['input', 'change'].forEach(ev => $('form-360').addEventListener(ev, marcarAlterado));
+    $('form-360').addEventListener('click', (ev) => {
+      const b = ev.target.closest('button');
+      if (b && !['btn-salvar', 'btn-limpar'].includes(b.id)) marcarAlterado();
+    });
     $('btn-listar').addEventListener('click', listar);
 
     limpar(false);
