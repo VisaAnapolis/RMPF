@@ -38,6 +38,16 @@ function insp360LinkHtml(link) {
   return ` <a href="${esc(String(link).trim())}" target="_blank" rel="noopener noreferrer" ` +
     'title="Abrir a inspeção no portal 360" class="i360-link">🔗 360</a>';
 }
+// Coluna Documento da Conferência: no lançamento 360 com link, o próprio
+// documento/nº abre a inspeção no portal 360 (nova aba). Sem link, o texto de sempre.
+function documentoComLink360Html(m) {
+  const txt = documentoComNumeroHtml(m);
+  if (!m || m.origem !== 'insp360' || !insp360LinkValido(m.link_360)) return txt;
+  const href = String(m.link_360).trim().replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="doc-link-360" ` +
+    `title="Abrir a inspeção no portal 360">${txt} <span aria-hidden="true">↗</span></a>`;
+}
+window.documentoComLink360Html = documentoComLink360Html;
 window.insp360LinkValido = insp360LinkValido;
 window.insp360LinkHtml = insp360LinkHtml;
 
