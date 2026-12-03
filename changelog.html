@@ -44,6 +44,23 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.49.0</span>
+            <span class="badge-date">03/12/2026 &agrave;s 18:30</span>
+          </div>
+          <div class="changelog-title">Menu lateral retr&aacute;til, link do portal 360 e ajustes do Lan&ccedil;amento 360</div>
+          <ul class="changelog-changes">
+            <li><strong>Menu lateral retr&aacute;til</strong> &mdash; o bot&atilde;o no rodap&eacute; do menu (&laquo; Recolher menu / &raquo;) deixa s&oacute; os &iacute;cones e devolve o menu. No tablet o menu j&aacute; abre recolhido; a escolha fica guardada no aparelho e vale para todas as p&aacute;ginas. No celular segue o &#9776;.</li>
+            <li><strong>Lan&ccedil;amento 360 &mdash; Editar &times; Salvar</strong> &mdash; com o formul&aacute;rio parado, o Salvar fica desativado e o Editar da lista ativo; editando ou digitando uma inspe&ccedil;&atilde;o nova, o contr&aacute;rio (e o Excluir da inspe&ccedil;&atilde;o aberta tamb&eacute;m desativa). Na edi&ccedil;&atilde;o, &ldquo;Limpar&rdquo; vira &ldquo;Cancelar edi&ccedil;&atilde;o&rdquo;. Editar e Excluir ficam lado a lado na lista.</li>
+            <li><strong>Link da inspe&ccedil;&atilde;o no portal 360</strong> &mdash; campo opcional abaixo dos fiscais, com a dica de como copiar o endere&ccedil;o da barra do navegador. Aceita s&oacute; endere&ccedil;os do portal 360; mostra &ldquo;&#9989; Link do documento anexado&rdquo; (com atalho para conferir) ou avisa quando o endere&ccedil;o n&atilde;o &eacute; do 360.</li>
+            <li><strong>Confer&ecirc;ncia</strong> &mdash; no lan&ccedil;amento 360 com link, clicar no documento/n&ordm; abre a inspe&ccedil;&atilde;o no portal 360 em nova aba. O n&ordm; do documento n&atilde;o some mais logo ap&oacute;s uma atualiza&ccedil;&atilde;o do sistema.</li>
+            <li><strong>Coluna Controle</strong> &mdash; em Meus Lan&ccedil;amentos e na Confer&ecirc;ncia o n&ordm; de controle (inclusive o do 360) n&atilde;o &eacute; mais cortado no tablet: a coluna ficou mais larga e, se faltar espa&ccedil;o, o n&uacute;mero quebra no h&iacute;fen.</li>
+            <li><strong>Lan&ccedil;ar Atividade</strong> &mdash; depois de salvar uma edi&ccedil;&atilde;o, os bot&otilde;es ficam desativados at&eacute; voltar para Meus Lan&ccedil;amentos (n&atilde;o d&aacute; mais para salvar duas vezes).</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code>, <code>js/insp360.js</code>, <code>css/rmpf.css</code>, <code>lancamento-360.html</code>, <code>lancamento.html</code>, <code>conferencia.html</code>, <code>meus-lancamentos.html</code>, testes e <code>docs/lancamento-360.md</code>; <code>js/version.js</code> &mdash; 1.49.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.49.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.48.2</span>
             <span class="badge-date">03/12/2026 &agrave;s 17:45</span>
           </div>
@@ -1689,20 +1706,6 @@
           <ul class="changelog-changes">
             <li>Tipos de atividade exclusivos do CSV do VISA (VIS, ARQ, COL, MAN, REL, RLH) removidos do dropdown de lançamento manual.</li>
             <li>Bloqueio defensivo no salvamento para impedir lançamento manual desses tipos mesmo via manipulação de DOM.</li>
-          </ul>
-        </li>
-
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.1.0</span>
-            <span class="badge-date">27/04/2026</span>
-          </div>
-          <div class="changelog-title">Painel Admin &amp; Rastreamento de Acesso</div>
-          <ul class="changelog-changes">
-            <li>Novo painel administrativo (<code>admin.html</code>) com visão consolidada de usuários e acessos.</li>
-            <li>Registro automático de <code>appVersionLast</code> e histórico de dispositivos no Firestore a cada login.</li>
-            <li>Rodapé de versão em todas as páginas do app.</li>
-            <li>Link de Changelog adicionado à barra lateral em todas as páginas.</li>
           </ul>
         </li>
 
