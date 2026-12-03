@@ -44,6 +44,19 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.49.1</span>
+            <span class="badge-date">03/12/2026 &agrave;s 19:45</span>
+          </div>
+          <div class="changelog-title">Cards de pontua&ccedil;&atilde;o: siglas explicadas e pontos sem &ldquo;.00&rdquo;</div>
+          <ul class="changelog-changes">
+            <li><strong>PP, PN e PV explicados</strong> &mdash; na Confer&ecirc;ncia e no Fechamento os cards mostram o nome por extenso e uma linha curta embaixo, como j&aacute; fazia o Dashboard: PP &mdash; Pontos Positivos (aceitos/homologados; enviados n&atilde;o entram), PN &mdash; Glosas, PV &mdash; Pontos V&aacute;lidos (PP &minus; PN, teto 1.000), PV Limitado e Apura&ccedil;&atilde;o (a partir de 250 PV).</li>
+            <li><strong>Pontos sem casas desnecess&aacute;rias</strong> &mdash; valor inteiro aparece sem &ldquo;.00&rdquo; (24 em vez de 24.00); as casas decimais s&oacute; aparecem quando existem (rateio de ocorr&ecirc;ncia 45.45, fator 30h 2.67). Vale para todas as telas e para o PDF do fechamento. S&oacute; muda a exibi&ccedil;&atilde;o: os c&aacute;lculos n&atilde;o mudam.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>conferencia.html</code>, <code>fechamento.html</code>, <code>dashboard.html</code>, <code>js/utils.js</code> (<code>formatPontos</code>); <code>js/version.js</code> &mdash; 1.49.1; <code>service-worker.js</code> &mdash; <code>rmpf-v1.49.1</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.49.0</span>
             <span class="badge-date">03/12/2026 &agrave;s 18:30</span>
           </div>
@@ -1697,17 +1710,6 @@
           </ul>
         </li>
 
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.1.1</span>
-            <span class="badge-date">28/04/2026</span>
-          </div>
-          <div class="changelog-title">Restrição de Tipos VISA no Lançamento Manual</div>
-          <ul class="changelog-changes">
-            <li>Tipos de atividade exclusivos do CSV do VISA (VIS, ARQ, COL, MAN, REL, RLH) removidos do dropdown de lançamento manual.</li>
-            <li>Bloqueio defensivo no salvamento para impedir lançamento manual desses tipos mesmo via manipulação de DOM.</li>
-          </ul>
-        </li>
 
       </ul>
     </div>
