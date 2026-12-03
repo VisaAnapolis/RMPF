@@ -124,6 +124,7 @@
         <label class="form-label" for="f-link360">🔗 Link da inspeção no portal 360 <span class="i360-nota">(opcional)</span></label>
         <input type="url" class="form-control" id="f-link360" autocomplete="off" inputmode="url"
                placeholder="No site do 360, abra a inspeção, toque na barra de endereço do navegador, copie e cole aqui">
+        <div id="link360-status" class="i360-link-status" style="display:none"></div>
         <div class="i360-nota" style="margin-top:4px">
           Como copiar: abra a inspeção no portal 360 → toque na <strong>barra de endereço</strong> do navegador (lá em cima) →
           <strong>Copiar</strong> → volte aqui, toque no campo e <strong>Colar</strong>. Começa com
@@ -608,6 +609,18 @@
     atualizarBotoesLista();
   }
   function marcarAlterado() { if (!_formAtivo) definirFormAtivo(true); }
+  // Situação do link do portal 360 logo abaixo do campo: anexado (com atalho
+  // para abrir e conferir), endereço não reconhecido ou nada (campo vazio).
+  function atualizarStatusLink360() {
+    const v = $('f-link360').value.trim();
+    const box = $('link360-status');
+    if (!v) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = '';
+    box.className = 'i360-link-status ' + (window.insp360LinkValido(v) ? 'ok' : 'erro');
+    box.innerHTML = window.insp360LinkValido(v)
+      ? '✅ <strong>Link do documento anexado.</strong>' + window.insp360LinkHtml(v).replace('🔗 360', 'Abrir no 360 para conferir ↗')
+      : '⚠️ Este endereço não é do portal 360 — copie da barra do navegador com a inspeção aberta no 360.';
+  }
 
   // ── Salvar ─────────────────────────────────────────────
   async function salvar() {
@@ -726,6 +739,7 @@
     addLinhaFiscal('');
     if (!manterAlerta) $('alert-area').innerHTML = '';
     $('f-link360').value = '';
+    atualizarStatusLink360();
     definirFormAtivo(false);
     calcular();
   }
@@ -788,6 +802,7 @@
     if (!$('f-entregue').disabled) $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
     $('f-cnae').value = i.cnae || '';
     $('f-link360').value = i.link_360 || '';
+    atualizarStatusLink360();
     extras = (i.cnaes_extras || []).slice();
     renderCnaes();
     $('fiscais-linhas').innerHTML = '';
@@ -897,6 +912,7 @@
     $('btn-add-fiscal').addEventListener('click', () => addLinhaFiscal(''));
     $('btn-salvar').addEventListener('click', salvar);
     $('btn-limpar').addEventListener('click', () => limpar(false));
+    $('f-link360').addEventListener('input', atualizarStatusLink360);
     // Qualquer mudança no formulário reativa o Salvar depois de um salvamento.
     ['input', 'change'].forEach(ev => $('form-360').addEventListener(ev, marcarAlterado));
     $('form-360').addEventListener('click', (ev) => {
