@@ -15,11 +15,13 @@
 (function () {
   'use strict';
 
-  // Contas que NÃO entram no log, em minúsculas: a conta do desenvolvedor
-  // (= _MASTER_EMAIL do VISA/js/sidebar.js) distorcia as estatísticas. O
-  // admin.html do VISA também a filtra na leitura (ACESSO_CFG.rmpf.emailsFora),
-  // o que cobre os registros gravados antes desta exclusão.
-  var EMAILS_FORA_DO_LOG = ['mens.agitat.molem.cns@gmail.com'];
+  // Contas que NÃO entram no log, em minúsculas: as do desenvolvedor, que
+  // distorciam as estatísticas — a Master (= _MASTER_EMAIL do
+  // VISA/js/sidebar.js) e, desde 04/12/2026, a de perfil Fiscal (os menus
+  // diferem por perfil, então ele também entra como Fiscal). O admin.html do
+  // VISA filtra as mesmas contas na leitura (ACESSO_CFG.rmpf.emailsFora), o que
+  // cobre os registros gravados antes de cada exclusão.
+  var EMAILS_FORA_DO_LOG = ['mens.agitat.molem.cns@gmail.com', 'claudio@anapolis.go.gov.br'];
   var CHAVE_SESSAO = 'rmpf_log_acesso_gravado';
 
   /* Dados do dispositivo — mesma classificação do VISA
