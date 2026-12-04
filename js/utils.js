@@ -193,6 +193,28 @@ function badge(type) {
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
+// Célula de Status das tabelas de lançamentos (Conferência, Meus Lançamentos):
+// o selo do status numa linha e, abaixo, os ícones/avisos em fila com quebra,
+// para que vários sinais não se amontoem nem empurrem a coluna.
+function statusCelulaHtml(badgeHtml, iconesHtml) {
+  const icones = String(iconesHtml || '').trim();
+  return `<div class="status-cel">${badgeHtml}` +
+    (icones ? `<span class="status-icones">${icones}</span>` : '') + `</div>`;
+}
+window.statusCelulaHtml = statusCelulaHtml;
+
+// Link compacto para abrir o anexo (📎 PDF / 🖼️ IMG).
+function anexoLinkHtml(m) {
+  if (!m || !m.anexo_url) return '';
+  const nome = m.anexo_nome || 'arquivo';
+  const ext = nome.toLowerCase().includes('.') ? nome.toLowerCase().split('.').pop() : '';
+  const isImagem = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
+  return `<a href="${escHtml(m.anexo_url)}" target="_blank" rel="noopener" class="anexo-link"` +
+    ` title="Abrir anexo: ${escHtml(nome)}" aria-label="Abrir anexo: ${escHtml(nome)}">` +
+    `${isImagem ? '🖼️ IMG' : '📎 PDF'}</a>`;
+}
+window.anexoLinkHtml = anexoLinkHtml;
+
 function alerta(type, content) {
   const icons = { warn: '⚠️', info: 'ℹ️', danger: '🚨', ok: '✅' };
   const icon = icons[type] || 'ℹ️';
@@ -1815,8 +1837,9 @@ function alteradoFiscalHtml(m) {
   const n = Number(m.revisao_fiscal) || 0;
   const titulo = `Alterado pelo fiscal depois do envio${quando ? ' em ' + quando : ''}` +
     (n > 1 ? ` (${n} alterações)` : '');
-  return ` <span class="badge" style="background:#fff3cd;color:#7a5a00;border:1px solid #ffc107"` +
-    ` title="${escHtml(titulo)}">✏️ Alterado</span>`;
+  // Só o ícone (o texto completo fica na dica): a célula de Status já tem selo.
+  return ` <span class="badge" style="background:#fff3cd;color:#7a5a00;border:1px solid #ffc107;cursor:help"` +
+    ` title="${escHtml(titulo)}" aria-label="${escHtml(titulo)}">✏️</span>`;
 }
 window.alteradoFiscalHtml = alteradoFiscalHtml;
 

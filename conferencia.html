@@ -765,22 +765,8 @@
         }
       }
 
-      // ── Célula de Anexo ──
-      let anexoCell = '—';
-      if (m.anexo_url) {
-        const nomeSeguro = escHtml(m.anexo_nome || 'arquivo');
-        const nomeAnexo = (m.anexo_nome || '').toLowerCase();
-        const ext = nomeAnexo.includes('.') ? nomeAnexo.split('.').pop() : '';
-        const isImagem = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
-        const iconeAnexo = isImagem ? '🖼️ Imagem' : '📎 PDF';
-        const tituloRemover = isImagem ? 'Remover imagem' : 'Remover PDF';
-        const ariaRemover = isImagem ? 'Remover imagem anexada a este lançamento' : 'Remover anexo PDF deste lançamento';
-        anexoCell = `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">
-          <a href="${escHtml(m.anexo_url)}" target="_blank" rel="noopener"
-             title="${nomeSeguro}" class="btn btn-outline btn-sm" style="gap:4px">${iconeAnexo}</a>
-          ${isAdmin ? `<button class="btn btn-danger btn-sm js-remover-anexo-admin" data-doc-id="${escHtml(m.id)}" data-anexo-path="${escHtml(m.anexo_path || '')}" title="${tituloRemover}" aria-label="${ariaRemover}">🗑️ Remover</button>` : ''}
-        </div>`;
-      }
+      // ── Célula de Anexo ── só abrir; remover anexo é feito no painel Admin.
+      const anexoCell = m.anexo_url ? window.anexoLinkHtml(m) : '—';
 
       const motivoOSNorm = (m.motivo_os || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
       const isVigilanciaAtiva = motivoOSNorm === 'VIGILANCIA ATIVA';
@@ -801,7 +787,7 @@
         <td data-label="Pontos Requeridos" class="td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m)}</td>
         <td data-label="Prazo" class="td-center">${window.prazoWarningHtml(m)}</td>
         <td data-label="Pontos Homologados" class="td-num">${m.pontos_homologado!=null?formatPontos(m.pontos_homologado):'—'}</td>
-        <td data-label="Status">${m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status))}${window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : ''}${window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : ''}${window.assinaturas360Html ? window.assinaturas360Html(m) : ''}${window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : ''}${window.reabertoWarningHtml(m)}${window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : ''}${window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : ''}${window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : ''}${window.detalhesLancamentoHtml(m)}</td>
+        <td data-label="Status">${window.statusCelulaHtml(m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status)), [window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : '', window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
         <td data-label="Anexo" class="td-center nao-imprimir">${anexoCell}</td>
         <td data-label="Ações" class="nao-imprimir" style="white-space:nowrap">${acoes}</td>
       </tr>`;
@@ -950,23 +936,7 @@
     document.getElementById('modal-hom').style.display = 'flex';
   }
 
-  async function removerAnexoAdmin(docId, anexoPath) {
-    if (!docId) {
-      document.getElementById('alert-area').innerHTML = alerta('warn', 'Não foi possível identificar o lançamento do anexo.');
-      return;
-    }
-    if (!confirm('Remover o anexo anexado a este lançamento?')) return;
-    try {
-      await db_removeAnexoManual(docId, anexoPath);
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Anexo removido com sucesso.');
-      loadConferencia();
-    } catch(e) {
-      let detalhe = e?.message || 'Falha inesperada.';
-      if (e?.code === 'storage/unauthorized') detalhe = 'Sem permissão para remover o arquivo.';
-      else if (e?.code === 'storage/retry-limit-exceeded') detalhe = 'Falha de rede ao remover o arquivo. Tente novamente.';
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao remover anexo: ' + escHtml(detalhe));
-    }
-  }
+
 
   // Alvos que a decisão alcança dentro do documento. "Autorizar" (modal aberto
   // por um lançamento pendente) toca só os pendentes; devolver à fila preserva
@@ -1329,11 +1299,6 @@
   window.abrirRegulado = abrirRegulado;
 
 
-  document.getElementById('tbody-conferencia').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('.js-remover-anexo-admin');
-    if (!btn) return;
-    removerAnexoAdmin(btn.dataset.docId, btn.dataset.anexoPath || '');
-  });
 
   document.getElementById('btn-aceitar').addEventListener('click', () => homologar('aceito'));
   document.getElementById('btn-recusar').addEventListener('click', () => homologar('recusado'));
