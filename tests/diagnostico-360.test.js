@@ -208,7 +208,7 @@ test('relatórios: Markdown e JSON com a lista plana de correções', async () =
   const d = await diag({ lancs: mod });
   const meta = { gerado_em: '02/12/2026 10:00', filtro: 'teste', usuario: 'adm@teste', versao_app: 'x' };
   const md = relatorioDiag360Markdown([d], meta);
-  assert.match(md, /# Diagnóstico do Lançamento 360/);
+  assert.match(md, /# Diagnóstico do Lançamento manual do 360/);
   assert.match(md, /\| LAN-06 \| .* \| 1 \|/);
   assert.match(md, /→ `atualizar_campo`/);
   const js = relatorioDiag360Json([d], meta);

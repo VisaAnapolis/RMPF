@@ -40,7 +40,7 @@ Anexos (PDF/imagem) vão para o Firebase Storage; o CORS do bucket está em
 |---|---|---|
 | Importação das inspeções do WCVS (CSVs de `garrado/VISA`, privado, via API do GitHub) | `visa_csv` | automática em sessão de Administrador (~10 min, só se os CSVs mudaram) — `js/visa-auto-import.js` |
 | Importação das auditorias do SIM (`ordens_servico`) | `sim_csv` | automática em sessão de Administrador — `js/sim-auto-import.js` |
-| Lançamento 360 (inspeção digitada na transição) | `insp360` | fiscal participante da Transição 360 — `lancamento-360.html` |
+| Lançamento manual do 360 (inspeção feita no 360, lançada no RMPF) | `insp360` | fiscal habilitado (todos) — `lancamento-360.html` |
 | Lançamento manual (PLT, CUR, SRV, OPF) | (sem origem) | fiscal — `lancamento.html` |
 | Ocorrências aceitas (afastamentos) e férias sincronizadas | `ocorrencia` | Administrador / `js/ferias-auto-sync.js` |
 
@@ -55,7 +55,7 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `index.html` | Login | todos |
 | `dashboard.html` | Painel: PP, PN, PV, apuração, pendências e avisos | todos (Administrativo: só apresentação) |
 | `lancamento.html` | Lançar atividade manual | Fiscal |
-| `lancamento-360.html` | Lançamento 360 + "Minhas inspeções 360" | Fiscal (salvar: `transicao360`) |
+| `lancamento-360.html` | Lançamento manual do 360 + "Minhas inspeções 360" | Fiscal (salvar: `transicao360`) |
 | `meus-lancamentos.html` | Lançamentos do fiscal, alertas, corrigir e reenviar | Fiscal |
 | `ocorrencias.html` | Registrar / aceitar afastamentos | Fiscal registra; Administrador decide |
 | `conferencia.html` | Homologação por documento | Administrador |
@@ -64,8 +64,8 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |
 | `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Administrador |
-| `corrige-opf-srv.html` | Correção pontual de nov/2026 (transição 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Administrador |
-| `diagnostico-360.html` | Diagnóstico do Lançamento 360 (implantação da digitação, dez/2026): confere todas as regras de cada inspeção 360 do período e exporta relatório Markdown + JSON para script de correção — **somente leitura**, acesso só pela URL (`?de=AAAA-MM-DD&ate=…&c=360-…`) | Administrador |
+| `corrige-opf-srv.html` | Correção pontual de nov/2026 (início do Lançamento manual do 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Administrador |
+| `diagnostico-360.html` | Diagnóstico do Lançamento manual do 360 (implantação da digitação, dez/2026): confere todas as regras de cada inspeção 360 do período e exporta relatório Markdown + JSON para script de correção — **somente leitura**, acesso só pela URL (`?de=AAAA-MM-DD&ate=…&c=360-…`) | Administrador |
 | `simula-ferias.html`, `migra-email.html`, `seed-produtividade.html` | Utilitários de manutenção/teste | Administrador |
 
 ## 5. Coleções do Firestore usadas
@@ -76,7 +76,7 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `manuais` | **todos** os lançamentos (manuais, importados, 360, ocorrências) |
 | `ocorrencias` | afastamentos do fiscal |
 | `fechamentos` | um registro por fiscal × competência fechada (PN, observação) |
-| `insp360`, `insp360_sequencia` | Lançamento 360 e sua numeração/marca de revisão |
+| `insp360`, `insp360_sequencia` | Lançamento manual do 360 e sua numeração/marca de revisão |
 | `app_config` | parâmetros (ver RN, seção 13) |
 | `visa_import_locks`, `sim_import_locks`, `ferias_sync_locks` | travas das rotinas automáticas |
 | `plantao`, `ferias` (leitura) | escalas mantidas no VISA |
@@ -113,7 +113,7 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 ## 8. Índice dos documentos de `docs/`
 
 - [RN-RMPF-REGRAS-NEGOCIO-v1.0.md](RN-RMPF-REGRAS-NEGOCIO-v1.0.md) — regras de negócio numeradas (documento central).
-- [lancamento-360.md](lancamento-360.md) — Lançamento 360: decisões, cálculo, modelo de dados e regras do Firestore.
+- [lancamento-360.md](lancamento-360.md) — Lançamento manual do 360: decisões, cálculo, modelo de dados e regras do Firestore.
 - `Manual_do_App_de_Produtividade.pdf` — manual do usuário em PDF (imagens; não foi revisado nesta atualização).
 - `brasao2.jpg` — brasão usado no PDF do fechamento (**não remover**: `fechamento.html` o referencia).
 - `padrão.pdf` — modelo de documento do WCVS (Termo de Notificação) usado como referência visual.

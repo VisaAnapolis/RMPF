@@ -308,7 +308,7 @@
       } else if (m.origem === 'sim_csv') {
         acoes = `<span class="badge badge-cvs" title="Vem do SIM — ajustes são feitos lá">SIM</span>`;
       } else if (m.origem === 'insp360') {
-        acoes = `<span class="badge badge-360" title="Lançamento 360 — ajuste pela página Lançamento 360">360</span>` +
+        acoes = `<span class="badge badge-360" title="Lançamento manual do 360 — ajuste pela página Lançamento manual do 360">360</span>` +
           `<br><a href="lancamento-360.html" style="font-size:.75rem">Editar no 360</a>`;
         if (m.status === 'pendente') {
           acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⏳ ${escHtml(window.motivoPendenciaFiscal(m.motivo_pendencia))}</span>`;

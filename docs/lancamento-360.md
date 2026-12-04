@@ -1,4 +1,4 @@
-# Lançamento 360 — inspeção digitada na fase de transição
+# Lançamento manual do 360 — inspeção feita no 360 e lançada no RMPF
 
 > Página `lancamento-360.html` · módulo `js/insp360.js` · motor de cálculo em
 > `js/visa-import.js` · regras em `VISA/firestore.rules` (deploy manual).
@@ -6,15 +6,13 @@
 ## 1. Para que serve
 
 O "360" é o sistema transacional que vai substituir o CVS (WCVS/Paradox). Até
-ele existir por inteiro, a inspeção que hoje chega ao RMPF pelo `inspecoes.csv`
-pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
+ser possível importar o 360 por `.csv`, a inspeção feita no 360 é **lançada
+manualmente** no RMPF (Lançamento manual do 360), com o cálculo da produção na hora.
 
-- A página fica disponível a **todo fiscal** (menu "🔄 Lançamento 360"), para ir
-  se familiarizando: preenche e vê o cálculo.
-- **Só salva** quem está marcado como **Participante da Transição 360** no Admin
-  de usuários do VISA (`admin.html` › Editar usuário; campo
-  `usuarios.transicao360 = true`; disponível para o **Perfil RMPF** Fiscal, não o
-  Grupo VISA — quem é, por ex., Grupo Administrador + Perfil Fiscal pode participar).
+- A página fica disponível a **todo fiscal** (menu "🔄 Lançamento manual do 360").
+- Todos os fiscais estão habilitados a salvar. Tecnicamente, a habilitação é o
+  campo `usuarios.transicao360 = true` no Admin de usuários do VISA
+  (`admin.html` › Editar usuário), para o **Perfil RMPF** Fiscal, não o Grupo VISA.
 
 ## 2. Decisões de negócio
 
@@ -33,7 +31,7 @@ pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
 | 3º fiscal em diante | Entra `pendente` (sem OS, não há autorização prévia a conferir); o administrador autoriza na Conferência, como no CVS. Na Conferência, "🔔 Autorizar" vale para **todos** os pendentes da inspeção (agrupados por `insp360_numero`) e a autorização é definitiva **para a equipe autorizada** (`terceiro_autorizado` + `terceiro_autorizado_equipe`): incluir, trocar ou retirar fiscal na regravação revoga e o 3º em diante volta a `pendente` (RN-CNF-008). |
 | Correção | O fiscal-360 edita/exclui a inspeção **só até a decisão do gestor**. Depois que algum lançamento dela fica `aceito`/`homologado`/`fechado`/`recusado`, a inspeção inteira fica **só leitura**, como o lançamento manual: "Editar" avisa e não abre, e `salvarInspecao360` recusa a gravação (senão incluir CNAE ou fiscal criaria lançamento novo num documento já decidido). Para corrigir, o gestor devolve o documento à fila ("↩ Pendente" na Conferência). A exclusão também fica bloqueada. |
 | Prazo de lançamento | O prazo do lançamento manual (`db_validateDeadlineReleaseDate`) não se aplica — como no CVS. Competência fechada bloqueia. |
-| Datas | Data da visita a partir de **03/11/2026** (início da Transição 360; outubro/2026 já fechado — `DATA_INICIO_360`, `js/insp360.js`) e não futura. |
+| Datas | Data da visita a partir de **03/11/2026** (início do Lançamento manual do 360; outubro/2026 já fechado — `DATA_INICIO_360`, `js/insp360.js`) e não futura. |
 | Validação ao salvar | Tudo o que a chefia confere é obrigatório (`validarInspecao360`, `js/insp360.js`): regulado, data, documento lavrado, **nº do documento em todo documento** (qualquer formato — a numeração do 360 não é a do talão do CVS; basta haver um nº), CNAE da tabela de competência (extras também) **e das atividades cadastradas do regulado** (`data/reg`, como o combo do CVS — regulado sem atividade cadastrada segue só a competência; falha na leitura do cadastro impede salvar), fiscais (com o logado, sem repetição). O Salvar fica ativo e lista as pendências, destacando os campos. |
 | Duplicidade | A mesma inspeção não entra duas vezes: mesmo regulado + data + documento + nº do documento (nº sem espaços/caixa) já gravado no 360, por qualquer fiscal, é recusado ao salvar (`insp360Duplicada` + `db_getInsp360PorRegulado`, em `salvarInspecao360`), com o nº 360 existente na mensagem — corrige-se pelo "Editar". A própria inspeção em edição não conta. |
 | Edição depois do envio | Cada regravação de lançamento existente grava `revisao_fiscal` + 1 e `alterado_fiscal_em/por`; a Conferência mostra **✏️ Alterado** e só grava a decisão se a revisão ainda for a exibida (RN-CNF-009). |
@@ -117,7 +115,7 @@ o que vem do `inspecoes.csv`, porque as regras reconhecem a origem `insp360`
 
 | Sentido | Comportamento |
 |---|---|
-| Lançar plantão/OPF depois (`lancamento.html`, edição em `meus-lancamentos.html`) | Plantão bloqueado em dia com vistoria 360 que pontua; OPF bloqueada em dia com qualquer vistoria 360; serviço técnico (SRV) permitido — mesmas mensagens do CSV, citando "CVS, SIM ou Lançamento 360". |
+| Lançar plantão/OPF depois (`lancamento.html`, edição em `meus-lancamentos.html`) | Plantão bloqueado em dia com vistoria 360 que pontua; OPF bloqueada em dia com qualquer vistoria 360; serviço técnico (SRV) permitido — mesmas mensagens do CSV, citando "CVS, SIM ou Lançamento manual do 360". |
 | Lançar a inspeção no 360 depois — **fiscal logado** | A página lê os próprios lançamentos, ocorrências aceitas e escala: vistoria zerada (com `zerado_motivo` e ℹ️) ou não lançada em dia de ocorrência. A zeragem do próprio fiscal **não bloqueia** (a inspeção aconteceu e precisa ficar registrada; os colegas pontuam): aparece como aviso azul no topo da prévia e, ao Salvar, um aviso azul (sem janela modal, mesmo padrão do Lançar Atividade) traz o botão **💾 Salvar assim mesmo** — a ciência vale para o formulário exatamente como está (`zeragensDoUsuario`, `lancamento-360.html`). O mesmo vale para inspeção que não gera pontos. No sentido inverso, o `lancamento.html` bloqueia a OPF/plantão. |
 | Lançar a inspeção no 360 depois — **colegas 360** | O fiscal não lê lançamentos, ocorrências (licenças médicas) nem escala dos colegas: o lançamento nasce com a pontuação nominal e a **revalidação do mês** (sessão de administrador) aplica as regras do dia. |
 
@@ -210,7 +208,7 @@ salva sem o PDF (aviso amarelo).
 - `fechamento.html` — apaga os PDFs do 360 do mês fechado.
 - `admin.html` — campo **Matrícula** no cadastro do usuário.
 - Menus do perfil Fiscal em todas as páginas.
-- `VISA/admin.html` — checkbox "🔄 Participante da Transição 360" e selo na lista de usuários.
+- `VISA/admin.html` — checkbox de habilitação ao Lançamento manual do 360 (campo `transicao360`) e selo na lista de usuários.
 
 ## 7. Diagnóstico (`diagnostico-360.html`)
 
@@ -229,7 +227,7 @@ CVS) e um checklist por regra:
 |---|---|
 | INS-01…05 | regulado; data (≥ 03/11/2026, mês/ano, não futura em relação à gravação); documento no catálogo; nº do documento; entrega coerente com o tipo (+ marca 📭 nos lançamentos) |
 | INS-06/07 | CNAEs na tabela de competência e **no cadastro de atividades do regulado** (`data/reg`, cadastro de hoje) |
-| INS-08…11 | fiscais (sem repetição, autor na lista); participante 360 gravado × `usuarios.transicao360` de hoje; `editores`/`chaves`; modalidade |
+| INS-08…11 | fiscais (sem repetição, autor na lista); fiscal habilitado gravado × `usuarios.transicao360` de hoje; `editores`/`chaves`; modalidade |
 | INS-12/13 | outra inspeção 360 do mesmo regulado e dia (mesmo documento e nº = dobro); mesma visita vinda do CVS (🚨 só se CVS e 360 estiverem homologados) |
 | LAN-01/02 | lista `lancamentos` × `manuais` (faltando/órfão); quantidade pelo recálculo nominal |
 | LAN-03 | campo a campo × `montarDocLancamento360` (campos que dependem da tabela de hoje — complexidade, pontos/dispositivo nominais, tipo, origem do CNAE — viram ⚠️) |

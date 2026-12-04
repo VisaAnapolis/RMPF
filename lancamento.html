@@ -304,7 +304,7 @@
     if (m.fiscal_email !== user.email) return 'Este lançamento pertence a outro fiscal.';
     if (ORIGENS_NAO_MANUAIS.includes(m.origem)) {
       return m.origem === 'insp360'
-        ? 'Este lançamento é do Lançamento 360 — ajuste-o por aquela página.'
+        ? 'Este lançamento é do Lançamento manual do 360 — ajuste-o por aquela página.'
         : 'Este lançamento vem do CVS/SIM — os ajustes são feitos no sistema de origem.';
     }
     if (!['rascunho', 'enviado', 'recusado'].includes(m.status)) {
@@ -404,7 +404,7 @@
       if (vistorias.length) {
         showAlert('info',
           `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) com pontuação (CVS, SIM ou Lançamento 360). O plantão fiscal não soma com ` +
+          `vistoria(s) com pontuação (CVS, SIM ou Lançamento manual do 360). O plantão fiscal não soma com ` +
           `vistorias no mesmo dia, por isso não dá para lançá-lo nesta data. ` +
           `Se alguma dessas vistorias foi registrada por engano, corrigindo-a o plantão fica liberado.`);
         btns.forEach(b => { b.disabled = false; });
@@ -435,7 +435,7 @@
       if (vistorias.length) {
         showAlert('info',
           `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) (CVS, SIM ou Lançamento 360). A operação fiscal não soma com vistorias no ` +
+          `vistoria(s) (CVS, SIM ou Lançamento manual do 360). A operação fiscal não soma com vistorias no ` +
           `mesmo dia, por isso não dá para lançá-la nesta data.`);
         btns.forEach(b => { b.disabled = false; });
         return;

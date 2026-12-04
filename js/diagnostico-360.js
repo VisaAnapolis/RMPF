@@ -21,14 +21,14 @@
 
   const REGRAS = [
     ['INS-01', 'Regulado informado'],
-    ['INS-02', 'Data da visita (formato, início da transição, mês/ano, não futura)'],
+    ['INS-02', 'Data da visita (formato, início do lançamento manual, mês/ano, não futura)'],
     ['INS-03', 'Documento lavrado no catálogo do 360'],
     ['INS-04', 'Nº do documento preenchido'],
     ['INS-05', 'Documento entregue coerente com o tipo'],
     ['INS-06', 'CNAEs na tabela de competência'],
     ['INS-07', 'CNAEs no cadastro de atividades do regulado'],
     ['INS-08', 'Fiscais (ao menos um, sem repetição, autor na lista)'],
-    ['INS-09', 'Participantes da Transição 360 × cadastro de usuários'],
+    ['INS-09', 'Fiscais do lançamento manual do 360 × cadastro de usuários'],
     ['INS-10', 'Editores e chaves de listagem'],
     ['INS-11', 'Modalidade "TRANSIÇÃO 360"'],
     ['INS-12', 'Duplicidade 360 × 360 (mesmo regulado e dia)'],
@@ -132,7 +132,7 @@
     } else {
       const [a, m] = data.split('-').map(Number);
       if (data < (ctx.dataInicio360 || '2026-11-03')) {
-        achar('INS-02', 'erro', `Visita em ${data}, antes do início da Transição 360 (${ctx.dataInicio360}).`, { ...docInsp, campo: 'data', gravado: data, correcao: 'revisar' });
+        achar('INS-02', 'erro', `Visita em ${data}, antes do início do lançamento manual do 360 (${ctx.dataInicio360}).`, { ...docInsp, campo: 'data', gravado: data, correcao: 'revisar' });
       }
       if (Number(insp.mes) !== m || Number(insp.ano) !== a) {
         achar('INS-02', 'erro', `mes/ano gravados (${insp.mes}/${insp.ano}) não batem com a data ${data}.`,
@@ -566,7 +566,7 @@
   function relatorioMarkdown(resultados, meta) {
     const t = _totais(resultados);
     const L = [];
-    L.push(`# Diagnóstico do Lançamento 360`);
+    L.push(`# Diagnóstico do Lançamento manual do 360`);
     L.push('');
     L.push(`- Gerado em: ${meta.gerado_em} (Brasília) por ${meta.usuario || '—'} · RMPF v${meta.versao_app || '—'} · diagnóstico v${VERSAO_DIAGNOSTICO}`);
     L.push(`- Filtro: ${meta.filtro}`);
