@@ -44,6 +44,24 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.51.0</span>
+            <span class="badge-date">03/12/2026 &agrave;s 23:54</span>
+          </div>
+          <div class="changelog-title">Lan&ccedil;amento 360: PDF do 360 confere as assinaturas dos fiscais e do contribuinte</div>
+          <ul class="changelog-changes">
+            <li><strong>PDF do 360 no lugar do link</strong> &mdash; no Lan&ccedil;amento 360, o fiscal pode anexar (opcional) o PDF baixado do 360. O sistema l&ecirc; o PDF no pr&oacute;prio navegador, confere n&ordm;, CNPJ e data com o que foi digitado e verifica se h&aacute; <em>tra&ccedil;o de assinatura</em> no quadro de cada fiscal (foto do papel) e do contribuinte (tablet). O nome e o carimbo impressos n&atilde;o contam como assinatura. Ao lado de cada fiscal aparece &#9989; (assinou), &#9888;&#65039; (conferir no PDF) ou &#10060; (em branco/ausente).</li>
+            <li><strong>Nunca bloqueia nem muda pontos</strong> &mdash; assinatura faltando s&oacute; tira o &#9989;. Qualquer fiscal-360 da equipe pode anexar, trocar ou retirar o PDF at&eacute; a decis&atilde;o da chefia.</li>
+            <li><strong>Sai a pergunta &ldquo;Documento entregue?&rdquo;</strong> &mdash; a entrega passa a ser a assinatura do contribuinte no PDF: quadro em branco ou ausente marca &#128237;; sem PDF, nada &eacute; marcado.</li>
+            <li><strong>Confer&ecirc;ncia e Meus Lan&ccedil;amentos</strong> &mdash; a linha n&atilde;o muda: s&oacute; um &iacute;cone &#9997;&#65039; no Status (verde = todos assinaram; amarelo = falta ou conferir; cinza = sem PDF). Clicar mostra o detalhe e &ldquo;&#128196; Abrir PDF&rdquo;. O documento/n&ordm; tamb&eacute;m abre o PDF. O link do portal 360 n&atilde;o &eacute; mais exibido e o selo &ldquo;360&rdquo; saiu da coluna Status da Confer&ecirc;ncia (a Origem da demanda j&aacute; diz TRANSI&Ccedil;&Atilde;O 360).</li>
+            <li><strong>Armazenamento</strong> &mdash; o PDF vai compactado (~0,9 MB em vez de 4,8 MB) e &eacute; apagado no fechamento do m&ecirc;s; o resultado da confer&ecirc;ncia fica guardado no lan&ccedil;amento.</li>
+            <li><strong>Matr&iacute;cula</strong> &mdash; novo campo no cadastro de usu&aacute;rios (Admin), aprendido automaticamente do PDF quando o administrador abre a Confer&ecirc;ncia.</li>
+            <li><strong>Infraestrutura</strong> &mdash; CORS do Firebase Storage libera os dois endere&ccedil;os do site (visaanapolis e garrado), necess&aacute;rio para abrir o PDF; regras do Storage com a pasta <code>pdf360/</code> (VISA); o espelhamento para o site oficial tenta at&eacute; 3 vezes.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/pdf360-assinaturas.js</code> (novo), <code>js/utils.js</code>, <code>js/firestore.js</code>, <code>js/insp360.js</code>, <code>css/rmpf.css</code>, <code>lancamento-360.html</code>, <code>conferencia.html</code>, <code>meus-lancamentos.html</code>, <code>admin.html</code>, <code>fechamento.html</code>, <code>cors.json</code>, <code>.github/workflows/mirror.yml</code>, testes e <code>docs/lancamento-360.md</code>; <code>js/version.js</code> &mdash; 1.51.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.51.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.50.0</span>
             <span class="badge-date">03/12/2026 &agrave;s 20:31</span>
           </div>
