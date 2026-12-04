@@ -192,6 +192,18 @@
         <input class="form-control" id="edit-nome" disabled>
       </div>
       <div class="form-group">
+        <label class="form-label" for="edit-matricula">Matrícula</label>
+        <div style="display:flex;gap:8px">
+          <input class="form-control" id="edit-matricula" inputmode="numeric" maxlength="12" autocomplete="off"
+                 placeholder="Ex.: 4582">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-salvar-matricula">Salvar</button>
+        </div>
+        <div class="form-hint" id="edit-matricula-hint" style="font-size:.78rem;color:var(--cinzaT);margin-top:4px">
+          Usada para conferir a assinatura do fiscal no PDF do 360. Quando vazia, é preenchida sozinha
+          pela matrícula impressa no PDF (ao abrir a Conferência).
+        </div>
+      </div>
+      <div class="form-group">
         <label class="form-label" for="edit-perfil">Perfil</label>
         <select class="form-control" id="edit-perfil">
           <option value="Fiscal">Fiscal</option>
@@ -433,6 +445,8 @@
     document.getElementById('edit-email-display').value = email;
     document.getElementById('edit-nome').value          = u.nome || '';
     document.getElementById('edit-perfil').value         = u.perfil || 'Fiscal';
+    document.getElementById('edit-matricula').value      = u.matricula || '';
+    document.getElementById('edit-matricula-hint').dataset.origem = u.matricula_origem || '';
 
     const statusVal = u.ativo === false ? 'Inativo' : 'Ativo';
     document.getElementById('edit-status').value = statusVal;
@@ -488,6 +502,25 @@
       document.getElementById('modal-lista').style.display = 'none';
     });
   });
+  // Matrícula (conferência das assinaturas do PDF do 360). Pelas rules do
+  // VISA, só o Master grava no cadastro de outro usuário.
+  document.getElementById('btn-salvar-matricula').addEventListener('click', async () => {
+    const email = document.getElementById('edit-email').value;
+    const mat = document.getElementById('edit-matricula').value.replace(/\D/g, '');
+    const box = document.getElementById('edit-alert');
+    try {
+      await db_updateUsuario(email, { matricula: mat || null, matricula_origem: mat ? 'admin' : null });
+      const u = _todosUsuarios.find(x => (x.email || x.id) === email);
+      if (u) { u.matricula = mat || null; u.matricula_origem = mat ? 'admin' : null; }
+      document.getElementById('edit-matricula').value = mat;
+      box.innerHTML = alerta('ok', mat ? `Matrícula ${escHtml(mat)} salva.` : 'Matrícula retirada.');
+    } catch (e) {
+      box.innerHTML = alerta('warn', /permission/i.test(e.message)
+        ? 'Só o Master pode alterar o cadastro de outro usuário.'
+        : 'Não foi possível salvar agora (' + escHtml(e.message) + ').');
+    }
+  });
+
   document.getElementById('filtro-usuario').addEventListener('input', e => {
     renderTabela(e.target.value);
   });

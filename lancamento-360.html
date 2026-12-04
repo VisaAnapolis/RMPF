@@ -52,7 +52,9 @@
         <div id="regulado-selecionado" class="i360-nota" style="margin-top:6px"></div>
       </div>
 
-      <div class="form-row cols-3">
+      <!-- "Documento entregue?" saiu: a entrega é comprovada pela assinatura do
+           contribuinte no PDF do 360 anexado abaixo (opcional). -->
+      <div class="form-row cols-2">
         <div class="form-group">
           <label class="form-label required" for="f-data">Data da visita</label>
           <input type="date" class="form-control" id="f-data" min="2026-11-03">
@@ -60,15 +62,6 @@
         <div class="form-group">
           <label class="form-label" for="f-modalidade">Modalidade (OS)</label>
           <input type="text" class="form-control" id="f-modalidade" readonly>
-        </div>
-        <div class="form-group">
-          <label class="form-label required" for="f-entregue">Documento entregue?</label>
-          <select class="form-control" id="f-entregue">
-            <option value="">— selecione —</option>
-            <option value="sim">Sim</option>
-            <option value="nao">Não</option>
-            <option value="na" hidden>Não se aplica</option>
-          </select>
         </div>
       </div>
 
@@ -118,17 +111,18 @@
         </div>
       </div>
 
-      <!-- Endereço da inspeção no portal 360 (como o anexo das Ocorrências):
-           a chefia abre o documento direto da Conferência. -->
+      <!-- PDF do documento baixado do 360 (opcional): o app confere no próprio
+           navegador o traço da assinatura de cada fiscal e do contribuinte
+           (js/pdf360-assinaturas.js). A assinatura do contribuinte comprova a
+           entrega do documento. O arquivo fica guardado (compactado) só até o
+           fechamento do mês. -->
       <div class="form-group">
-        <label class="form-label" for="f-link360">🔗 Link da inspeção no portal 360 <span class="i360-nota">(opcional)</span></label>
-        <input type="url" class="form-control" id="f-link360" autocomplete="off" inputmode="url"
-               placeholder="No site do 360, abra a inspeção, toque na barra de endereço do navegador, copie e cole aqui">
-        <div id="link360-status" class="i360-link-status" style="display:none"></div>
+        <label class="form-label" for="f-pdf360">📄 PDF do documento (baixado do 360) <span class="i360-nota">(opcional)</span></label>
+        <input type="file" class="form-control" id="f-pdf360" accept="application/pdf,.pdf">
+        <div id="pdf360-status" class="i360-pdf-status" style="display:none"></div>
         <div class="i360-nota" style="margin-top:4px">
-          Como copiar: abra a inspeção no portal 360 → toque na <strong>barra de endereço</strong> do navegador (lá em cima) →
-          <strong>Copiar</strong> → volte aqui, toque no campo e <strong>Colar</strong>. Começa com
-          <code>https://360.anapolis.go.gov.br/</code>.
+          Anexar o PDF é opcional, mas permite à gerência conferir as assinaturas — e a assinatura do
+          contribuinte comprova que o documento foi entregue.
         </div>
       </div>
 
@@ -172,6 +166,7 @@
 <script src="js/plantao-escala.js"></script>
 <script src="js/visa-import.js"></script>
 <script src="js/insp360.js"></script>
+<script src="js/pdf360-assinaturas.js"></script>
 <script>
 (function () {
   'use strict';
@@ -200,6 +195,14 @@
   // Ciência do fiscal ("Salvar assim mesmo") para a inspeção exatamente como
   // está no formulário: mudar qualquer campo pede a ciência de novo.
   let _cienteAssinatura = null;
+  // PDF do documento (opcional). `_pdf` = arquivo escolhido agora
+  // { arquivo, leitura } (leitura = Pdf360.lerPdf360); `_pdfGravado` = o que
+  // a inspeção em edição já tem { resumo, pdf360 }; `_pdfRetirar` = o fiscal
+  // retirou o PDF gravado (apaga ao salvar).
+  let _pdf = null;
+  let _pdfGravado = null;
+  let _pdfRetirar = false;
+  let _seqPdf = 0;
 
   function buildSidebar(perfil) {
     const links = perfil === 'Administrador'
@@ -381,20 +384,128 @@
     box.appendChild(div);
     atualizarSelos();
   }
+  const ICONE_ASS = { ok: ['✅', 'Assinatura conferida no PDF'], conferir: ['⚠️', 'Assinatura a conferir no PDF'],
+    branco: ['❌', 'Quadro de assinatura em branco no PDF'], ausente: ['❌', 'Assinatura não encontrada no PDF'] };
   function atualizarSelos() {
+    const r = resumoPdfAtual();
     for (const linha of $('fiscais-linhas').children) {
       const email = linha.querySelector('select').value;
       const f = fiscais.find(x => x.email === email);
-      linha.querySelector('[data-selo]').innerHTML = f && ehParticipante360(f) ? '<span class="badge badge-360">360</span>' : '';
+      let html = f && ehParticipante360(f) ? '<span class="badge badge-360">360</span>' : '';
+      const a = r && f ? r.fiscais.find(x => x.email === f.email) : null;
+      if (a && ICONE_ASS[a.status]) {
+        html += `<span class="i360-ass" title="${escHtml(ICONE_ASS[a.status][1])}" aria-label="${escHtml(ICONE_ASS[a.status][1])}">${ICONE_ASS[a.status][0]}</span>`;
+      }
+      linha.querySelector('[data-selo]').innerHTML = html;
     }
   }
   function fiscaisDoForm() {
     const out = [];
     for (const sel of $('fiscais-linhas').querySelectorAll('select')) {
       const f = fiscais.find(x => x.email === sel.value);
-      if (f) out.push({ nome: f.nome || f.email, email: f.email, eh360: ehParticipante360(f) });
+      if (f) out.push({ nome: f.nome || f.email, email: f.email, eh360: ehParticipante360(f), matricula: f.matricula || null });
     }
     return out;
+  }
+
+  // ── PDF do documento (assinaturas) ─────────────────────
+  function ctxPdf() {
+    return {
+      fiscais: fiscaisDoForm(),
+      numeroDoc: $('f-numero-doc').value.trim(),
+      cnpj: regulado ? regulado.documento : '',
+      data: $('f-data').value || '',
+    };
+  }
+  // Resumo das assinaturas para a equipe e os dados ATUAIS do formulário:
+  // PDF escolhido agora, ou o já gravado (recalculado), ou null.
+  function resumoPdfAtual() {
+    if (_pdf && _pdf.leitura) return Pdf360.resumoAssinaturas(_pdf.leitura, ctxPdf());
+    if (_pdfGravado && _pdfGravado.resumo && !_pdfRetirar) return Pdf360.recalcularResumo(_pdfGravado.resumo, ctxPdf());
+    return null;
+  }
+  // Entrega do documento = assinatura do contribuinte no PDF. Sem PDF: não
+  // comprovada (sem 📭). Só vale para documento entregue ao estabelecimento.
+  function entregueDoPdf(r, documento, data) {
+    if (!r || !documento || !window.insp360ExigeEntrega(documento, data || hojeISO())) return null;
+    const st = r.responsavel && r.responsavel.status;
+    return st === 'branco' || st === 'ausente' ? false : true;
+  }
+  function atualizarStatusPdf() {
+    const box = $('pdf360-status');
+    const r = resumoPdfAtual();
+    const temGravado = _pdfGravado && _pdfGravado.resumo && !_pdfRetirar && !_pdf;
+    if (_pdf && _pdf.lendo) {
+      box.style.display = ''; box.className = 'i360-pdf-status lendo';
+      box.textContent = '⏳ Lendo o PDF e conferindo as assinaturas…';
+    } else if (_pdf && _pdf.erro) {
+      box.style.display = ''; box.className = 'i360-pdf-status erro';
+      box.innerHTML = '⚠️ ' + escHtml(_pdf.erro);
+    } else if (r) {
+      box.style.display = ''; box.className = 'i360-pdf-status ' + (r.completo ? 'ok' : 'falta');
+      const faltam = r.fiscais.filter(f => f.status !== 'ok').map(f => `${nomeCurto(f.nome)} (${f.status === 'conferir' ? 'conferir' : f.status === 'branco' ? 'em branco' : 'não encontrada'})`);
+      let txt = (r.completo ? '✅ ' : '⚠️ ') + escHtml(Pdf360.textoResumo(r));
+      if (faltam.length) txt += '<br>Falta: ' + faltam.map(escHtml).join(', ');
+      if (r.responsavel && r.responsavel.status !== 'ok') {
+        txt += '<br>' + (r.responsavel.status === 'conferir'
+          ? 'Contribuinte: assinatura a conferir no PDF.'
+          : '📭 Sem a assinatura do contribuinte, o documento fica marcado como <strong>não entregue</strong>.');
+      }
+      if (temGravado) txt += `<div style="margin-top:4px"><button type="button" class="btn btn-default btn-sm" id="btn-pdf-retirar">Retirar o PDF anexado</button></div>`;
+      box.innerHTML = txt;
+    } else if (_pdfRetirar) {
+      box.style.display = ''; box.className = 'i360-pdf-status lendo';
+      box.textContent = 'O PDF anexado será retirado ao salvar.';
+    } else {
+      box.style.display = 'none'; box.innerHTML = '';
+    }
+    atualizarSelos();
+  }
+  async function escolherPdf() {
+    const arq = $('f-pdf360').files && $('f-pdf360').files[0];
+    const seq = ++_seqPdf;
+    if (!arq) { _pdf = null; atualizarStatusPdf(); agendarCalculo(); return; }
+    if (arq.size > 25 * 1024 * 1024) {
+      _pdf = { arquivo: null, erro: `O arquivo tem ${(arq.size / 1024 / 1024).toFixed(1)} MB — escolha o PDF baixado do 360.` };
+      atualizarStatusPdf(); return;
+    }
+    _pdf = { arquivo: arq, lendo: true };
+    atualizarStatusPdf();
+    try {
+      const leitura = await Pdf360.lerPdf360(arq);
+      if (seq !== _seqPdf) return;
+      if (!leitura.reconhecido) {
+        _pdf = { arquivo: null, erro: 'Não reconheci este PDF como documento do 360 (não achei os quadros de assinatura). Baixe o PDF do documento no 360 e escolha de novo.' };
+      } else {
+        _pdf = { arquivo: arq, leitura };
+        _pdfRetirar = false;
+      }
+    } catch (e) {
+      if (seq !== _seqPdf) return;
+      console.error(e);
+      _pdf = { arquivo: null, erro: 'Não consegui ler o PDF (' + (e && e.message ? e.message : e) + ').' };
+    }
+    atualizarStatusPdf();
+    agendarCalculo();
+  }
+
+  // Depois de salvar: envia o PDF (compactado) ou apaga o retirado. Uma falha
+  // aqui não desfaz a inspeção — avisa e o fiscal reenvia pelo Editar.
+  async function enviarPdfDepoisDeSalvar(r, pdfEscolhido, gravadoAntes, retirar) {
+    if (pdfEscolhido && pdfEscolhido.arquivo && pdfEscolhido.leitura) {
+      const gz = await Pdf360.compactarGzip(pdfEscolhido.arquivo).catch(() => null);
+      await db_uploadPdf360({
+        numero: r.numero, mes: r.mes, ano: r.ano,
+        blob: gz || pdfEscolhido.arquivo, compactado: !!gz,
+        bytesOriginal: pdfEscolhido.arquivo.size, ids: r.idsEditaveis,
+      });
+      const novo = db_pdf360Path(r.numero, r.mes, r.ano, !!gz);
+      if (gravadoAntes && gravadoAntes.path && gravadoAntes.path !== novo) {
+        await db_apagarArquivoPdf360(gravadoAntes.path).catch(() => {});
+      }
+    } else if (retirar && gravadoAntes && gravadoAntes.path) {
+      await db_apagarArquivoPdf360(gravadoAntes.path);
+    }
   }
 
   // ── Formulário → inspeção ──────────────────────────────
@@ -406,37 +517,39 @@
       data: $('f-data').value || '',
       documento: $('f-documento').value,
       numeroDoc: $('f-numero-doc').value.trim(),
-      // null = não informado (a validação cobra); o cálculo de prévia trata como entregue.
-      // 'na' = documento que não se entrega ao estabelecimento (campo desativado).
-      entregue: $('f-entregue').value === '' ? null : $('f-entregue').value !== 'nao',
+      // Entrega = assinatura do contribuinte no PDF do 360 (entregueDoPdf).
+      entregue: null,
       cnae: cnaeDoTexto($('f-cnae').value),
       cnaesExtras: extras.slice(),
       fiscais: fiscaisDoForm(),
-      link360: $('f-link360').value.trim(),
+      // Link do portal 360 (campo antigo, saiu do formulário): a edição
+      // preserva o que já estava gravado.
+      link360: editando && editando.link_360 ? editando.link_360 : '',
     };
   }
-
-  // "Documento entregue?" só vale para documento que se entrega ao
-  // estabelecimento (vistoria e coleta — insp360ExigeEntrega). Nos demais o
-  // campo fica desativado em "Não se aplica"; ao voltar para um desses
-  // documentos reativa vazio, para o fiscal responder de novo.
-  function atualizarCampoEntregue() {
-    const sel = $('f-entregue');
-    const exige = !$('f-documento').value ||
-      window.insp360ExigeEntrega($('f-documento').value, $('f-data').value || hojeISO());
-    if (!exige) {
-      sel.value = 'na';
-      sel.disabled = true;
-    } else if (sel.disabled) {
-      sel.disabled = false;
-      sel.value = '';
+  // Inspeção completa para gravar: formulário + assinaturas do PDF.
+  function lerInspecao() {
+    const insp = lerFormulario();
+    const r = resumoPdfAtual();
+    insp.entregue = entregueDoPdf(r, insp.documento, insp.data);
+    if (_pdf && _pdf.leitura) {
+      insp.assinaturas360 = r;
+      insp.pdf360 = null;                 // o novo arquivo sobe depois de salvar
+    } else if (_pdfRetirar) {
+      insp.assinaturas360 = null;
+      insp.pdf360 = null;
+    } else if (_pdfGravado && _pdfGravado.resumo) {
+      insp.assinaturas360 = r;            // equipe pode ter mudado: recalculado
+    } else {
+      insp.assinaturas360 = null;
     }
+    return insp;
   }
 
   // Pendências para salvar (js/insp360.js › validarInspecao360): tudo o que a
   // chefia precisa para conferir o lançamento. Destaca os campos com problema.
   const CAMPOS_VALIDADOS = ['f-regulado-busca', 'f-data', 'f-documento', 'f-numero-doc',
-    'f-entregue', 'f-cnae', 'f-cnae-extra', 'fiscais-linhas', 'f-link360'];
+    'f-cnae', 'f-cnae-extra', 'fiscais-linhas'];
   function validar(insp, destacar) {
     const erros = validarInspecao360(insp, { cnaeMap, hoje: hojeISO(), usuarioEmail: user.email, atividadesRegulado });
     if (destacar) {
@@ -466,7 +579,7 @@
 
   async function calcular() {
     const seq = ++_seqCalc;
-    const insp = lerFormulario();
+    const insp = lerInspecao();
     ultimoCalc = null;
     atualizarBotaoSalvar();
     if (!insp.data || !insp.documento || !insp.cnae || !insp.fiscais.length) {
@@ -534,8 +647,8 @@
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       `<strong>Modalidade:</strong> ${escHtml(MODALIDADE_360)} · <strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (insp.entregue === false && window.documentoExigeEntrega(calc.tipoInfo.tipo_codigo)) {
-      html += alerta('warn', '📭 Documento marcado como <strong>não entregue</strong>. ' +
-        'Se foi entregue, troque para <strong>Sim</strong> antes de salvar.');
+      html += alerta('warn', '📭 O PDF anexado <strong>não tem a assinatura do contribuinte</strong>: o documento vai ' +
+        'marcado como <strong>não entregue</strong>. Se ele assinou, baixe de novo o PDF do 360 e anexe.');
     }
     if (calc.extrasDesconsiderados.length) {
       html += alerta('info', (calc.tipoInfo.tipo_codigo === 'VIS'
@@ -609,26 +722,13 @@
     atualizarBotoesLista();
   }
   function marcarAlterado() { if (!_formAtivo) definirFormAtivo(true); }
-  // Situação do link do portal 360 logo abaixo do campo: anexado (com atalho
-  // para abrir e conferir), endereço não reconhecido ou nada (campo vazio).
-  function atualizarStatusLink360() {
-    const v = $('f-link360').value.trim();
-    const box = $('link360-status');
-    if (!v) { box.style.display = 'none'; box.innerHTML = ''; return; }
-    box.style.display = '';
-    box.className = 'i360-link-status ' + (window.insp360LinkValido(v) ? 'ok' : 'erro');
-    box.innerHTML = window.insp360LinkValido(v)
-      ? '✅ <strong>Link do documento anexado.</strong>' + window.insp360LinkHtml(v).replace('🔗 360', 'Abrir no 360 para conferir ↗')
-      : '⚠️ Este endereço não é do portal 360 — copie da barra do navegador com a inspeção aberta no 360.';
-  }
-
   // ── Salvar ─────────────────────────────────────────────
   async function salvar() {
     if (!podeSalvar) return;
     await _ativPromise;           // atividades do regulado ainda chegando
     // Validação primeiro, sobre o formulário atual: tudo o que a chefia precisa
     // para conferir tem de estar informado.
-    const pendencias = validar(lerFormulario(), true);
+    const pendencias = validar(lerInspecao(), true);
     if (pendencias.length) {
       showAlert('info', '<strong>Quase lá — para salvar, falta:</strong><br>' +
         pendencias.map(e => '• ' + escHtml(e.msg)).join('<br>'));
@@ -682,8 +782,15 @@
       return;
     }
 
+    if (_pdf && _pdf.lendo) {
+      showAlert('info', '⏳ Aguarde terminar a leitura do PDF e salve de novo.');
+      return;
+    }
     const btn = $('btn-salvar');
     btn.disabled = true; btn.textContent = '⏳ Salvando…';
+    const pdfEscolhido = _pdf && _pdf.leitura ? _pdf : null;
+    const gravadoAntes = _pdfGravado && _pdfGravado.pdf360 ? _pdfGravado.pdf360 : null;
+    const retirar = _pdfRetirar;
     try {
       const r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
       let msg = `Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
@@ -693,10 +800,23 @@
           'já conferidos ficaram como estavam.';
       }
       if (insp.entregue === false && window.insp360ExigeEntrega(insp.documento, insp.data)) {
-        msg += '<br>📭 Inspeção salva com o documento marcado como <strong>não entregue</strong>.';
+        msg += '<br>📭 O PDF não tem a assinatura do contribuinte: documento marcado como <strong>não entregue</strong>.';
+      }
+      let tipoAlerta = 'ok';
+      if (pdfEscolhido || retirar) {
+        btn.textContent = '⏳ Enviando o PDF…';
+        try {
+          await enviarPdfDepoisDeSalvar(r, pdfEscolhido, gravadoAntes, retirar);
+          if (pdfEscolhido) msg += '<br>📄 PDF anexado — as assinaturas ficam visíveis para a chefia na Conferência.';
+        } catch (e) {
+          console.error('[360] PDF:', e);
+          tipoAlerta = 'warn';
+          msg += '<br>⚠️ A inspeção foi salva, mas o PDF não subiu agora (' + escHtml(e.message || String(e)) +
+            '). As assinaturas conferidas ficaram gravadas; abra a inspeção pelo Editar e anexe o PDF de novo.';
+        }
       }
       _cienteAssinatura = null;
-      showAlert('ok', msg);
+      showAlert(tipoAlerta, msg);
       limpar(true);
       $('l-mes').value = mes; $('l-ano').value = ano;
       listar();
@@ -728,8 +848,6 @@
     $('f-data').value = hojeISO();
     $('f-documento').value = '';
     $('f-numero-doc').value = '';
-    $('f-entregue').value = '';
-    $('f-entregue').disabled = false;
     limparDestaques();
     $('f-cnae').value = '';
     $('f-cnae-extra').value = '';
@@ -738,8 +856,9 @@
     addLinhaFiscal(user.perfil === 'Fiscal' ? user.email : '', user.perfil === 'Fiscal');
     addLinhaFiscal('');
     if (!manterAlerta) $('alert-area').innerHTML = '';
-    $('f-link360').value = '';
-    atualizarStatusLink360();
+    _pdf = null; _pdfGravado = null; _pdfRetirar = false; _seqPdf++;
+    $('f-pdf360').value = '';
+    atualizarStatusPdf();
     definirFormAtivo(false);
     calcular();
   }
@@ -798,16 +917,19 @@
     $('f-data').value = i.data;
     $('f-documento').value = i.documento;
     $('f-numero-doc').value = i.numero_documento || '';
-    atualizarCampoEntregue();
-    if (!$('f-entregue').disabled) $('f-entregue').value = i.entregue === false ? 'nao' : 'sim';
     $('f-cnae').value = i.cnae || '';
-    $('f-link360').value = i.link_360 || '';
-    atualizarStatusLink360();
+    _pdf = null; _pdfRetirar = false; _seqPdf++;
+    $('f-pdf360').value = '';
+    _pdfGravado = {
+      resumo: i.assinaturas_360 && Array.isArray(i.assinaturas_360.assinantes) ? i.assinaturas_360 : null,
+      pdf360: i.pdf360_path ? { path: i.pdf360_path, url: i.pdf360_url, gzip: !!i.pdf360_gzip, bytes: i.pdf360_bytes || null } : null,
+    };
     extras = (i.cnaes_extras || []).slice();
     renderCnaes();
     $('fiscais-linhas').innerHTML = '';
     for (const f of (i.fiscais || [])) addLinhaFiscal(f.email, false);
     if ((i.fiscais || []).length < 2) addLinhaFiscal('');
+    atualizarStatusPdf();
     $('alert-area').innerHTML = alerta('info', `Editando a inspeção <strong>${escHtml(i.numero)}</strong>. ` +
       'Você pode ajustá-la à vontade até a chefia decidir.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -887,8 +1009,7 @@
       const ex = ev.target.closest('[data-excluir]');
       if (ex) { excluir(ex.dataset.excluir); }
     });
-    ['f-data', 'f-documento'].forEach(id => $(id).addEventListener('change', atualizarCampoEntregue));
-    ['f-data', 'f-documento', 'f-entregue', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', agendarCalculo));
+    ['f-data', 'f-documento', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', () => { atualizarStatusPdf(); agendarCalculo(); }));
     $('f-numero-doc').addEventListener('input', agendarCalculo);
     $('f-cnae').addEventListener('change', agendarCalculo);
     $('f-cnae').addEventListener('input', agendarCalculo);
@@ -908,11 +1029,16 @@
       agendarCalculo();
     });
     $('f-cnae-extra').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarExtra(); } });
-    $('fiscais-linhas').addEventListener('change', () => { atualizarSelos(); agendarCalculo(); });
+    $('fiscais-linhas').addEventListener('change', () => { atualizarStatusPdf(); agendarCalculo(); });
     $('btn-add-fiscal').addEventListener('click', () => addLinhaFiscal(''));
     $('btn-salvar').addEventListener('click', salvar);
     $('btn-limpar').addEventListener('click', () => limpar(false));
-    $('f-link360').addEventListener('input', atualizarStatusLink360);
+    $('f-pdf360').addEventListener('change', escolherPdf);
+    $('pdf360-status').addEventListener('click', (ev) => {
+      if (!ev.target.closest('#btn-pdf-retirar')) return;
+      if (!confirm('Retirar o PDF anexado a esta inspeção? As assinaturas conferidas saem junto.')) return;
+      _pdfRetirar = true; atualizarStatusPdf(); agendarCalculo();
+    });
     // Qualquer mudança no formulário reativa o Salvar depois de um salvamento.
     ['input', 'change'].forEach(ev => $('form-360').addEventListener(ev, marcarAlterado));
     $('form-360').addEventListener('click', (ev) => {

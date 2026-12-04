@@ -1893,6 +1893,185 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 window.documentoExigeEntrega = documentoExigeEntrega;
 window.docNaoEntregueHtml    = docNaoEntregueHtml;
 
+// ── Assinaturas do PDF do 360 (ícone ✍️) ────────────────────────────────
+// Lançamento 360 com o PDF do documento anexado: o app conferiu no PDF o
+// traço da assinatura de cada fiscal e do contribuinte (js/pdf360-
+// assinaturas.js) e gravou o resumo em `assinaturas_360`. Na tabela, um
+// ícone só, do tamanho do 📭 (a cara da página não muda):
+//   verde   = todos os fiscais e o contribuinte assinaram (e nº/CNPJ/data batem);
+//   amarelo = falta assinatura ou há uma para conferir no PDF;
+//   cinza   = PDF não anexado (só em documento entregue ao estabelecimento).
+// Clicar abre a janela com o detalhe e o "Abrir PDF" (até o fechamento).
+const _ASS360_ROTULO = {
+  ok: '✅', conferir: '⚠️', branco: '❌', ausente: '❌',
+};
+const _ASS360_TEXTO = {
+  ok: '', conferir: 'conferir no PDF', branco: 'quadro de assinatura em branco', ausente: 'assinatura não encontrada no PDF',
+};
+
+function assinaturas360Estado(m) {
+  if (!m || m.origem !== 'insp360') return null;
+  const r = m.assinaturas_360;
+  if (r && typeof r === 'object' && Array.isArray(r.fiscais)) return r.completo ? 'ok' : 'falta';
+  return documentoExigeEntrega(m.tipo_codigo) ? 'sem' : null;
+}
+
+function _ass360Resumo(r) {
+  if (!r) return 'PDF do 360 não anexado — entrega não comprovada';
+  const ok = r.fiscais.filter(f => f.status === 'ok').length;
+  const n = r.fiscais.length;
+  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte`;
+  const partes = [`${ok}/${n} fiscais assinaram`];
+  partes.push(r.regulado_ok ? 'contribuinte assinou'
+    : (r.responsavel && r.responsavel.status === 'conferir') ? 'assinatura do contribuinte a conferir'
+    : 'falta a assinatura do contribuinte');
+  if (r.documento_confere === false) partes.push('nº/CNPJ/data do PDF não conferem');
+  return partes.join(' · ');
+}
+
+function assinaturas360Html(m) {
+  const estado = assinaturas360Estado(m);
+  if (!estado) return '';
+  const r = estado === 'sem' ? null : m.assinaturas_360;
+  const dica = _ass360Resumo(r) + ' — clique para ver';
+  return ` <span class="ass360 ass360-${estado}" role="button" tabindex="0"` +
+    ` title="${escHtml(dica)}" aria-label="${escHtml(dica)}"` +
+    ` data-ass360-id="${escHtml(m.id || '')}">✍️</span>`;
+}
+
+// Registro dos lançamentos exibidos (a janela lê o resumo daqui, sem
+// repetir o objeto no HTML). As páginas chamam ao redesenhar a tabela.
+const _ass360Docs = new Map();
+function registrarAssinaturas360(lista) {
+  for (const m of (lista || [])) if (m && m.id) _ass360Docs.set(m.id, m);
+}
+
+function _fmtQuando360(q) {
+  if (!q) return '';
+  const [d, h] = String(q).split(' ');
+  const p = d.split('-');
+  return (h ? h.slice(0, 5) : '') + (p.length === 3 ? ` (${p[2]}/${p[1]})` : '');
+}
+
+function abrirAssinaturas360(id) {
+  const m = _ass360Docs.get(id);
+  if (!m) return;
+  _initAssinaturas360Modal();
+  const modal = document.getElementById('modal-ass360');
+  if (!modal) return;
+  const r = m.assinaturas_360 && Array.isArray(m.assinaturas_360.fiscais) ? m.assinaturas_360 : null;
+  const doc = (m.documento || '') + (m.numero ? ` nº ${m.numero}` : '');
+  modal.querySelector('#ass360-titulo').textContent = '✍️ Assinaturas' + (doc ? ' — ' + doc : '');
+  let html = '';
+  if (!r) {
+    html = '<p style="margin:0">O fiscal não anexou o PDF do 360 nesta inspeção, então a entrega ao contribuinte ' +
+      'e as assinaturas não foram conferidas pelo app. Se precisar, confira no próprio 360.</p>';
+  } else {
+    const linha = (ic, txt) => `<li style="margin:2px 0">${ic} ${txt}</li>`;
+    html += '<ul style="list-style:none;padding:0;margin:0 0 8px;line-height:1.6">';
+    for (const f of r.fiscais) {
+      const extra = f.status === 'ok'
+        ? [f.matricula ? 'mat. ' + escHtml(f.matricula) : '', escHtml(_fmtQuando360(f.quando))].filter(Boolean).join(' — ')
+        : `<strong style="color:#8a6100">${escHtml(_ASS360_TEXTO[f.status] || f.status)}</strong>`;
+      html += linha(_ASS360_ROTULO[f.status] || '❔', `${escHtml(f.nome)}${extra ? ' — ' + extra : ''}`);
+    }
+    const resp = r.responsavel || {};
+    const respExtra = resp.status === 'ok' ? escHtml(_fmtQuando360(resp.quando))
+      : `<strong style="color:#8a6100">${escHtml(_ASS360_TEXTO[resp.status] || 'sem assinatura')}</strong>`;
+    html += linha(_ASS360_ROTULO[resp.status] || '❌',
+      `Contribuinte${resp.nome ? ': ' + escHtml(resp.nome) : ''}${respExtra ? ' — ' + respExtra : ''}`);
+    html += '</ul>';
+    if (r.fiscais_extras && r.fiscais_extras.length) {
+      html += `<p class="text-muted" style="margin:0 0 6px;font-size:.85em">Também no PDF: ${r.fiscais_extras.map(f => escHtml(f.nome)).join(', ')}.</p>`;
+    }
+    const c = r.confere || {};
+    const bate = (v, rot) => v === false ? `<strong style="color:#b42318">${rot} não confere</strong>` : v === true ? `${rot} confere` : '';
+    const conf = [bate(c.numero, 'nº'), bate(c.cnpj, 'CNPJ'), bate(c.data, 'data')].filter(Boolean).join(' · ');
+    if (conf) html += `<p style="margin:0 0 6px;font-size:.85em;color:#5a6474">PDF ${escHtml(r.numero_pdf || '')}: ${conf}</p>`;
+    html += '<p class="text-muted" style="margin:0 0 8px;font-size:.8em">Conferência automática do traço no quadro de assinatura. ' +
+      'Não substitui assinatura digital. Nenhum caso altera a pontuação.</p>';
+  }
+  const apagado = m.pdf360_apagado_em || m.status === 'fechado';
+  if (m.pdf360_url && !apagado) {
+    html += `<button type="button" class="btn btn-outline btn-sm" id="ass360-abrir">📄 Abrir PDF</button>`;
+  } else if (r && (apagado || m.pdf360_path === null)) {
+    html += '<p class="text-muted" style="margin:0;font-size:.85em">📄 PDF apagado no fechamento do mês (as conferências acima ficam).</p>';
+  }
+  modal.querySelector('#ass360-body').innerHTML = html;
+  const btn = modal.querySelector('#ass360-abrir');
+  if (btn) btn.addEventListener('click', () => abrirPdf360(m.pdf360_url, !!m.pdf360_gzip, btn));
+  modal.style.display = 'flex';
+}
+
+// Abre o PDF numa nova aba. Guardado compactado (gzip): baixa e descompacta
+// no navegador — o Storage só devolve o arquivo. A aba é aberta já no
+// clique (senão o bloqueador de pop-up do celular impede).
+async function abrirPdf360(url, gzip, btn) {
+  if (!url) return;
+  if (!gzip) { window.open(url, '_blank', 'noopener'); return; }
+  const aba = window.open('', '_blank');
+  const rotulo = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Abrindo…'; }
+  try {
+    if (typeof DecompressionStream !== 'function') throw new Error('este navegador não descompacta arquivos — atualize-o');
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(resp.status === 404 ? 'o PDF já foi apagado' : 'HTTP ' + resp.status);
+    const blob = await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).blob();
+    const pdf = new Blob([blob], { type: 'application/pdf' });
+    const link = URL.createObjectURL(pdf);
+    if (aba) aba.location.href = link; else window.open(link, '_blank');
+    setTimeout(() => URL.revokeObjectURL(link), 5 * 60 * 1000);
+  } catch (e) {
+    if (aba) aba.close();
+    alert('Não foi possível abrir o PDF (' + (e && e.message ? e.message : e) + ').');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = rotulo; }
+  }
+}
+
+function _initAssinaturas360Modal() {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (document.getElementById('modal-ass360')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    `<div id="modal-ass360" class="modal-backdrop" style="display:none">` +
+    `<div class="modal" style="max-width:480px">` +
+    `<div class="modal-header"><span id="ass360-titulo">✍️ Assinaturas</span>` +
+    `<button class="modal-close" id="ass360-close" aria-label="Fechar">✕</button></div>` +
+    `<div class="modal-body" id="ass360-body"></div>` +
+    `<div class="modal-footer"><button class="btn btn-default" id="ass360-close2">Fechar</button></div>` +
+    `</div></div>`;
+  document.body.appendChild(wrap.firstElementChild);
+  const modal = document.getElementById('modal-ass360');
+  const hide = () => { modal.style.display = 'none'; };
+  document.getElementById('ass360-close').addEventListener('click', hide);
+  document.getElementById('ass360-close2').addEventListener('click', hide);
+  modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') hide();
+  });
+}
+
+function _onAssinaturas360Activate(e) {
+  const el = e.target && e.target.closest ? e.target.closest('.ass360') : null;
+  if (!el) return;
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  e.stopPropagation();
+  abrirAssinaturas360(el.dataset.ass360Id);
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', _onAssinaturas360Activate, true);
+  document.addEventListener('keydown', _onAssinaturas360Activate, true);
+}
+
+window.assinaturas360Estado    = assinaturas360Estado;
+window.assinaturas360Html      = assinaturas360Html;
+window.registrarAssinaturas360 = registrarAssinaturas360;
+window.abrirAssinaturas360     = abrirAssinaturas360;
+window.abrirPdf360             = abrirPdf360;
+
 // ── Sidebar retrátil (tablet/desktop) ───────────────────────────────────
 // Botão no fim do menu lateral recolhe o menu numa faixa só de ícones e
 // devolve. No tablet (tela de toque de 769 a 1366 px) o menu já abre

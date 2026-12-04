@@ -325,6 +325,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/version.js"></script>
 <script src="js/utils.js"></script>
@@ -606,12 +607,26 @@
         onProgresso: (i, n, f) => { btn.textContent = `⏳ ${i}/${n} — ${nomeAbrev(f.nome || f.email)}`; },
       });
       alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, `fechada`, label))
-        + avisoGeralHtml(res.competenciaGeral);
+        + avisoGeralHtml(res.competenciaGeral) + await limparPdfs360Mes(comp.mes, comp.ano);
     } catch (e) {
       alertEl.innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
     }
     window.scrollTo(0, 0);
     await carregarVisao(true);
+  }
+
+  // PDF do documento 360 (Lançamento 360): fica guardado só até o fechamento.
+  // Apaga os das inspeções do mês cujos lançamentos já estão todos fechados.
+  // Não trava o fechamento; o que falhar é refeito no próximo.
+  async function limparPdfs360Mes(mes, ano) {
+    if (!window.db_limparPdfs360 || typeof firebase.storage !== 'function') return '';
+    try {
+      const r = await window.db_limparPdfs360(mes, ano);
+      return r.apagados ? `<div class="text-muted" style="font-size:.85em;margin-top:4px">📄 ${r.apagados} PDF(s) do 360 apagado(s) do armazenamento (as assinaturas conferidas ficam).</div>` : '';
+    } catch (e) {
+      console.warn('[Fechamento] PDFs do 360:', e && e.message);
+      return '';
+    }
   }
 
   async function reabrirTodos() {
@@ -947,7 +962,8 @@
       _result = r.result;
       const extra = await aposAlterarFechamento();
       await loadFechamento();
-      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.`) + extra;
+      const pdfs = await limparPdfs360Mes(mes, ano);
+      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.`) + extra + pdfs;
       window.scrollTo(0, 0);
     } catch(e) {
       document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));

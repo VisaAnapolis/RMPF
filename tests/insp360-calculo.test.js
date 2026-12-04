@@ -541,7 +541,9 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.deepEqual(campos({ ...ok, data: '2026-11-02' }), ['f-data']);           // véspera do início
   assert.deepEqual(campos({ ...ok, data: '2026-11-03' }), []);                   // início da Transição 360
   assert.deepEqual(campos({ ...ok, documento: '' }), ['f-documento']);
-  assert.deepEqual(campos({ ...ok, entregue: null }), ['f-entregue']);
+  // "Documento entregue?" saiu do formulário: a entrega vem da assinatura do
+  // contribuinte no PDF do 360 (opcional) — sem resposta não bloqueia.
+  assert.deepEqual(campos({ ...ok, entregue: null }), []);
   // Link do portal 360: opcional, mas só do domínio oficial.
   const LINK = 'https://360.anapolis.go.gov.br/dashboard/vigilancia-sanitaria/VISA-FISCALIZACAO/inspecoes/detalhar/6b119d88920c9d8c1eb628b5';
   assert.deepEqual(campos({ ...ok, link360: '' }), []);
@@ -556,8 +558,7 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.ok(documentoComLink360Html(lanc).startsWith('<a href="' + LINK + '" target="_blank"'));
   assert.equal(documentoComLink360Html({ ...lanc, link_360: null }), documentoComNumeroHtml(lanc));
   assert.equal(documentoComLink360Html({ ...lanc, origem: 'visa_csv' }), documentoComNumeroHtml(lanc));
-  // A pergunta só vale para documento que se entrega (vistoria e coleta).
-  assert.deepEqual(campos({ ...ok, documento: 'TERMO DE COLETA DE AMOSTRA', entregue: null }), ['f-entregue']);
+  assert.deepEqual(campos({ ...ok, documento: 'TERMO DE COLETA DE AMOSTRA', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, documento: 'CERTIDÃO', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, documento: 'ANÁLISE DE PAS', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, documento: 'RELATÓRIO TÉCNICO', entregue: null }), []);
