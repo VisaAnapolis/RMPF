@@ -203,7 +203,7 @@ salva sem o PDF (aviso amarelo).
 ## 6. Telas afetadas
 
 - `lancamento-360.html` (nova) — formulário, cálculo ao vivo, "Minhas inspeções 360" com editar/excluir.
-- `meus-lancamentos.html`, `dashboard.html` — selo **360** (somente leitura, link "Editar no 360").
+- `meus-lancamentos.html`, `dashboard.html` — selo **360** (somente leitura, link "Editar no Lançamento 360").
 - `conferencia.html` — alerta **CVS×360** e ícone **✍️** das assinaturas (também em `meus-lancamentos.html`). O selo **360** saiu da coluna Status (dez/2026): a coluna "Origem da demanda" já mostra "TRANSIÇÃO 360"; continua só em Ações, no lugar do Homologar/Editar.
 - `fechamento.html` — apaga os PDFs do 360 do mês fechado.
 - `admin.html` — campo **Matrícula** no cadastro do usuário.

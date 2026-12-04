@@ -24,7 +24,7 @@ function visaAppSidebarLink() {
   // Sanitária). Sistema externo — abre sempre em nova guia.
   const url360 = 'https://360.anapolis.go.gov.br/dashboard/vigilancia-sanitaria/home';
   return `<a href="${url}"${alvo} class="sidebar-link sidebar-link--app-externo"><span class="icon">🏥</span>APP VISA</a>` +
-         `<a href="${url360}" target="_blank" rel="noopener" class="sidebar-link"><span class="icon">🔄</span>360</a>`;
+         `<a href="${url360}" target="_blank" rel="noopener" class="sidebar-link"><span class="icon">🌐</span>360</a>`;
 }
 
 // ── Lançamento 360: link da inspeção no portal 360 ───────────────────────
