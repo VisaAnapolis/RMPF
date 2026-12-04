@@ -2041,7 +2041,14 @@ async function abrirPdf360(url, gzip, btn) {
     setTimeout(() => URL.revokeObjectURL(link), 5 * 60 * 1000);
   } catch (e) {
     if (aba) aba.close();
-    alert('Não foi possível abrir o PDF (' + (e && e.message ? e.message : e) + ').');
+    const msg = e && e.message ? e.message : String(e);
+    // "Failed to fetch" / "Load failed" (Safari) = o Storage não liberou este
+    // endereço do site (CORS do bucket — README, "Configuração de CORS").
+    const cors = /failed to fetch|load failed|networkerror/i.test(msg);
+    alert('Não foi possível abrir o PDF (' + msg + ').' + (cors
+      ? '\n\nSe a internet está funcionando, o Firebase Storage não liberou este endereço do site ' +
+        '(configuração de CORS do bucket). Avise o administrador do sistema.'
+      : ''));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = rotulo; }
   }

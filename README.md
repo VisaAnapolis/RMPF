@@ -22,7 +22,7 @@ de expirar e congelar o site).
 
 ## 🔧 Configuração de CORS do Firebase Storage
 
-Para que o upload de anexos (PDFs) funcione a partir do GitHub Pages (`https://visaanapolis.github.io`), é necessário aplicar a configuração de CORS ao bucket do Firebase Storage **uma única vez**.
+Para que o upload de anexos (PDFs) e a abertura do PDF do 360 (que o navegador baixa e descompacta) funcionem a partir do GitHub Pages, é necessário aplicar a configuração de CORS ao bucket do Firebase Storage. O `cors.json` libera **os dois endereços do site**: `https://visaanapolis.github.io` (oficial) e `https://garrado.github.io` (o VISA e a cópia do RMPF). O comando **substitui** a configuração inteira do bucket — por isso os dois endereços ficam sempre juntos no arquivo.
 
 ### Pré-requisitos
 
@@ -45,4 +45,4 @@ gcloud storage buckets update gs://visam-3a30b.firebasestorage.app --cors-file=c
 gcloud storage buckets describe gs://visam-3a30b.firebasestorage.app --format="json(cors_config)"
 ```
 
-> ⚠️ Sem essa configuração, o Firebase Storage bloqueará os uploads com erro de CORS (ERR_FAILED), e os anexos não serão salvos.
+> ⚠️ Sem essa configuração, o Firebase Storage bloqueia o download pelo navegador: o "📄 Abrir PDF" do 360 dá "Failed to fetch" (visto em 04/12/2026, quando o bucket só liberava `garrado.github.io`).
