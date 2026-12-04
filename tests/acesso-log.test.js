@@ -85,9 +85,13 @@ test('sem e-mail não grava nada e nunca rejeita', async () => {
 
 test('conta em EMAILS_FORA_DO_LOG (desenvolvedor) não grava nada', async () => {
   const fonte = fs.readFileSync(path.join(RAIZ, 'js/acesso-log.js'), 'utf8');
-  const m = fonte.match(/EMAILS_FORA_DO_LOG = \['([^']+)'/);
+  const m = fonte.match(/EMAILS_FORA_DO_LOG = \[([^\]]+)\]/);
   assert.ok(m, 'lista EMAILS_FORA_DO_LOG não deveria estar vazia');
-  await window.rmpfRegistrarAcessoLog({ email: m[1].toUpperCase(), nome: 'Dev', grupo: 'Master' }, { db, pagina: 'dashboard.html' });
+  const emails = [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  assert.ok(emails.length >= 2, 'contas Master e Fiscal do desenvolvedor');
+  for (const email of emails) {
+    await window.rmpfRegistrarAcessoLog({ email: email.toUpperCase(), nome: 'Dev', grupo: 'Fiscal' }, { db, pagina: 'dashboard.html' });
+  }
   assert.equal(db.todos('rmpf_logs_paginas').length, 0);
   assert.equal(db.todos('rmpf_logs_acesso').length, 0);
 });
