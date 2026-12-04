@@ -11,7 +11,7 @@
 | Identificador | RN-RMPF-REGRAS-NEGOCIO-v1.0 |
 | Base | Código do app RMPF **v1.42.0** (05/11/2026), `changelog.html`, testes de `tests/` |
 | Substitui | `integracao-visa-rmpf.md`, `validacao-escala-plantao.md`, `firestore-indices.md`, `plano-melhoria-1-importacao-visa.md`, `mirror-sem-pat.md` (removidos; continuam no histórico do git) |
-| Companheiros | `docs/README.md` (arquitetura e índice) · `docs/lancamento-360.md` (detalhe do Lançamento 360) · VISA: `docs/DOC-WCVS-REGRAS-NEGOCIO-v2.0.md` |
+| Companheiros | `docs/README.md` (arquitetura e índice) · `docs/lancamento-360.md` (detalhe do Lançamento manual do 360) · VISA: `docs/DOC-WCVS-REGRAS-NEGOCIO-v2.0.md` |
 | Base legal | **Decreto Municipal 49.723/2023, Anexo VII** (tabela de pontuação e não cumulatividade) · **LC 548/2023, art. 11** (afastamentos que mantêm a produtividade) · LC 377/2018 (complexidade das atividades, refletida no `cnae.csv` do VISA) |
 
 ### Como ler
@@ -22,8 +22,8 @@ Todas as regras deste documento são **[C]**, salvo indicação.
 
 > **Escopo.** O RMPF calcula a produtividade mensal de cada fiscal. Os pontos
 > vêm de três portas: **importação** do WCVS (inspeções do `inspecoes.csv`) e do
-> SIM (auditorias de contribuintes), **Lançamento 360** (inspeção digitada na fase
-> de transição) e **lançamento manual** do fiscal. Tudo passa pela **Conferência**
+> SIM (auditorias de contribuintes), **Lançamento manual do 360** (inspeção feita
+> no 360 e lançada no RMPF até a importação por .csv) e **lançamento manual** do fiscal. Tudo passa pela **Conferência**
 > (homologação) e termina no **Fechamento** da competência.
 
 ---
@@ -36,9 +36,9 @@ Todas as regras deste documento são **[C]**, salvo indicação.
 
 **RN-ACE-003** Inatividade: **30 min** em computador marcado como compartilhado (sai também da conta Google); **8 h** nos demais aparelhos. *Evidência: `js/guard.js` (`IDLE_MS`).*
 
-**RN-ACE-004** O salvamento no **Lançamento 360** exige a marcação **"Participante da Transição 360"** (`usuarios.transicao360`, feita no Admin do VISA). Sem ela a página só calcula. *Evidência: `lancamento-360.html`, `js/insp360.js`.*
+**RN-ACE-004** O salvamento no **Lançamento manual do 360** está liberado a todos os fiscais, pela habilitação `usuarios.transicao360` (feita no Admin do VISA). Sem ela a página só calcula. *Evidência: `lancamento-360.html`, `js/insp360.js`.*
 
-**RN-ACE-005** **O que o fiscal pode gravar em `manuais`** (garantido no servidor pelas rules, não só pela tela): só o **próprio lançamento manual** — cria em rascunho/enviado (nunca com decisão do gestor, pontos homologados ou autorização de 3º fiscal); edita enquanto rascunho; "Corrigir e Reenviar" do recusado (volta a enviado); troca anexo só em rascunho/enviado; exclui em rascunho/enviado/recusado. **Importados (CVS/SIM) e ocorrências são somente leitura** para o fiscal (importar é só do Administrador). Lançamento 360: só o fiscal-360 da inspeção, até a homologação. Homologar, recusar, autorizar e fechar são do Administrador. *Evidência: VISA `firestore.rules` (bloco `manuais`, **deploy manual**); teste no emulador em VISA `scripts/rules-test/`.*
+**RN-ACE-005** **O que o fiscal pode gravar em `manuais`** (garantido no servidor pelas rules, não só pela tela): só o **próprio lançamento manual** — cria em rascunho/enviado (nunca com decisão do gestor, pontos homologados ou autorização de 3º fiscal); edita enquanto rascunho; "Corrigir e Reenviar" do recusado (volta a enviado); troca anexo só em rascunho/enviado; exclui em rascunho/enviado/recusado. **Importados (CVS/SIM) e ocorrências são somente leitura** para o fiscal (importar é só do Administrador). Lançamento manual do 360: só o fiscal-360 da inspeção, até a homologação. Homologar, recusar, autorizar e fechar são do Administrador. *Evidência: VISA `firestore.rules` (bloco `manuais`, **deploy manual**); teste no emulador em VISA `scripts/rules-test/`.*
 
 ---
 
@@ -68,7 +68,7 @@ Todas as regras deste documento são **[C]**, salvo indicação.
 
 **RN-PTS-005** **CNAEs da vistoria e teto de 48**: entram o CNAE informado e os CNAEs extras marcados pelo fiscal no WCVS (`inspecoes_cnae.csv`). Cada CNAE vira um lançamento; seleciona-se por **maior pontuação primeiro** (empate: o informado), somando enquanto **≤ 48**; o que não cabe não é lançado. A redução E.2 e a área são aplicadas antes do teto. Os demais tipos geram **um único lançamento**, pelo CNAE informado e pelos pontos do tipo — sem extras, sem área e sem redução E.2. **Documento não entregue** (coluna `Entrega` falsa no CVS; "Documento entregue? Não" no 360): visita **a partir de 01/12/2026** (`DATA_CORTE_NAO_ENTREGUE`; início da competência de dezembro — novembro, já fechado, segue a regra antiga, inclusive em lançamento retroativo) pontua **como entregue** — a falta de entrega só gera o alerta 📭 (RN-CNF-010); visita **anterior** ao corte segue a regra antiga (vistoria com um único lançamento pelo CNAE informado). *Evidência: `js/visa-import.js` (`montarAlvosInspecaoVisa`, `extrasCortadosNaoEntregue`).*
 
-**RN-PTS-006** Tipo do documento do WCVS → tipo RMPF: Manifestação do Fiscal Autuante/Atuante → MAN; Termo de Coleta → COL; Relatório Técnico → REL (por complexidade); Análise de PAS → ARQ; **Análise de RPA → MAN (12 pts fixos, como a Manifestação, na importação e no Lançamento 360) para visitas a partir de 01/12/2026** — antes caía em VIS; Relatório Harmonizado → RLH; Certidão → CER; **Prorrogação → PLT com 0 pt**; qualquer outro → VIS. *Evidência: `js/visa-import.js` (`resolverTipoVisa`).*
+**RN-PTS-006** Tipo do documento do WCVS → tipo RMPF: Manifestação do Fiscal Autuante/Atuante → MAN; Termo de Coleta → COL; Relatório Técnico → REL (por complexidade); Análise de PAS → ARQ; **Análise de RPA → MAN (12 pts fixos, como a Manifestação, na importação e no Lançamento manual do 360) para visitas a partir de 01/12/2026** — antes caía em VIS; Relatório Harmonizado → RLH; Certidão → CER; **Prorrogação → PLT com 0 pt**; qualquer outro → VIS. *Evidência: `js/visa-import.js` (`resolverTipoVisa`).*
 
 **RN-PTS-007** Inspeção cuja origem da demanda é **"PLANTÃO FISCAL"** entra com **0 pt** (já contemplada no plantão, item 9). *Evidência: `js/visa-import.js`.*
 
@@ -162,7 +162,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 ## 7. LANÇAMENTO 360 (RN-360) — detalhe em `docs/lancamento-360.md`
 
-**RN-360-001** Inspeção digitada no RMPF na fase de transição, com **o mesmo motor de cálculo** da importação. Grava `insp360/360-AAAA-NNNNN` e um lançamento por CNAE para cada fiscal da equipe marcado como 360 (origem `insp360`). *Evidência: `js/insp360.js`, `js/visa-import.js`.*
+**RN-360-001** Inspeção feita no 360 e lançada manualmente no RMPF (até a importação por .csv), com **o mesmo motor de cálculo** da importação. Grava `insp360/360-AAAA-NNNNN` e um lançamento por CNAE para cada fiscal da equipe marcado como 360 (origem `insp360`). *Evidência: `js/insp360.js`, `js/visa-import.js`.*
 
 **RN-360-002** Modalidade fixa **TRANSIÇÃO 360**, sem OS e sem prazo; data da visita **a partir de 03/11/2026** e não futura; tudo o que a chefia confere é obrigatório, inclusive o **nº do documento**. *Evidência: `js/insp360.js` (`DATA_INICIO_360`, `validarInspecao360`).*
 
@@ -188,7 +188,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-MAN-005** Pode ser salvo como **rascunho** ou **enviado**; anexo opcional (PDF ou imagem). Recusado volta ao fiscal para **corrigir e reenviar**. *Evidência: `lancamento.html`, `meus-lancamentos.html`.*
 
-**RN-MAN-006** **Edição até a decisão do gestor** (mesmo modelo da importação do CSV e do Lançamento 360: até a decisão, vale o último dado). O fiscal altera o próprio lançamento manual em **rascunho**, **enviado** (aguardando homologação) e **recusado** ("Corrigir e Reenviar") pelo **mesmo formulário** do lançamento novo (`lancamento.html?editar=ID`), com **todas** as validações refeitas a cada salvamento (competência fechada — a nova e a original —, plantão × vistoria, plantão fora da escala, OPF × vistoria, dia inteiro, ocorrência aceita, prazo se a data mudou), excluindo o próprio lançamento das checagens do dia. Tipo/item podem mudar (o controle é regerado se o tipo mudar). Anexo pode ser trocado até a decisão. Fora do rascunho, cada edição grava `revisao_fiscal` + 1, `alterado_fiscal_em/por`, e o gestor vê o selo **✏️ Alterado** na Conferência. Homologado/fechado: só leitura — o gestor devolve à fila ("↩ Pendente"). *Evidência: `lancamento.html` (`carregarEdicao`, `motivoNaoEditavel`), `meus-lancamentos.html`, `js/utils.js` (`alteradoFiscalHtml`), `VISA/firestore.rules`.*
+**RN-MAN-006** **Edição até a decisão do gestor** (mesmo modelo da importação do CSV e do Lançamento manual do 360: até a decisão, vale o último dado). O fiscal altera o próprio lançamento manual em **rascunho**, **enviado** (aguardando homologação) e **recusado** ("Corrigir e Reenviar") pelo **mesmo formulário** do lançamento novo (`lancamento.html?editar=ID`), com **todas** as validações refeitas a cada salvamento (competência fechada — a nova e a original —, plantão × vistoria, plantão fora da escala, OPF × vistoria, dia inteiro, ocorrência aceita, prazo se a data mudou), excluindo o próprio lançamento das checagens do dia. Tipo/item podem mudar (o controle é regerado se o tipo mudar). Anexo pode ser trocado até a decisão. Fora do rascunho, cada edição grava `revisao_fiscal` + 1, `alterado_fiscal_em/por`, e o gestor vê o selo **✏️ Alterado** na Conferência. Homologado/fechado: só leitura — o gestor devolve à fila ("↩ Pendente"). *Evidência: `lancamento.html` (`carregarEdicao`, `motivoNaoEditavel`), `meus-lancamentos.html`, `js/utils.js` (`alteradoFiscalHtml`), `VISA/firestore.rules`.*
 
 ---
 
@@ -212,7 +212,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-CNF-001** Ciclo de status: `rascunho` → `enviado` → (`pendente` se falta autorização de fiscal) → **`aceito`** ou **`recusado`** → `fechado` (no fechamento). `homologado` é o status dos lançamentos de ocorrência. *Evidência: `js/utils.js` (`badge`), `conferencia.html`.*
 
-**RN-CNF-002** **A homologação é do documento**: aceitar, recusar ou devolver alcança todos os lançamentos do mesmo `visa_controle` (todos os fiscais e CNAEs). O modal mostra antes o alcance (quem recebe quanto). Não se aceita um CNAE e recusa outro do mesmo documento. No **Lançamento 360** o documento é a inspeção (`insp360_numero`: todos os fiscais-360 e CNAEs). Lançamentos sem controle (manual, SIM) são grupo de um. *Evidência: `conferencia.html`, `js/firestore.js` (`db_getManuaisPorVisaControle`, `db_getManuaisPorInsp360`).*
+**RN-CNF-002** **A homologação é do documento**: aceitar, recusar ou devolver alcança todos os lançamentos do mesmo `visa_controle` (todos os fiscais e CNAEs). O modal mostra antes o alcance (quem recebe quanto). Não se aceita um CNAE e recusa outro do mesmo documento. No **Lançamento manual do 360** o documento é a inspeção (`insp360_numero`: todos os fiscais-360 e CNAEs). Lançamentos sem controle (manual, SIM) são grupo de um. *Evidência: `conferencia.html`, `js/firestore.js` (`db_getManuaisPorVisaControle`, `db_getManuaisPorInsp360`).*
 
 **RN-CNF-003** **Replicação proporcional**: o administrador decide quanto do valor padrão homologa; a mesma proporção vale para cada participante sobre a base dele (respeita fator 30 h e zeragens). *Evidência: `js/utils.js` (`pontosHomologadosReplicados`).*
 

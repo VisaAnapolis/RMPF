@@ -32,7 +32,7 @@
   <nav class="app-sidebar nao-imprimir" id="sidebar">
     <a href="dashboard.html"       class="sidebar-link"><span class="icon">📊</span>Dashboard</a>
     <a href="lancamento.html"      class="sidebar-link"><span class="icon">✏️</span>Lançar Atividade</a>
-    <a href="lancamento-360.html"  class="sidebar-link"><span class="icon">🔄</span>Lançamento 360</a>
+    <a href="lancamento-360.html"  class="sidebar-link"><span class="icon">🔄</span>Lançamento manual do 360</a>
     <a href="meus-lancamentos.html"class="sidebar-link active"><span class="icon">📋</span>Meus Lançamentos</a>
     <a href="ocorrencias.html"     class="sidebar-link"><span class="icon">📌</span>Ocorrências</a>
     <a href="changelog.html"       class="sidebar-link"><span class="icon">📜</span>Changelog</a>
@@ -308,7 +308,7 @@
       } else if (m.origem === 'sim_csv') {
         acoes = `<span class="badge badge-cvs" title="Vem do SIM — ajustes são feitos lá">SIM</span>`;
       } else if (m.origem === 'insp360') {
-        acoes = `<span class="badge badge-360" title="Lançamento 360 — ajuste pela página Lançamento 360">360</span>` +
+        acoes = `<span class="badge badge-360" title="Lançamento manual do 360 — ajuste pela página Lançamento manual do 360">360</span>` +
           `<br><a href="lancamento-360.html" style="font-size:.75rem">Editar no 360</a>`;
         if (m.status === 'pendente') {
           acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⏳ ${escHtml(window.motivoPendenciaFiscal(m.motivo_pendencia))}</span>`;

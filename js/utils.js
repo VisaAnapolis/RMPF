@@ -1520,7 +1520,7 @@ function idsDuplicidade360(lista) {
 }
 function duplicidade360Html(m, ids) {
   if (!m || !ids || !ids.has(m.id)) return '';
-  const outra = m.origem === 'insp360' ? 'importação do CVS' : 'Lançamento 360';
+  const outra = m.origem === 'insp360' ? 'importação do CVS' : 'Lançamento manual do 360';
   const txt = `Possível duplicidade: a mesma inspeção (fiscal, data, regulado e CNAE) também consta pela ${outra}. ` +
               'Homologue um dos lançamentos e recuse o outro.';
   return ` <span class="badge dup360-alerta" title="${escHtml(txt)}" aria-label="${escHtml(txt)}" ` +
@@ -1875,7 +1875,7 @@ function abrirDocNaoEntregue(ds) {
   _initDocNaoEntregueModal();
   const modal = document.getElementById('modal-doc-nao-entregue');
   if (!modal) return;
-  const origem = ds.origem === '360' ? 'Lançamento 360' : 'CVS';
+  const origem = ds.origem === '360' ? 'Lançamento manual do 360' : 'CVS';
   const p = String(ds.data || '').slice(0, 10).split('-');
   const dataBR = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '';
   const doc = (ds.documento || '') + (ds.numero ? ` nº ${ds.numero}` : '');

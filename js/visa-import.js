@@ -924,7 +924,7 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
           if (pontuando.length && culpado && _ehHomologado(culpado)) {
             await reabrir(culpado, _motivoReaberturaConflito(
               pontuando[0].origem === 'insp360'
-                ? 'passou a existir vistoria do Lançamento 360 no mesmo dia (' +
+                ? 'passou a existir vistoria do Lançamento manual do 360 no mesmo dia (' +
                   (pontuando[0].controle || '—') + '), não cumulativa com este lançamento'
                 : 'passou a existir vistoria do WCVS no mesmo dia (CONTROLE ' +
                   (pontuando[0].visa_controle || '—') + '), não cumulativa com este lançamento'), {});
@@ -2566,7 +2566,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
 async function revalidarMesVISA({ mes, ano, onProgress, quemEmail, quemNome }) {
   mes = Number(mes); ano = Number(ano);
   onProgress = onProgress || (() => {});
-  await window.db_acquireVisaImportLock(mes, ano, quemEmail || null, quemNome || 'Revalidação do Lançamento 360');
+  await window.db_acquireVisaImportLock(mes, ano, quemEmail || null, quemNome || 'Revalidação do Lançamento manual do 360');
   try {
     _visaOcorrCache.clear();
     const relatorio = [];
@@ -2579,7 +2579,7 @@ async function revalidarMesVISA({ mes, ano, onProgress, quemEmail, quemNome }) {
     const marcarReabertura = (email) => {
       if (email) reabertosPorFiscal.set(email, (reabertosPorFiscal.get(email) || 0) + 1);
     };
-    onProgress('🔁 Revalidando o mês após mudança no Lançamento 360...', 'info');
+    onProgress('🔁 Revalidando o mês após mudança no Lançamento manual do 360...', 'info');
     const rev = await revalidarCruzadoMes({
       mes, ano, fiscalEmail: null, escrever, anota, onProgress, marcarReabertura,
     });

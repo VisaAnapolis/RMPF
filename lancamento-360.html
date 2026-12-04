@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lançamento 360 — RMPF</title>
+  <title>Lançamento manual do 360 — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -32,9 +32,9 @@
   <nav class="app-sidebar nao-imprimir" id="sidebar"></nav>
 
   <main class="app-main">
-    <div class="page-title">🔄 Lançamento 360</div>
+    <div class="page-title">🔄 Lançamento manual do 360</div>
     <p class="text-muted" style="margin:-6px 0 14px;font-size:.88rem">
-      Digitação da inspeção no novo sistema transacional (360), que substituirá o CVS.
+      Lançamento manual da inspeção feita no 360, até que a importação por .csv esteja disponível.
       A produção é calculada pelas mesmas regras da importação do CVS.
     </p>
     <div id="faixa-acesso"></div>
@@ -102,13 +102,9 @@
 
       <!-- Fiscais -->
       <div class="form-group">
-        <label class="form-label required">Fiscais participantes</label>
+        <label class="form-label required">Fiscais</label>
         <div id="fiscais-linhas"></div>
         <button type="button" class="btn btn-default btn-sm" id="btn-add-fiscal">+ Fiscal adicional</button>
-        <div class="i360-nota" style="margin-top:6px">
-          <span class="badge badge-360">360</span> = participante da transição: recebe o lançamento por aqui.
-          Os demais continuam recebendo a produção pela importação do CVS.
-        </div>
       </div>
 
       <!-- PDF do documento baixado do 360 (opcional): o app confere no próprio
@@ -121,8 +117,7 @@
         <input type="file" class="form-control" id="f-pdf360" accept="application/pdf,.pdf">
         <div id="pdf360-status" class="i360-pdf-status" style="display:none"></div>
         <div class="i360-nota" style="margin-top:4px">
-          Anexar o PDF é opcional, mas permite à gerência conferir as assinaturas — e a assinatura do
-          contribuinte comprova que o documento foi entregue.
+          Anexar o PDF é opcional, mas facilita à gerência na conferência.
         </div>
       </div>
 
@@ -210,11 +205,11 @@
           ['dashboard.html', '📊', 'Dashboard'], ['conferencia.html', '🔍', 'Conferência'],
           ['ocorrencias.html', '📌', 'Ocorrências'], ['fechamento.html', '🔒', 'Fechamento'],
           ['admin.html', '⚙️', 'Admin'], ['parametrizacao.html', '🔧', 'Parametrização'],
-          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['changelog.html', '📜', 'Changelog'],
+          ['lancamento-360.html', '🔄', 'Lançamento manual do 360'], ['changelog.html', '📜', 'Changelog'],
         ]
       : [
           ['dashboard.html', '📊', 'Dashboard'], ['lancamento.html', '✏️', 'Lançar Atividade'],
-          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['meus-lancamentos.html', '📋', 'Meus Lançamentos'],
+          ['lancamento-360.html', '🔄', 'Lançamento manual do 360'], ['meus-lancamentos.html', '📋', 'Meus Lançamentos'],
           ['ocorrencias.html', '📌', 'Ocorrências'], ['changelog.html', '📜', 'Changelog'],
         ];
     $('sidebar').innerHTML = links.map(([href, ic, lb]) =>
@@ -370,7 +365,7 @@
   // ── Fiscais ────────────────────────────────────────────
   function opcoesFiscais(sel) {
     return '<option value="">— nenhum —</option>' + fiscais.map(f =>
-      `<option value="${escHtml(f.email)}"${f.email === sel ? ' selected' : ''}>${escHtml(f.nome || f.email)}${ehParticipante360(f) ? ' · 360' : ''}</option>`).join('');
+      `<option value="${escHtml(f.email)}"${f.email === sel ? ' selected' : ''}>${escHtml(f.nome || f.email)}</option>`).join('');
   }
   function addLinhaFiscal(email, travado) {
     const box = $('fiscais-linhas');
@@ -391,7 +386,7 @@
     for (const linha of $('fiscais-linhas').children) {
       const email = linha.querySelector('select').value;
       const f = fiscais.find(x => x.email === email);
-      let html = f && ehParticipante360(f) ? '<span class="badge badge-360">360</span>' : '';
+      let html = '';
       const a = r && f ? r.fiscais.find(x => x.email === f.email) : null;
       if (a && ICONE_ASS[a.status]) {
         html += `<span class="i360-ass" title="${escHtml(ICONE_ASS[a.status][1])}" aria-label="${escHtml(ICONE_ASS[a.status][1])}">${ICONE_ASS[a.status][0]}</span>`;
@@ -666,12 +661,10 @@
       html += alerta('info', 'Com estes dados, a inspeção não gera pontos de produção.');
     }
     for (const f of calc.porFiscal) {
-      const selo = f.eh360 ? ' <span class="badge badge-360">360</span>' : ' <span class="badge badge-cvs">CVS</span>';
       let nota = '';
       if (f.ignoradoMotivo) nota = `ℹ️ Sem lançamento: ${escHtml(f.ignoradoMotivo)}.`;
-      else if (!f.eh360) nota = 'Ainda não participa da transição — a produção continua chegando pela importação do CVS (aqui é só prévia).';
       else if (!f.regrasDoDia) nota = 'As regras do dia deste colega (plantão, operação, relatório, ocorrência) são conferidas automaticamente depois.';
-      html += `<div style="margin-top:12px"><strong>${escHtml(f.nome)}</strong>${selo}` +
+      html += `<div style="margin-top:12px"><strong>${escHtml(f.nome)}</strong>` +
         `${f.isTerceiro ? ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>' : ''}` +
         `<span style="float:right" class="i360-total">${formatPontos(f.totalPontos)} pts</span>` +
         (nota ? `<div class="i360-nota">${nota}</div>` : '') +
@@ -698,7 +691,7 @@
     // Com o formulário em uso o botão fica ativo mesmo incompleto: o clique
     // valida e lista o que falta (desabilitado, ele não diria por quê).
     $('btn-salvar').disabled = !podeSalvar || !_formAtivo;
-    $('btn-salvar').title = !podeSalvar ? 'O salvamento está liberado para os fiscais da fase de transição 360'
+    $('btn-salvar').title = !podeSalvar ? 'O salvamento está liberado apenas para fiscais'
       : !_formAtivo ? 'Preencha uma nova inspeção ou abra uma da lista pelo Editar' : '';
   }
   // Formulário em uso: o Editar da lista fica desativado (todas as linhas) e o
@@ -828,7 +821,7 @@
         return;
       }
       showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
-        (/permission/i.test(e.message) ? ' Pode ser a sua marcação de participante 360 — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
+        (/permission/i.test(e.message) ? ' Pode ser falta de permissão no seu cadastro — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
     } finally {
       btn.textContent = '💾 Salvar inspeção';
       atualizarBotaoSalvar();
@@ -963,11 +956,11 @@
 
     podeSalvar = u.perfil === 'Fiscal' && ehParticipante360(u);
     $('faixa-acesso').innerHTML = podeSalvar
-      ? alerta('ok', '<strong>Participante da transição 360.</strong> As inspeções salvas aqui geram lançamentos de produção ' +
-          '(selo <span class="badge badge-360">360</span>) que vão para a Conferência. Enquanto o CVS continuar em uso, a mesma ' +
+      ? alerta('ok', 'As inspeções salvas aqui geram lançamentos de produção ' +
+          'que vão para a Conferência. Enquanto o CVS continuar em uso, a mesma ' +
           'inspeção pode chegar também pela importação do CVS — o gestor homologa uma e recusa a outra.')
       : alerta('info', '<strong>Modo familiarização.</strong> Fique à vontade para preencher e ver o cálculo da produção. ' +
-          'O salvamento está liberado, por enquanto, para os fiscais da fase de transição 360.');
+          'O salvamento está liberado apenas para fiscais.');
 
     $('f-modalidade').value = MODALIDADE_360;
     $('f-documento').innerHTML = '<option value="">— selecione —</option>' +

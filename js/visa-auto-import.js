@@ -215,7 +215,7 @@ async function _visaRevalidar360(user, mes, ano, state, rev360) {
     });
     const reab = (r && r.reabertos_incompat) || 0;
     if (reab) {
-      _visaAutoMsg(`🔄 ${reab} lançamento(s) reaberto(s) por incompatibilidade com o Lançamento 360 — confira na Conferência.`, 'warn');
+      _visaAutoMsg(`🔄 ${reab} lançamento(s) reaberto(s) por incompatibilidade com o Lançamento manual do 360 — confira na Conferência.`, 'warn');
       _visaAutoToastHide(12000);
     }
   } catch (e) {

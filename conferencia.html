@@ -360,7 +360,7 @@
       }
     } catch (_) { /* idem */ }
     if (m.origem === 'insp360') {
-      return 'não participa da Transição 360 — a pontuação dele nesta inspeção vem pelo CVS';
+      return 'sem lançamento manual do 360 nesta inspeção — a pontuação dele vem pelo CVS';
     }
     return 'sem lançamento deste documento nesta competência — confira a importação do VISA';
   }
@@ -535,7 +535,7 @@
     const links = perfil === 'Fiscal' ? [
       ['dashboard.html','📊','Dashboard'],
       ['lancamento.html','✏️','Lançar Atividade'],
-      ['lancamento-360.html','🔄','Lançamento 360'],
+      ['lancamento-360.html','🔄','Lançamento manual do 360'],
       ['meus-lancamentos.html','📋','Meus Lançamentos'],
       ['ocorrencias.html','📌','Ocorrências'],
     ] : [
@@ -754,7 +754,7 @@
       } else if (m.origem === 'sim_csv' && !isAdmin) {
         acoes = `<span class="badge badge-cvs" title="Importado do SIM">SIM</span>`;
       } else if (m.origem === 'insp360' && !isAdmin) {
-        acoes = `<span class="badge badge-360" title="Lançamento 360">360</span>`;
+        acoes = `<span class="badge badge-360" title="Lançamento manual do 360">360</span>`;
       } else if (isAdmin) {
         if (m.status === 'enviado') {
           acoes = `<button class="btn btn-outline btn-sm" onclick="abrirHom('${m.id}')">📝 Homologar</button>`;

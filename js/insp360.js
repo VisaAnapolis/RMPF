@@ -44,7 +44,7 @@
   // Sem OS não há autorização prévia a conferir: o 3º fiscal em diante entra
   // pendente e o administrador autoriza na Conferência, como no CVS.
   const MOTIVO_PENDENCIA_360 =
-    'Inspeção com mais de dois fiscais — no Lançamento 360 não há OS para conferir a autorização prévia; aguarda autorização do administrador';
+    'Inspeção com mais de dois fiscais — no Lançamento manual do 360 não há OS para conferir a autorização prévia; aguarda autorização do administrador';
 
   // Link do portal 360 (opcional): validação e exibição em js/utils.js
   // (insp360LinkValido / insp360LinkHtml), que a Conferência também carrega.
@@ -362,7 +362,7 @@
     else {
       const [a, m] = insp.data.split('-').map(Number);
       if (!window.visaMesAberto(m, a) || insp.data < DATA_INICIO_360) {
-        add('f-data', 'O Lançamento 360 vale para visitas a partir de 03/11/2026 (início da transição) e na competência aberta.');
+        add('f-data', 'O Lançamento manual do 360 vale para visitas a partir de 03/11/2026 e na competência aberta.');
       }
       if (ctx.hoje && insp.data > ctx.hoje) add('f-data', 'A data da visita ficou no futuro — confira, por favor.');
     }
@@ -407,7 +407,7 @@
     }
 
     const fiscais = insp.fiscais || [];
-    if (!fiscais.length) add('fiscais-linhas', 'Faltam os fiscais participantes.');
+    if (!fiscais.length) add('fiscais-linhas', 'Faltam os fiscais.');
     else if (ctx.usuarioEmail && !fiscais.some(f => f.email === ctx.usuarioEmail)) {
       add('fiscais-linhas', 'Inclua o seu nome entre os fiscais da inspeção.');
     }
