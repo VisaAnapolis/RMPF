@@ -323,7 +323,24 @@
       dispositivo_legal: lanc.dispositivo_legal,
       pontos_nominal: lanc.pontos_nominal,
       dispositivo_legal_nominal: lanc.dispositivo_legal_nominal,
+      ...camposPdf360(insp),
     };
+  }
+
+  // Conferência das assinaturas pelo PDF do 360 (js/pdf360-assinaturas.js):
+  // `insp.assinaturas360` = resumo (undefined = não mexe no que já está
+  // gravado; null = sem PDF). `insp.pdf360` = arquivo já enviado (edição).
+  function camposPdf360(insp) {
+    const out = {};
+    if (insp.assinaturas360 !== undefined) out.assinaturas_360 = insp.assinaturas360 || null;
+    if (insp.pdf360 !== undefined) {
+      const p = insp.pdf360 || {};
+      out.pdf360_url = p.url || null;
+      out.pdf360_path = p.path || null;
+      out.pdf360_gzip = !!p.gzip;
+      out.pdf360_bytes = p.bytes || null;
+    }
+    return out;
   }
 
   // ── Validação para salvar ──────────────────────────────────────────────
@@ -357,11 +374,9 @@
     // conferido — a numeração do 360 não é a do talão do CVS; basta haver um nº.
     if (!String(insp.numeroDoc || '').trim()) add('f-numero-doc', 'Falta o nº do documento lavrado.');
 
-    // Só documento que se entrega ao estabelecimento (vistoria e coleta) pergunta.
-    if (insp360ExigeEntrega(insp.documento, insp.data) &&
-        insp.entregue !== true && insp.entregue !== false) {
-      add('f-entregue', 'Falta dizer se o documento foi entregue.');
-    }
+    // "Documento entregue?" saiu do formulário (dez/2026): a entrega é
+    // comprovada pela assinatura do contribuinte no PDF do 360 anexado
+    // (opcional). Sem PDF a entrega fica sem comprovação, sem 📭.
 
     const cnaeMap = ctx.cnaeMap || new Map();
     if (!insp.cnae) add('f-cnae', 'Falta o CNAE da atividade vistoriada.');
@@ -540,11 +555,16 @@
       fiscais: calc.porFiscal.map(f => ({ nome: f.nome, email: f.email || null, eh360: !!f.eh360 })),
       editores, chaves, lancamentos: [...new Set(lancamentos)],
       alterado_por: usuario.email,
+      ...camposPdf360(insp),
     };
     if (!existente) inspecao.criado_por = usuario.email;
 
     await window.db_gravarInsp360({ inspecao, novaInspecao: !existente, criar, atualizar, remover });
-    return { numero, criados: criar.length, atualizados: atualizar.length, removidos: remover.length, preservados };
+    return {
+      numero, mes, ano, criados: criar.length, atualizados: atualizar.length, removidos: remover.length, preservados,
+      // Lançamentos gravados agora (recebem o endereço do PDF depois do envio).
+      idsEditaveis: criar.map(c => c.id).concat(atualizar.map(u => u.id)),
+    };
   }
 
   // Documento lavrado que é entregue ao estabelecimento (pergunta "Documento

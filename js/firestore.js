@@ -1465,6 +1465,106 @@ async function sincronizarDocNaoEntregue360(manuais) {
   return gravados;
 }
 
+// ── PDF do documento 360 (js/pdf360-assinaturas.js) ───────
+// O fiscal anexa (opcional) o PDF baixado do 360; o app confere as
+// assinaturas no navegador e guarda o arquivo COMPACTADO (gzip) em
+// `pdf360/AAAA-MM/{numero}.pdf.gz` só até o fechamento do mês. Quem abre o
+// PDF descompacta no próprio navegador (abrirPdf360, js/utils.js).
+function pdf360Path(numero, mes, ano, compactado) {
+  const comp = `${Number(ano)}-${String(Number(mes)).padStart(2, '0')}`;
+  return `pdf360/${comp}/${String(numero).replace(/[^a-zA-Z0-9-]/g, '')}.pdf${compactado ? '.gz' : ''}`;
+}
+
+// Envia o arquivo (blob gzip, ou o PDF original quando o navegador não
+// compacta) e grava o endereço na inspeção e nos lançamentos indicados.
+//   ids: lançamentos (manuais) ainda editáveis da inspeção.
+async function uploadPdf360({ numero, mes, ano, blob, compactado, bytesOriginal, ids }) {
+  const path = pdf360Path(numero, mes, ano, compactado);
+  const ref = firebase.storage().ref(path);
+  await ref.put(blob, {
+    contentType: compactado ? 'application/gzip' : 'application/pdf',
+    customMetadata: { insp360: String(numero), original_bytes: String(bytesOriginal || '') },
+  });
+  const url = await ref.getDownloadURL();
+  const campos = {
+    pdf360_url: url, pdf360_path: path, pdf360_gzip: !!compactado,
+    pdf360_bytes: blob.size, pdf360_apagado_em: null,
+  };
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  const batch = window.db.batch();
+  batch.update(window.db.collection('insp360').doc(String(numero)), { ...campos, alterado_em: ts });
+  for (const id of (ids || [])) batch.update(window.db.collection('manuais').doc(id), { ...campos, updated_at: ts });
+  await batch.commit();
+  return campos;
+}
+
+async function apagarArquivoPdf360(path) {
+  if (!path) return;
+  try {
+    await firebase.storage().ref(path).delete();
+  } catch (err) {
+    if (err.code !== 'storage/object-not-found') throw err;
+  }
+}
+
+// Fechamento: apaga o PDF das inspeções 360 do mês cujos lançamentos estão
+// TODOS fechados (o fechamento é por fiscal; a inspeção de equipe espera o
+// último). Idempotente e tolerante: uma falha não trava o fechamento e o
+// próximo fechamento tenta de novo. Os ✅ (assinaturas_360) ficam gravados.
+async function limparPdfs360(mes, ano) {
+  const snap = await window.db.collection('insp360')
+    .where('mes', '==', Number(mes))
+    .where('ano', '==', Number(ano))
+    .get();
+  let apagados = 0, falhas = 0;
+  for (const d of snap.docs) {
+    const insp = d.data();
+    if (!insp.pdf360_path) continue;
+    try {
+      const lancs = [];
+      for (const id of (insp.lancamentos || [])) {
+        const m = await getManualPorId(id);
+        if (m) lancs.push(m);
+      }
+      if (lancs.some(m => m.status !== 'fechado')) continue;
+      await apagarArquivoPdf360(insp.pdf360_path);
+      const marca = { pdf360_url: null, pdf360_path: null, pdf360_apagado_em: new Date().toISOString() };
+      await d.ref.update(marca);
+      // Lançamentos fechados: marca para a tela dizer "apagado no fechamento".
+      // Se a regra do banco não deixar mexer em fechado, a tela deduz pelo status.
+      for (const m of lancs) {
+        try { await window.db.collection('manuais').doc(m.id).update(marca); } catch (_) { /* ok */ }
+      }
+      apagados++;
+    } catch (e) {
+      falhas++;
+      console.warn('[PDF 360] Não apagou o PDF de', d.id, e && e.message);
+    }
+  }
+  return { apagados, falhas };
+}
+
+// Matrícula lida no PDF do 360 → cadastro do usuário, quando ainda não tem.
+// Chamado pela Conferência (sessão de administrador). Idempotente.
+//   pares: [{ email, matricula }]
+async function aprenderMatriculas360(pares, usuariosPorEmail) {
+  let gravados = 0;
+  const feitos = new Set();
+  for (const p of (pares || [])) {
+    const email = String(p.email || '').toLowerCase();
+    const mat = String(p.matricula || '').replace(/\D/g, '');
+    if (!email || !mat || feitos.has(email)) continue;
+    feitos.add(email);
+    let u = usuariosPorEmail ? usuariosPorEmail.get(email) : undefined;
+    if (u === undefined) u = await getUsuario(email);
+    if (!u || u.matricula) continue;
+    await updateUsuario(email, { matricula: mat, matricula_origem: 'pdf360' });
+    u.matricula = mat;
+    gravados++;
+  }
+  return gravados;
+}
+
 async function getManualPorId(id) {
   const snap = await window.db.collection('manuais').doc(id).get();
   return snap.exists ? { id: snap.id, ...snap.data() } : null;
@@ -1571,6 +1671,11 @@ window.db_visaDocId           = _visaDocId;
 window.db_getManuaisPorVisaControle = getManuaisPorVisaControle;
 window.db_getManuaisPorInsp360    = getManuaisPorInsp360;
 window.db_sincronizarDocNaoEntregue360 = sincronizarDocNaoEntregue360;
+window.db_pdf360Path              = pdf360Path;
+window.db_uploadPdf360            = uploadPdf360;
+window.db_apagarArquivoPdf360     = apagarArquivoPdf360;
+window.db_limparPdfs360           = limparPdfs360;
+window.db_aprenderMatriculas360   = aprenderMatriculas360;
 window.db_upsertVISAManual     = upsertVISAManual;
 window.db_acquireVisaImportLock = acquireVisaImportLock;
 window.db_releaseVisaImportLock = releaseVisaImportLock;

@@ -1096,6 +1096,24 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
 .i360-link-status.ok { background: var(--verdeP); color: var(--verde); }
 .i360-link-status.erro { background: #fff4e5; color: #8a4b00; }
 .doc-link-360 { color: var(--verde); text-decoration: underline dotted; text-underline-offset: 2px; }
+/* Assinaturas do PDF do 360 (assinaturas360Html, js/utils.js): um ícone só,
+   do tamanho do 📭, ao lado do status. Verde = todos assinaram; amarelo =
+   falta/conferir; cinza = PDF não anexado. Toque abre a janela de detalhes. */
+.ass360 {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%; font-size: .78rem; line-height: 1;
+  vertical-align: middle; cursor: pointer; margin-left: 2px; user-select: none;
+}
+.ass360-ok   { background: var(--verdeP); box-shadow: 0 0 0 1.5px var(--verde) inset; }
+.ass360-falta { background: var(--amarP); box-shadow: 0 0 0 1.5px var(--amar) inset; }
+.ass360-sem  { background: var(--cinzaB); box-shadow: 0 0 0 1.5px #9aa3ad inset; filter: grayscale(1); opacity: .8; }
+.ass360:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.i360-ass { font-size: .85rem; font-weight: 700; white-space: nowrap; margin-left: 4px; }
+.i360-pdf-status { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: .82rem; }
+.i360-pdf-status.ok { background: var(--verdeP); color: var(--verde); }
+.i360-pdf-status.falta { background: var(--amarP); color: var(--amar); }
+.i360-pdf-status.erro { background: #fff4e5; color: #8a4b00; }
+.i360-pdf-status.lendo { background: var(--cinzaB); color: var(--cinzaT); }
 .doc-link-360 .text-muted { color: inherit; }
 .i360-resultados {
   position: absolute; z-index: 30; left: 0; right: 0; top: 100%;

@@ -23,9 +23,10 @@ pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
 | Efeito do salvamento | Gera lançamentos de produção em `manuais` (origem `insp360`), que seguem para a Conferência como qualquer outro. |
 | CVS × 360 | **Convivem.** Enquanto o CVS estiver em uso, a mesma inspeção pode chegar pelos dois caminhos; o gestor homologa um e recusa o outro. A Conferência marca o par com o selo amarelo **CVS×360** (mesmo fiscal + data + regulado + CNAE; recusado não conta). |
 | Modalidade / OS | Um único tipo de OS, sem número: **"TRANSIÇÃO 360"**. Sem nº de OS/Ofício/Protocolo/Denúncia, sem prazo, sem "fora do prazo". Por isso a modalidade "PLANTÃO FISCAL" (que zera a vistoria) não existe no 360. |
-| Campos | Só os que entram no cálculo: regulado, data da visita, documento lavrado (TIPO), nº impresso, documento entregue, CNAE informado, CNAEs extras, fiscais. Demais colunas do `inspecoes.csv` (prazo, "necessita retorno", ação, meio…) ficam de fora por decisão do gestor: não entram na produção. |
+| Campos | Só os que entram no cálculo: regulado, data da visita, documento lavrado (TIPO), nº impresso, CNAE informado, CNAEs extras, fiscais. Demais colunas do `inspecoes.csv` (prazo, "necessita retorno", ação, meio…) ficam de fora por decisão do gestor: não entram na produção. |
 | Tela dos CNAEs | Regulado com atividades no cadastro do CVS (`data/reg`): **"CNAE principal da inspeção"** é um combo só com essas atividades (código · descrição · tipo; com uma atividade só, já vem escolhida) e **"Outras atividades vistoriadas"** é uma lista vertical de marcar com as demais — nada entra no cálculo sem ser escolhido/marcado. Regulado sem atividade cadastrada (ou antes de escolher o regulado): digitação livre na tabela de competência (input + `datalist`, chips com ×). CNAE gravado fora do cadastro (edição antiga, troca de regulado) aparece sinalizado "fora do cadastro" para trocar/desmarcar. Antes (até dez/2026) eram chips de sugestão + input com `datalist`, que no Android abre como faixa horizontal com a tabela inteira — ilegível. |
-| Link do portal 360 | Campo opcional "🔗 Link da inspeção no portal 360" (abaixo dos fiscais): o fiscal copia o endereço da barra do navegador com a inspeção aberta no 360 e cola. Só aceita `https://360.anapolis.go.gov.br/…` (`insp360LinkValido`, `js/utils.js`); grava `link_360` na inspeção e em cada lançamento, aparece como "🔗 360" na lista do 360 e, na Conferência, o próprio documento/nº vira o link (`documentoComLink360Html`). Sem campo novo nas rules. |
+| PDF do 360 (assinaturas) | Campo **opcional** "📄 PDF do documento (360)" no lugar do antigo link (que o app não consegue abrir: login e bloqueio de origem). O fiscal baixa o PDF no 360 e anexa; o app lê no navegador e confere as assinaturas — ver §2.1. Os links já gravados (`link_360`) continuam aparecendo (`documentoComLink360Html`). |
+| Documento entregue | A pergunta **"Documento entregue?" saiu** do formulário (dez/2026). A entrega passa a ser a **assinatura do regulado no PDF**: sem PDF = não se sabe (nada de 📭, só ✍️ cinza); PDF com o quadro do responsável em branco ou ausente = **não entregue** (📭); "conferir" = não marca 📭. Os pontos não mudam (regra do corte de 01/12/2026, RN-CNF-010). |
 | Editar × Salvar | Formulário parado (página aberta, depois de salvar, Limpar/Cancelar): Salvar desativado e Editar da lista ativo. Em uso (inspeção aberta pelo Editar ou nova sendo digitada): Salvar ativo, Editar desativado em todas as linhas e Excluir desativado na inspeção aberta; "Limpar" vira "Cancelar edição". |
 | Documentos | Os do CVS, **sem Orientação Sanitária** (saiu do catálogo do WCVS em 19/10/2026) e **sem Prorrogação** (no WCVS só existe no Plantão Fiscal, com o nº do TI prorrogado; vale 0 ponto). Inspeção 360 antiga com um desses documentos, ao ser editada, pede outro documento da lista. O motor da importação continua reconhecendo os dois. |
 | Coautores | Gera um lançamento por CNAE para **cada fiscal da lista que também é 360**. Os demais continuam recebendo pela importação do CVS. A redução de dupla/trio conta **todos** os nomes. |
@@ -33,10 +34,65 @@ pode ser **digitada** no Lançamento 360, com o cálculo da produção na hora.
 | Correção | O fiscal-360 edita/exclui a inspeção **só até a decisão do gestor**. Depois que algum lançamento dela fica `aceito`/`homologado`/`fechado`/`recusado`, a inspeção inteira fica **só leitura**, como o lançamento manual: "Editar" avisa e não abre, e `salvarInspecao360` recusa a gravação (senão incluir CNAE ou fiscal criaria lançamento novo num documento já decidido). Para corrigir, o gestor devolve o documento à fila ("↩ Pendente" na Conferência). A exclusão também fica bloqueada. |
 | Prazo de lançamento | O prazo do lançamento manual (`db_validateDeadlineReleaseDate`) não se aplica — como no CVS. Competência fechada bloqueia. |
 | Datas | Data da visita a partir de **03/11/2026** (início da Transição 360; outubro/2026 já fechado — `DATA_INICIO_360`, `js/insp360.js`) e não futura. |
-| Validação ao salvar | Tudo o que a chefia confere é obrigatório (`validarInspecao360`, `js/insp360.js`): regulado, data, documento lavrado, **nº do documento em todo documento** (qualquer formato — a numeração do 360 não é a do talão do CVS; basta haver um nº), documento entregue (sem valor padrão; só em vistoria e coleta — nos demais documentos o campo fica desativado em "Não se aplica"), CNAE da tabela de competência (extras também) **e das atividades cadastradas do regulado** (`data/reg`, como o combo do CVS — regulado sem atividade cadastrada segue só a competência; falha na leitura do cadastro impede salvar), fiscais (com o logado, sem repetição). O Salvar fica ativo e lista as pendências, destacando os campos. |
+| Validação ao salvar | Tudo o que a chefia confere é obrigatório (`validarInspecao360`, `js/insp360.js`): regulado, data, documento lavrado, **nº do documento em todo documento** (qualquer formato — a numeração do 360 não é a do talão do CVS; basta haver um nº), CNAE da tabela de competência (extras também) **e das atividades cadastradas do regulado** (`data/reg`, como o combo do CVS — regulado sem atividade cadastrada segue só a competência; falha na leitura do cadastro impede salvar), fiscais (com o logado, sem repetição). O Salvar fica ativo e lista as pendências, destacando os campos. |
 | Duplicidade | A mesma inspeção não entra duas vezes: mesmo regulado + data + documento + nº do documento (nº sem espaços/caixa) já gravado no 360, por qualquer fiscal, é recusado ao salvar (`insp360Duplicada` + `db_getInsp360PorRegulado`, em `salvarInspecao360`), com o nº 360 existente na mensagem — corrige-se pelo "Editar". A própria inspeção em edição não conta. |
 | Edição depois do envio | Cada regravação de lançamento existente grava `revisao_fiscal` + 1 e `alterado_fiscal_em/por`; a Conferência mostra **✏️ Alterado** e só grava a decisão se a revisão ainda for a exibida (RN-CNF-009). |
 | Salvar grava o que está na tela | `salvar()` recalcula a partir do formulário atual antes de gravar (antes, o último campo alterado antes do clique podia se perder). |
+
+### 2.1 PDF do 360 e assinaturas
+
+O 360 gera o PDF no navegador (jsPDF), **sem assinatura digital**: as assinaturas
+são imagens. Os fiscais assinam no papel e fotografam (o botão do 360 que tira o
+fundo nem sempre é usado direito); o regulado assina no tablet, com dedo ou caneta.
+
+Leitura (`js/pdf360-assinaturas.js`, pdf.js 3.11.174 do cdnjs, carregado só quando
+o fiscal escolhe o arquivo):
+
+1. **Texto**: nº (`TN-2026-00050`), CPF/CNPJ e data da inspeção do cabeçalho,
+   comparados com o formulário; legendas "NOME — Matrícula N" + "Fiscal — data,
+   hora" e "Nome" + "Responsável pelo Estabelecimento — data, hora".
+2. **A legenda só localiza o quadro — não prova assinatura** (o 360 imprime nome,
+   matrícula e carimbo assim que o fiscal entra no documento). O que vale é o
+   **traço real** dentro do quadro: a página é desenhada em 3×, cada pixel é
+   comparado com a média da vizinhança (sombra e fundo cinza mudam devagar, caneta
+   não), retiram-se linhas retas longas (régua, borda da foto), pontos soltos e
+   manchas cheias (fundo mal removido). Foto opaca é medida só por dentro.
+3. Resultado por pessoa: ✅ **ok** (traço), ⚠️ **conferir** (traço fraco ou duvidoso
+   — o gerente olha o PDF) ou ❌ **em branco**; fiscal da equipe que não aparece no
+   PDF = **ausente**. Casamento com a equipe: matrícula do cadastro; sem ela, nome
+   (sem acento, sem partículas; nome abreviado casa se o 1º nome bate e há ≥ 2
+   nomes em comum).
+4. **Nunca bloqueia, nunca zera, não muda pontos**: só tira o ✅.
+
+Calibração com o PDF real (TN-2026-00050, só no ambiente de teste, sem commit): os
+4 fiscais (um com foto de traço fraco e desfocado) e o regulado deram ✅; cópias com
+quadro apagado, papel com sombra/grão/dobra, sobra de fundo e traço clareado deram
+❌ ou ⚠️, nunca ✅.
+
+Gravação: o resumo `assinaturas_360` (< 1 KB) vai na inspeção e em cada lançamento.
+O PDF vai **compactado (gzip, ~0,9 MB em vez de 4,8 MB)** para o Storage em
+`pdf360/AAAA-MM/{nº 360}.pdf.gz` (sem `CompressionStream` no navegador, vai o PDF
+puro) e é **apagado no fechamento do mês** (`db_limparPdfs360`, quando todos os
+lançamentos da inspeção estão `fechado`; falha não trava o fechamento e é refeita no
+próximo). O resumo fica para sempre. Conta: 700 lançamentos/mês × 0,9 MB ≈ 0,6 GB
+por mês, pico ≈ 0,8 GB.
+
+Qualquer fiscal-360 da equipe (`editores`) anexa, troca ou retira o PDF, até a
+decisão da chefia (mesma trava da inspeção).
+
+Telas: na Conferência e em Meus Lançamentos **a linha não muda** — só um ícone ✍️
+na coluna Status (lançamento 360 de documento entregue ao estabelecimento):
+**verde** = todos os fiscais e o regulado assinaram e nº/CNPJ/data conferem;
+**amarelo** = falta assinatura, há algo a conferir ou o PDF é de outro documento;
+**cinza** = PDF não anexado. Clicar abre o detalhe (cada fiscal, regulado,
+conferência dos dados) e "📄 Abrir PDF" (o app baixa e descompacta no navegador —
+Chrome 80+, Safari 16.4+, Firefox 113+); depois do fechamento, "PDF apagado no
+fechamento".
+
+**Matrícula**: campo novo em `usuarios` (Admin ▸ editar usuário; só o Master grava
+o cadastro de outros). É aprendida do PDF: quando um administrador abre a
+Conferência, fiscal casado pelo nome e sem matrícula recebe a lida no PDF
+(`matricula_origem: 'pdf360'`).
 
 ## 3. Cálculo — o mesmo motor da importação
 
@@ -114,6 +170,8 @@ O purge de órfãos da importação só toca em `visa_csv`, e
 | `editores` | e-mails dos fiscais-360 (quem pode alterar) |
 | `chaves` | `["AAAA-MM|email", …]` — listagem por `array-contains`, sem índice composto |
 | `lancamentos` | ids em `manuais` |
+| `assinaturas_360` | resumo da conferência do PDF (também em cada lançamento) |
+| `pdf360_url`, `pdf360_path`, `pdf360_gzip`, `pdf360_bytes`, `pdf360_apagado_em` | PDF no Storage (também nos lançamentos); `null` + data depois do fechamento |
 | `criado_por/em`, `alterado_por/em` | auditoria |
 
 **`manuais/i360_{numero}_{cnae}_{email}`** — mesmos campos que a importação do
@@ -138,11 +196,19 @@ Conferência cada lançamento 360 é decidido sozinho (grupo de um).
 Sem a publicação manual no Console ▸ Firestore ▸ Rules, o salvamento falha com
 "permission denied".
 
+**Storage (VISA/storage.rules — DEPLOY MANUAL)**: `match /pdf360/{comp}/{fileName}`
+— leitura/gravação por autenticado, até 10 MB, `application/gzip` ou
+`application/pdf`. Cole o arquivo **do VISA** (o `storage.rules` do RMPF é só
+referência e não tem as regras do VISA). Sem isso, o anexo falha e a inspeção fica
+salva sem o PDF (aviso amarelo).
+
 ## 6. Telas afetadas
 
 - `lancamento-360.html` (nova) — formulário, cálculo ao vivo, "Minhas inspeções 360" com editar/excluir.
 - `meus-lancamentos.html`, `dashboard.html` — selo **360** (somente leitura, link "Editar no 360").
-- `conferencia.html` — selo **360** e alerta **CVS×360**.
+- `conferencia.html` — selo **360**, alerta **CVS×360** e ícone **✍️** das assinaturas (também em `meus-lancamentos.html`).
+- `fechamento.html` — apaga os PDFs do 360 do mês fechado.
+- `admin.html` — campo **Matrícula** no cadastro do usuário.
 - Menus do perfil Fiscal em todas as páginas.
 - `VISA/admin.html` — checkbox "🔄 Participante da Transição 360" e selo na lista de usuários.
 
@@ -190,4 +256,5 @@ origens nas regras de não cumulatividade; duplicidade CVS×360; validação (ca
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
+`tests/pdf360-assinaturas.test.js` — leitor do PDF com dados fictícios: legendas/quadros, cabeçalho, traço de tablet × quadro vazio, foto desfocada × papel com sombra, mancha, traço claro (conferir), nº/CNPJ/data, nomes, resumo e o ícone ✍️.
 `tests/diagnostico-360.test.js` — diagnóstico: inspeção gravada pelo 360 sai limpa; corrupções acusadas pela regra certa; relatórios.
