@@ -274,6 +274,61 @@ input, select, textarea { font-family: var(--font); }
    se confundir com "enviado" (amarelo, fluxo normal) nem com "recusado". */
 .badge-reaberto { background: #ede9fe;       color: #7c3aed;      }
 
+/* Célula de Status (Conferência / Meus Lançamentos): selo compacto em cima,
+   ícones de aviso numa fila abaixo, com quebra — nada se sobrepõe. */
+.status-cel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.status-cel .badge {
+  padding: 1px 7px;
+  font-size: .62rem;
+  letter-spacing: .2px;
+  line-height: 1.5;
+}
+.status-icones {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  font-size: .9rem;
+  line-height: 1.2;
+}
+.status-icones > * { margin: 0 !important; }
+.status-icones .badge { padding: 0 6px; font-size: .58rem; }
+.status-icones .detalhes-lanc { font-size: .7rem !important; }
+
+/* Anexo: link pequeno, sem cara de botão grande */
+.anexo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border: 1px solid var(--cinzaL);
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--verde);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.anexo-link:hover { border-color: var(--verde); background: var(--verdeP); }
+.anexo-acoes { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.btn-icone {
+  background: none;
+  border: 1px solid var(--cinzaL);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: .72rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.btn-icone:hover { border-color: var(--verm); background: var(--vermP); }
+
 /* ── Alerts ── */
 .alert {
   display: flex;
