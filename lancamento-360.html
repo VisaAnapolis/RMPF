@@ -882,7 +882,7 @@
         <td data-label="Nº 360">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
-        <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}${window.insp360LinkHtml(i.link_360)}</td>
+        <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
         <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
         <td data-label="Ações">${podeSalvar

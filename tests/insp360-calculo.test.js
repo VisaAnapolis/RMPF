@@ -553,11 +553,19 @@ test('validação para salvar: tudo o que a chefia confere precisa estar informa
   assert.deepEqual(campos({ ...ok, link360: '360.anapolis.go.gov.br/x' }), ['f-link360']);
   assert.ok(insp360LinkHtml(LINK).includes('target="_blank"'));
   assert.equal(insp360LinkHtml('javascript:alert(1)'), '');
-  // Conferência: o documento/nº do lançamento 360 vira o link.
-  const lanc = { origem: 'insp360', documento: 'TERMO DE INTIMAÇÃO', numero: '2026-00050', link_360: LINK };
-  assert.ok(documentoComLink360Html(lanc).startsWith('<a href="' + LINK + '" target="_blank"'));
-  assert.equal(documentoComLink360Html({ ...lanc, link_360: null }), documentoComNumeroHtml(lanc));
-  assert.equal(documentoComLink360Html({ ...lanc, origem: 'visa_csv' }), documentoComNumeroHtml(lanc));
+  // Conferência / Meus Lançamentos: o link do portal 360 não é mais exibido;
+  // com o PDF anexado (até o fechamento), o documento/nº abre o PDF.
+  const lanc = { origem: 'insp360', status: 'enviado', documento: 'TERMO DE INTIMAÇÃO', numero: '2026-00050', link_360: LINK };
+  assert.equal(documentoComLink360Html(lanc), documentoComNumeroHtml(lanc));
+  const URL_PDF = 'https://firebasestorage.googleapis.com/v0/b/x/o/pdf360%2F2026-12%2F360-2026-00028.pdf.gz?alt=media&token=t';
+  const comPdf = { ...lanc, pdf360_url: URL_PDF, pdf360_gzip: true };
+  const html = documentoComLink360Html(comPdf);
+  assert.ok(html.includes('data-pdf360-url="' + URL_PDF.replace(/&/g, '&amp;') + '"'));
+  assert.ok(html.includes('data-pdf360-gzip="1"'));
+  assert.ok(!html.includes('360.anapolis'));
+  assert.equal(documentoComLink360Html({ ...comPdf, status: 'fechado' }), documentoComNumeroHtml(lanc));
+  assert.equal(documentoComLink360Html({ ...comPdf, pdf360_apagado_em: '2027-01-05T10:00:00Z' }), documentoComNumeroHtml(lanc));
+  assert.equal(documentoComLink360Html({ ...comPdf, origem: 'visa_csv' }), documentoComNumeroHtml(lanc));
   assert.deepEqual(campos({ ...ok, documento: 'TERMO DE COLETA DE AMOSTRA', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, documento: 'CERTIDÃO', entregue: null }), []);
   assert.deepEqual(campos({ ...ok, documento: 'ANÁLISE DE PAS', entregue: null }), []);

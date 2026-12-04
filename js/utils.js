@@ -42,16 +42,34 @@ function insp360LinkHtml(link) {
   return ` <a href="${esc(String(link).trim())}" target="_blank" rel="noopener noreferrer" ` +
     'title="Abrir a inspeção no portal 360" class="i360-link">🔗 360</a>';
 }
-// Coluna Documento da Conferência: no lançamento 360 com link, o próprio
-// documento/nº abre a inspeção no portal 360 (nova aba). Sem link, o texto de sempre.
+// Coluna Documento (Conferência e Meus Lançamentos): no lançamento 360 com o
+// PDF do 360 anexado (e ainda não apagado no fechamento), o próprio
+// documento/nº abre o PDF (baixa e descompacta no navegador — abrirPdf360).
+// Sem PDF, o texto de sempre. O link do portal 360 (`link_360`) não é mais
+// exibido (dez/2026): o PDF anexado o substituiu.
+function pdf360Disponivel(m) {
+  return !!(m && m.origem === 'insp360' && m.pdf360_url && !m.pdf360_apagado_em && m.status !== 'fechado');
+}
 function documentoComLink360Html(m) {
   const txt = documentoComNumeroHtml(m);
-  if (!m || m.origem !== 'insp360' || !insp360LinkValido(m.link_360)) return txt;
-  const href = String(m.link_360).trim().replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="doc-link-360" ` +
-    `title="Abrir a inspeção no portal 360">${txt} <span aria-hidden="true">↗</span></a>`;
+  if (!pdf360Disponivel(m)) return txt;
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<a href="#" class="doc-link-360" role="button" title="Abrir o PDF do documento (360)" ` +
+    `data-pdf360-url="${esc(m.pdf360_url)}" data-pdf360-gzip="${m.pdf360_gzip ? '1' : ''}">` +
+    `${txt} <span aria-hidden="true">📄</span></a>`;
+}
+function _onDocPdf360Click(e) {
+  const a = e.target && e.target.closest ? e.target.closest('a.doc-link-360[data-pdf360-url]') : null;
+  if (!a) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (typeof window.abrirPdf360 === 'function') window.abrirPdf360(a.dataset.pdf360Url, a.dataset.pdf360Gzip === '1');
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', _onDocPdf360Click, true);
 }
 window.documentoComLink360Html = documentoComLink360Html;
+window.pdf360Disponivel = pdf360Disponivel;
 window.insp360LinkValido = insp360LinkValido;
 window.insp360LinkHtml = insp360LinkHtml;
 
