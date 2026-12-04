@@ -23,9 +23,17 @@ jobs:
           echo "${{ secrets.SSH_DEPLOY_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan github.com >> ~/.ssh/known_hosts
+      # Até 3 tentativas: em 04/12/2026 um 403 passageiro do GitHub no clone
+      # deixou o site corporativo sem a versão nova até alguém rodar de novo.
       - name: Clone bare repository
         run: |
-          git clone --bare https://github.com/garrado/RMPF.git repo-mirror
+          for t in 1 2 3; do
+            rm -rf repo-mirror
+            git clone --bare https://github.com/garrado/RMPF.git repo-mirror && exit 0
+            echo "::warning::Clone falhou (tentativa $t de 3)."
+            [ "$t" -lt 3 ] && sleep $((t * 10))
+          done
+          exit 1
       - name: Push mirror to corporate repository
         run: |
           cd repo-mirror
