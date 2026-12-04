@@ -1,7 +1,7 @@
 [
   {
-    "origin": ["https://visaanapolis.github.io"],
-    "method": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"],
+    "origin": ["https://visaanapolis.github.io", "https://garrado.github.io"],
+    "method": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     "maxAgeSeconds": 3600,
     "responseHeader": [
       "Content-Type",
