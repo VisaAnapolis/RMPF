@@ -48,11 +48,11 @@
       <div class="card-title">Configuração da migração</div>
       <div class="form-group">
         <label class="form-label">E-mail de origem (antigo)</label>
-        <input class="form-control email-box" id="email-old" value="thiago_gobo@yahoo.com.br">
+        <input class="form-control email-box" id="email-old" value="" placeholder="e-mail antigo">
       </div>
       <div class="form-group">
         <label class="form-label">E-mail de destino (novo)</label>
-        <input class="form-control email-box" id="email-new" value="thiagogomesgobo@gmail.com">
+        <input class="form-control email-box" id="email-new" value="" placeholder="e-mail novo">
       </div>
       <div class="alert alert-danger mb-0" style="font-size:.85rem">
         <span class="alert-icon">⚠️</span>
@@ -95,7 +95,14 @@
   }
 
   // ── Auth ──────────────────────────────────────────────────────
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (dez/2026;
+  // rmpfEhDesenvolvedor em js/utils.js). Outro usuário logado não vê a tela.
   firebase.auth().onAuthStateChanged(user => {
+    if (user && !window.rmpfEhDesenvolvedor(user.email)) {
+      alert('Acesso negado. Esta página é restrita ao desenvolvedor do sistema.');
+      window.location.href = 'dashboard.html';
+      return;
+    }
     if (user) {
       document.getElementById('login-section').style.display = 'none';
       document.getElementById('main-section').style.display  = '';
@@ -129,9 +136,8 @@
     const authUser = firebase.auth().currentUser;
     if (!authUser) { alert('Não autenticado.'); return; }
 
-    const selfSnap = await db().collection('usuarios').doc(authUser.email).get();
-    if (!selfSnap.exists || selfSnap.data().perfil !== 'Administrador') {
-      alert('Acesso negado. Apenas Administrador pode executar esta operação.');
+    if (!window.rmpfEhDesenvolvedor(authUser.email)) {
+      alert('Acesso negado. Esta operação é restrita ao desenvolvedor do sistema.');
       return;
     }
 

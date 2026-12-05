@@ -145,4 +145,24 @@
   Promise.resolve(callback(user)).catch(e => console.error('[requireAuth] Page init error:', e));
 }).catch(() => { location.href = 'dashboard.html'; });
   };
+
+  // Páginas fora do menu (corrige-*, diagnostico-360, simula-ferias,
+  // migra-email, seed-produtividade) são exclusivas do usuário DESENVOLVEDOR
+  // (dez/2026). O critério é o e-mail do mantenedor — NÃO o perfil: nem
+  // Administrador nem master:true abrem. Mesmo critério do protectPageDev do
+  // VISA (js/guard1.js). Quem não é o desenvolvedor volta ao dashboard.
+  // rmpfEhDesenvolvedor vem de js/utils.js (carregado antes deste arquivo);
+  // na falta dele, nega (fail-closed).
+  window.requireDev = function (callback) {
+    window.requireAuth(user => {
+      const ehDev = typeof window.rmpfEhDesenvolvedor === 'function' &&
+        window.rmpfEhDesenvolvedor(user && user.email);
+      if (!ehDev) {
+        alert('Acesso negado. Esta página é restrita ao desenvolvedor do sistema.');
+        window.location.href = 'dashboard.html';
+        return;
+      }
+      return callback(user);
+    });
+  };
 })();

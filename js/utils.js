@@ -1,5 +1,17 @@
 // js/utils.js
 
+// ── Usuário DESENVOLVEDOR (dez/2026) ─────────────────────────────────────
+// As páginas fora do menu (corrige-*, diagnostico-360, simula-ferias,
+// migra-email, seed-produtividade) abrem só para o desenvolvedor. O critério
+// é o e-mail do mantenedor — NÃO o perfil: nem Administrador nem master:true
+// abrem. Mesmo critério do protectPageDev do VISA (js/guard1.js). Usado por
+// requireDev (js/guard.js) e pelas páginas com login próprio (migra-email,
+// seed-produtividade).
+window.RMPF_EMAIL_DESENVOLVEDOR = 'mens.agitat.molem.cns@gmail.com';
+window.rmpfEhDesenvolvedor = function (email) {
+  return String(email || '').toLowerCase().trim() === window.RMPF_EMAIL_DESENVOLVEDOR;
+};
+
 // ── Link cross-app para o VISA no sidebar ────────────────────────────────
 // Aponta sempre para a hospedagem oficial do VISA (garrado.github.io/VISA),
 // independentemente de onde o RMPF está sendo servido. O index.html do VISA

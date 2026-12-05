@@ -213,7 +213,8 @@ salva sem o PDF (aviso amarelo).
 
 ## 7. Diagnóstico (`diagnostico-360.html`)
 
-Página de **Administrador**, fora do menu (acesso só pela URL, aceita
+Página **exclusiva do desenvolvedor** (dez/2026, `requireDev` — não depende do
+perfil), fora do menu (acesso só pela URL, aceita
 `?de=AAAA-MM-DD&ate=AAAA-MM-DD&c=360-AAAA-NNNNN`), **somente leitura**. Criada na
 implantação da digitação (dez/2026) para conferir, sem a senha do fiscal, o que
 cada inspeção 360 gravou. Lógica em `js/diagnostico-360.js`
