@@ -121,34 +121,34 @@
       <div class="card-title">📋 Lançamentos</div>
       <div class="table-wrap">
         <table class="rmpf-table rmpf-table--lancamentos">
-          <!-- 14 colunas (dez/2026: saíram Origem CNAE, Área e Prazo — os dois
-               primeiros seguem no title da Complexidade, o ⚠️ de prazo vai ao
-               lado da Origem da Demanda). Larguras somam 100%; a folga foi para
-               Tipo/Origem (balões), Descrição e as últimas colunas (Status,
-               Anexo, Ações), que estavam apertadas. Abaixo de 1360px a tabela
-               rola na horizontal (min-width em css/rmpf.css). -->
+          <!-- 14 colunas. Dez/2026: saíram Origem CNAE, Área e Prazo (CNAE/área
+               no title da Complexidade, ⚠️ de prazo ao lado da Origem); Tipo e
+               Origem viraram balões só com ícone (nome no hint), e o espaço
+               liberado foi para Documento, Descrição, Status, Anexo e Ações.
+               Larguras somam 100%; abaixo de 1360px a tabela rola na
+               horizontal (min-width em css/rmpf.css). -->
           <colgroup>
-            <col style="width:8%">    <!-- Controle · "360-2026-00028" inteiro -->
-            <col style="width:5.5%">  <!-- Data · 24/07/2026 -->
-            <col style="width:8%">    <!-- Tipo · balão -->
-            <col style="width:8.5%">  <!-- Origem da Demanda · balão (+ ⚠️ prazo) -->
-            <col style="width:5%">    <!-- OS -->
-            <col style="width:9%">    <!-- Documento · tipo + nº do documento -->
+            <col style="width:9%">    <!-- Controle · "360-2026-00028" inteiro -->
+            <col style="width:6%">    <!-- Data · 24/07/2026 -->
+            <col style="width:3.5%">  <!-- Tipo · balão-ícone -->
+            <col style="width:4.5%">  <!-- Origem · balão-ícone (+ ⚠️ prazo) -->
+            <col style="width:5.5%">  <!-- OS -->
+            <col style="width:11%">   <!-- Documento · tipo + nº do documento -->
             <col style="width:6%">    <!-- Complexidade · título é uma palavra longa -->
             <col style="width:4%">    <!-- Fiscais -->
-            <col style="width:11.5%"> <!-- Descrição · texto do CNAE -->
-            <col style="width:5%">    <!-- Pontos Requeridos -->
-            <col style="width:5.5%">  <!-- Pontos Homologados -->
-            <col style="width:8%">    <!-- Status · badge + ícones 🔄/⚖️ -->
-            <col style="width:6%">    <!-- Anexo · "📎 Anexar" -->
-            <col style="width:10%">   <!-- Ações · botões sem quebrar -->
+            <col style="width:16%">   <!-- Descrição · texto do CNAE -->
+            <col style="width:5.5%">  <!-- Pontos Requeridos -->
+            <col style="width:6%">    <!-- Pontos Homologados -->
+            <col style="width:9%">    <!-- Status · badge + ícones 🔄/⚖️ -->
+            <col style="width:5.5%">  <!-- Anexo · "📎 Anexar" -->
+            <col style="width:8.5%">  <!-- Ações · botões sem quebrar -->
           </colgroup>
           <thead>
             <tr>
               <th>Controle</th>
               <th>Data</th>
-              <th>Tipo</th>
-              <th>Origem da Demanda</th>
+              <th class="td-center" title="Tipo de atividade">Tipo</th>
+              <th class="td-center" title="Origem da demanda">Origem</th>
               <th>OS</th>
               <th>Documento</th>
               <th class="td-center">Complexidade</th>
@@ -765,8 +765,8 @@
       return `<tr id="lanc-${escHtml(m.id)}">
         <td data-label="Controle" class="td-controle"><span class="ctrl-num" title="${escHtml(m.controle||'—')}">${escHtml(m.controle||'—')}</span></td>
         <td data-label="Data" class="td-nowrap">${fmtData(m.data)}</td>
-        <td data-label="Tipo">${window.tipoBalaoHtml ? window.tipoBalaoHtml(m) : escHtml(tipo.nome || m.tipo_codigo || '—')}</td>
-        <td data-label="Origem da Demanda">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
+        <td data-label="Tipo" class="td-center">${window.tipoBalaoHtml ? window.tipoBalaoHtml(m) : escHtml(tipo.nome || m.tipo_codigo || '—')}</td>
+        <td data-label="Origem da Demanda" class="td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
         <td data-label="OS" class="td-nowrap">${escHtml(m.os_numero || '—')}</td>
         <td data-label="Documento">${window.documentoComLink360Html ? window.documentoComLink360Html(m)
           : window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—')}</td>
