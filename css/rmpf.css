@@ -446,6 +446,39 @@ input, select, textarea { font-family: var(--font); }
   .btn-ludico:hover, .btn-ludico:hover .bl-ico { transform: none; }
 }
 
+/* Balões das colunas Tipo e Origem da Demanda (js/utils.js: tipoBalaoHtml,
+   origemBalaoHtml). Cor por categoria; o texto pode quebrar dentro do balão. */
+.balao {
+  --bg: #f1f5f9; --fg: #475569; --bd: #cbd5e1;
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 3px 9px 3px 4px; border-radius: 999px;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--bd);
+  font-size: .72rem; font-weight: 700; line-height: 1.2; white-space: normal;
+  box-shadow: 0 1px 0 rgba(0,0,0,.05); cursor: default;
+  transition: transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+.balao:hover { transform: translateY(-1px) scale(1.04); }
+.balao-ico {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  font-size: .78rem; box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+.balao-verde   { --bg: #e7f7ee; --fg: #166534; --bd: #a7e3c0; }
+.balao-azul    { --bg: #e6eef8; --fg: #1b4e8b; --bd: #b6cbe8; }
+.balao-laranja { --bg: #fff1e6; --fg: #b45309; --bd: #fcd0a8; }
+.balao-teal    { --bg: #e6f6f4; --fg: #0f766e; --bd: #a5ddd6; }
+.balao-rosa    { --bg: #fdeef6; --fg: #be185d; --bd: #f6c2dc; }
+.balao-indigo  { --bg: #eef0fe; --fg: #4338ca; --bd: #c7cdfa; }
+.balao-ardosia { --bg: #eef2f6; --fg: #334155; --bd: #cbd5e1; }
+.balao-ciano   { --bg: #e5f7fb; --fg: #0e7490; --bd: #a5e0ee; }
+.balao-marrom  { --bg: #f6efe9; --fg: #7c4a2d; --bd: #e2cdbd; }
+.balao-verm    { --bg: #fdecec; --fg: #b91c1c; --bd: #f5bcbc; }
+.balao-oliva   { --bg: #f2f5e4; --fg: #4d5b16; --bd: #d3dcaa; }
+.balao-amar    { --bg: #fef6dc; --fg: #a16207; --bd: #f5dd8f; }
+.balao-roxo    { --bg: #ede9fe; --fg: #6d28d9; --bd: #cdbffa; }
+.balao-cinza   { --bg: #f1f5f9; --fg: #475569; --bd: #cbd5e1; }
+@media (prefers-reduced-motion: reduce) { .balao { transition: none; } .balao:hover { transform: none; } }
+
 /* ── Tables ── */
 .table-wrap { overflow-x: auto; }
 table.rmpf-table {
@@ -454,7 +487,7 @@ table.rmpf-table {
   font-size: .84rem;
   table-layout: fixed;
 }
-/* Só as tabelas de lançamentos (17 colunas, em Conferência e Meus Lançamentos).
+/* Só as tabelas de lançamentos (14 colunas, em Conferência e Meus Lançamentos).
    Abaixo desta largura os valores não caberiam e, como table-layout:fixed nunca
    deixa a tabela passar de 100% do container, o texto vazava por cima da célula
    vizinha em vez de aparecer rolagem. Com o min-width o .table-wrap
@@ -462,7 +495,7 @@ table.rmpf-table {
    alinhamento das colunas. As demais telas têm poucas colunas e não levam esta
    classe — nelas um min-width criaria rolagem à toa.
    Reposto para 0 no layout de cartão (≤600px), onde não há colunas. */
-table.rmpf-table--lancamentos { min-width: 1480px; }
+table.rmpf-table--lancamentos { min-width: 1360px; }
 /* Botões das colunas Anexo e Ações (Meus Lançamentos): empilhados, um por
    linha, centralizados e sem quebrar o rótulo — antes ficavam lado a lado e o
    "📎 Anexar" invadia a coluna vizinha no tablet. */
@@ -1026,7 +1059,7 @@ table.rmpf-table--lancamentos { min-width: 1480px; }
     display: block;
     width: 100%;
   }
-  /* anula o min-width das 17 colunas: aqui cada linha virou cartão */
+  /* anula o min-width das 14 colunas: aqui cada linha virou cartão */
   table.rmpf-table--lancamentos { min-width: 0; }
   .rmpf-table colgroup { display: none; }
   .rmpf-table thead { display: none; }

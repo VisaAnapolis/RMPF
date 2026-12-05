@@ -1749,6 +1749,72 @@ window.taxaDiariaOcorrencia     = taxaDiariaOcorrencia;
 window.diasDaOcorrenciaPorMes   = diasDaOcorrenciaPorMes;
 window.periodosSeSobrepoem      = periodosSeSobrepoem;
 window.normalizarNome           = normalizarNome;
+// ─────────────────────────────────────────────────────────────
+// Balões das colunas Tipo e Origem da Demanda (Conferência e Meus Lançamentos)
+// Só apresentação: o valor gravado (tipo_codigo / motivo_os) não muda. O texto
+// completo vai no title, para o balão poder usar o rótulo curto.
+// ─────────────────────────────────────────────────────────────
+const BALAO_TIPO = {
+  VIS: { ico: '🔎', txt: 'Inspeção',               cor: 'verde'   },
+  ARQ: { ico: '📐', txt: 'Análise de projeto',     cor: 'azul'    },
+  PLT: { ico: '🚨', txt: 'Plantão',                cor: 'laranja' },
+  COL: { ico: '🧪', txt: 'Coleta de amostra',      cor: 'teal'    },
+  MAN: { ico: '✍️', txt: 'Manifestação',           cor: 'rosa'    },
+  CUR: { ico: '🎓', txt: 'Curso / evento',         cor: 'indigo'  },
+  REL: { ico: '📄', txt: 'Relatório técnico',      cor: 'ardosia' },
+  RLH: { ico: '📑', txt: 'Relatório harmonizado',  cor: 'ciano'   },
+  SRV: { ico: '🛠️', txt: 'Serviço técnico',        cor: 'marrom'  },
+  OPF: { ico: '🚔', txt: 'Operação fiscal',        cor: 'verm'    },
+  CER: { ico: '📜', txt: 'Certidão',               cor: 'oliva'   },
+};
+// Chave = motivo_os sem acento, maiúsculo (como o import do WCVS compara).
+const BALAO_ORIGEM = {
+  'DE OFICIO':        { ico: '🏛️', txt: 'De ofício',        cor: 'azul'    },
+  'PROTOCOLO':        { ico: '📨', txt: 'Protocolo',        cor: 'teal'    },
+  'DENUNCIA':         { ico: '📣', txt: 'Denúncia',         cor: 'verm'    },
+  'REQUERIMENTO':     { ico: '📝', txt: 'Requerimento',     cor: 'indigo'  },
+  'PLANTAO FISCAL':   { ico: '🚨', txt: 'Plantão fiscal',   cor: 'laranja' },
+  'VIGILANCIA ATIVA': { ico: '🔍', txt: 'Vigilância ativa', cor: 'amar'    },
+  'TRANSICAO 360':    { ico: '🔄', txt: 'Transição 360',    cor: 'roxo'    },
+};
+// Sem motivo_os (lançamentos que não vêm de OS): a origem do próprio registro.
+const BALAO_ORIGEM_REGISTRO = {
+  sim_csv:     { ico: '🧾', txt: 'Auditoria (SIM)', cor: 'ciano'   },
+  ferias_visa: { ico: '🏖️', txt: 'Férias',          cor: 'oliva'   },
+  ocorrencia:  { ico: '📌', txt: 'Ocorrência',      cor: 'rosa'    },
+};
+function _balaoHtml(b, titulo) {
+  return `<span class="balao balao-${b.cor}" title="${escHtml(titulo || b.txt)}">` +
+    `<span class="balao-ico" aria-hidden="true">${b.ico}</span>${escHtml(b.txt)}</span>`;
+}
+function tipoBalaoHtml(m) {
+  const cod = (m && m.tipo_codigo) || '';
+  const t = (typeof TIPOS_ATIVIDADE !== 'undefined' ? TIPOS_ATIVIDADE : []).find(x => x.codigo === cod);
+  const nome = (t && t.nome) || (m && m.tipo_nome) || cod;
+  if (!nome) return '—';
+  return _balaoHtml(BALAO_TIPO[cod] || { ico: '📋', txt: nome, cor: 'cinza' }, nome);
+}
+function origemBalaoHtml(m) {
+  const bruto = String((m && m.motivo_os) || '').trim();
+  if (bruto) {
+    const chave = bruto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ');
+    return _balaoHtml(BALAO_ORIGEM[chave] || { ico: '📌', txt: bruto, cor: 'cinza' }, 'Origem da demanda: ' + bruto);
+  }
+  const reg = BALAO_ORIGEM_REGISTRO[m && m.origem];
+  if (reg) return _balaoHtml(reg, 'Origem: ' + reg.txt);
+  return _balaoHtml({ ico: '✍️', txt: 'Manual', cor: 'cinza' }, 'Lançamento manual do fiscal (sem ordem de serviço)');
+}
+// Origem do CNAE e área deixaram de ser colunas: seguem no title da
+// Complexidade, para quem precisar conferir.
+function complexidadeTitulo(m) {
+  const partes = [];
+  if (m && m.cnae_origem) partes.push('Origem do CNAE: ' + m.cnae_origem);
+  if (m && m.visa_area != null) partes.push('Área: ' + (Math.round(m.visa_area * 100) / 100) + ' m²');
+  return partes.join(' · ');
+}
+window.tipoBalaoHtml      = tipoBalaoHtml;
+window.origemBalaoHtml    = origemBalaoHtml;
+window.complexidadeTitulo = complexidadeTitulo;
 window.prazoWarningHtml          = prazoWarningHtml;
 window.abrirForaPrazo            = abrirForaPrazo;
 window.zeradoWarningHtml         = zeradoWarningHtml;
