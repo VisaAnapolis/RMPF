@@ -1,7 +1,7 @@
 // js/diagnostico-360.js
 // Diagnóstico completo do Lançamento 360 (implantação da digitação, dez/2026).
-// Página: diagnostico-360.html (Administrador, acesso só pela URL, fora do
-// menu). SOMENTE LEITURA — nada é gravado no Firestore.
+// Página: diagnostico-360.html (só o desenvolvedor — requireDev —, acesso só
+// pela URL, fora do menu). SOMENTE LEITURA — nada é gravado no Firestore.
 //
 // Para cada inspeção `insp360/{numero}` confere TODAS as regras do 360
 // (docs/lancamento-360.md) e devolve um checklist por regra. Cada achado traz

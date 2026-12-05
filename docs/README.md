@@ -63,10 +63,17 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `admin.html` | Usuários, versão, modo de acesso | Administrador |
 | `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |
-| `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Administrador |
-| `corrige-opf-srv.html` | Correção pontual de nov/2026 (início do Lançamento manual do 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Administrador |
-| `diagnostico-360.html` | Diagnóstico do Lançamento manual do 360 (implantação da digitação, dez/2026): confere todas as regras de cada inspeção 360 do período e exporta relatório Markdown + JSON para script de correção — **somente leitura**, acesso só pela URL (`?de=AAAA-MM-DD&ate=…&c=360-…`) | Administrador |
-| `simula-ferias.html`, `migra-email.html`, `seed-produtividade.html` | Utilitários de manutenção/teste | Administrador |
+| `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Só o desenvolvedor |
+| `corrige-opf-srv.html` | Correção pontual de nov/2026 (início do Lançamento manual do 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Só o desenvolvedor |
+| `diagnostico-360.html` | Diagnóstico do Lançamento manual do 360 (implantação da digitação, dez/2026): confere todas as regras de cada inspeção 360 do período e exporta relatório Markdown + JSON para script de correção — **somente leitura**, acesso só pela URL (`?de=AAAA-MM-DD&ate=…&c=360-…`) | Só o desenvolvedor |
+| `simula-ferias.html`, `migra-email.html`, `seed-produtividade.html` | Utilitários de manutenção/teste | Só o desenvolvedor |
+
+Desde dez/2026 as páginas fora do menu abrem **só para o usuário
+desenvolvedor**: o critério é a conta do mantenedor (`rmpfEhDesenvolvedor`,
+`js/utils.js`), não o perfil — nem Administrador nem `master:true` abrem. As que
+usam o `guard.js` chamam `requireDev` no lugar de `requireAuth`; `migra-email` e
+`seed-produtividade` (login próprio) fazem a mesma checagem. Mesmo critério do
+`protectPageDev` do VISA.
 
 ## 5. Coleções do Firestore usadas
 

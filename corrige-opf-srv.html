@@ -417,8 +417,8 @@
     }
   });
 
-  requireAuth(async user => {
-    if (user.perfil !== 'Administrador') { window.location.href = 'dashboard.html'; return; }
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (requireDev, js/guard.js)
+  requireDev(async user => {
     _user = user;
     document.getElementById('loading-overlay').style.display = 'none';
     document.getElementById('app').style.display = '';

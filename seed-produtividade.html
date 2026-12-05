@@ -70,7 +70,15 @@
   }
 
   // ── Auth ──────────────────────────────────────────────
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (dez/2026;
+  // rmpfEhDesenvolvedor em js/utils.js). Antes, qualquer login Google via
+  // os botões de seed.
   firebase.auth().onAuthStateChanged(user => {
+    if (user && !window.rmpfEhDesenvolvedor(user.email)) {
+      alert('Acesso negado. Esta página é restrita ao desenvolvedor do sistema.');
+      window.location.href = 'dashboard.html';
+      return;
+    }
     if (user) {
       document.getElementById('login-section').style.display = 'none';
       document.getElementById('seed-section').style.display  = '';

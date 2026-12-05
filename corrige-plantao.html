@@ -332,14 +332,8 @@
   });
 
   // ── Guard / Auth ─────────────────────────────────────────────────────
-  requireAuth(async user => {
-    if (user.perfil !== 'Administrador') {
-      document.getElementById('app').innerHTML =
-        '<div style="padding:40px;text-align:center;color:var(--verm)">⛔ Acesso restrito a administradores.</div>';
-      document.getElementById('app').style.display = 'block';
-      document.getElementById('loading-overlay').style.display = 'none';
-      return;
-    }
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (requireDev, js/guard.js)
+  requireDev(async user => {
     buildSidebar(user.perfil);
     document.getElementById('loading-overlay').style.display = 'none';
     document.getElementById('app').style.display = 'flex';

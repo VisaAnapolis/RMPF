@@ -19,7 +19,7 @@
 // gerência). Nenhuma observação é gravada no lançamento (pedido da gerência):
 // a trilha fica em controle_anterior / convertido_*; a observação que as
 // primeiras conversões gravaram é retirada pela própria página.
-// Página: corrige-opf-srv.html (Administrador, acesso só pela URL).
+// Página: corrige-opf-srv.html (só o desenvolvedor — requireDev —, acesso só pela URL).
 //
 // Depende de js/utils.js (TIPOS_ATIVIDADE, TABELA_PONTUACAO, dispositivoLegal)
 // e js/visa-import.js (ehOpfManual, ehVistoriaQualquer,
