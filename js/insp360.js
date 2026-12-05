@@ -5,8 +5,8 @@
 //
 // O CÁLCULO é o mesmo da importação do inspecoes.csv: montarAlvosInspecaoVisa
 // e regraDiaVistoriaVisa (js/visa-import.js). Este módulo só monta as entradas
-// a partir do formulário, aplica o que é próprio do 360 (modalidade fixa, sem
-// OS) e grava inspeção + lançamentos.
+// a partir do formulário, aplica o que é próprio do 360 (modalidade fixa, nº
+// da OS informado pelo fiscal, sem prazo) e grava inspeção + lançamentos.
 //
 // Depende de: js/utils.js, js/firestore.js, js/visa-import.js (e, no navegador,
 // js/plantao-escala.js para a escala de plantão do fiscal logado).
@@ -14,8 +14,9 @@
 (function () {
   'use strict';
 
-  // Modalidade única do 360 enquanto os dados de OS não migram: sem número de
-  // OS/Ofício/Protocolo/Denúncia, sem prazo e sem "fora do prazo".
+  // Modalidade única do 360 (motivo_os/modalidade gravados; nas telas é o balão
+  // "360"). O nº da OS é informado pelo fiscal (opcional, dez/2026) e vai em
+  // os_numero; sem prazo e sem "fora do prazo".
   const MODALIDADE_360 = 'TRANSIÇÃO 360';
 
   // Primeira data de visita aceita: início da Transição 360. Antes disso a
@@ -162,7 +163,7 @@
 
   // ── Cálculo ────────────────────────────────────────────────────────────
   // `insp` (formulário):
-  //   { numero?, codigo, razao, data (ISO), documento, numeroDoc, entregue (bool),
+  //   { numero?, codigo, razao, data (ISO), osNumero, documento, numeroDoc, entregue (bool),
   //     cnae, cnaesExtras: [], fiscais: [{ nome, email, eh360 }] }
   // `ctx`:
   //   { cnaeMap, regraAreaAtiva, resolverArea(codigo),
@@ -299,7 +300,7 @@
       descricao: lanc.descricao,
       zerado_motivo: lanc.zeradoMotivo,
       motivo_os: MODALIDADE_360,
-      os_numero: '',
+      os_numero: String(insp.osNumero || '').trim(),
       prazo_os: null,
       fora_do_prazo: false,
       documento: String(insp.documento || '').trim(),
@@ -549,6 +550,7 @@
       numero_documento: insp.numeroDoc ? String(insp.numeroDoc).trim() : null,
       entregue: insp.entregue !== false,
       modalidade: MODALIDADE_360,
+      os_numero: String(insp.osNumero || '').trim() || null,
       cnae: String(insp.cnae || '').trim(),
       cnaes_extras: (insp.cnaesExtras || []).filter(Boolean),
       link_360: link360Valido(insp.link360) ? String(insp.link360).trim() : null,

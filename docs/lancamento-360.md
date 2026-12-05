@@ -20,7 +20,7 @@ manualmente** no RMPF (Lançamento manual do 360), com o cálculo da produção 
 |---|---|
 | Efeito do salvamento | Gera lançamentos de produção em `manuais` (origem `insp360`), que seguem para a Conferência como qualquer outro. |
 | CVS × 360 | **Convivem.** Enquanto o CVS estiver em uso, a mesma inspeção pode chegar pelos dois caminhos; o gestor homologa um e recusa o outro. A Conferência marca o par com o selo amarelo **CVS×360** (mesmo fiscal + data + regulado + CNAE; recusado não conta). |
-| Modalidade / OS | Um único tipo de OS, sem número: **"TRANSIÇÃO 360"**. Sem nº de OS/Ofício/Protocolo/Denúncia, sem prazo, sem "fora do prazo". Por isso a modalidade "PLANTÃO FISCAL" (que zera a vistoria) não existe no 360. |
+| Modalidade / OS | Um único tipo de OS: **"TRANSIÇÃO 360"**, gravado em `modalidade`/`motivo_os` mas **fora do formulário** (era igual para todas; nas telas aparece como o balão 🔄 360). No lugar, desde dez/2026, o campo **"Nº da OS" (opcional)**: o fiscal informa o número da ordem de serviço do 360, gravado em `os_numero` (inspeção e lançamentos) e exibido na coluna OS da Conferência, de Meus Lançamentos e da lista do próprio Lançamento 360. Sem prazo e sem "fora do prazo". A modalidade "PLANTÃO FISCAL" (que zera a vistoria) não existe no 360. |
 | Campos | Só os que entram no cálculo: regulado, data da visita, documento lavrado (TIPO), nº impresso, CNAE informado, CNAEs extras, fiscais. Demais colunas do `inspecoes.csv` (prazo, "necessita retorno", ação, meio…) ficam de fora por decisão do gestor: não entram na produção. |
 | Tela dos CNAEs | Regulado com atividades no cadastro do CVS (`data/reg`): **"CNAE principal da inspeção"** é um combo só com essas atividades (código · descrição · tipo; com uma atividade só, já vem escolhida) e **"Outras atividades vistoriadas"** é uma lista vertical de marcar com as demais — nada entra no cálculo sem ser escolhido/marcado. Regulado sem atividade cadastrada (ou antes de escolher o regulado): digitação livre na tabela de competência (input + `datalist`, chips com ×). CNAE gravado fora do cadastro (edição antiga, troca de regulado) aparece sinalizado "fora do cadastro" para trocar/desmarcar. Antes (até dez/2026) eram chips de sugestão + input com `datalist`, que no Android abre como faixa horizontal com a tabela inteira — ilegível. |
 | PDF do 360 (assinaturas) | Campo **opcional** "📄 PDF do documento (360)" no lugar do antigo link (que o app não consegue abrir: login e bloqueio de origem). O fiscal baixa o PDF no 360 e anexa; o app lê no navegador e confere as assinaturas — ver §2.1. O link do portal (`link_360`) **não é mais exibido** em tela nenhuma; com o PDF anexado (até o fechamento), o próprio documento/nº na Conferência e em Meus Lançamentos abre o PDF (📄, `documentoComLink360Html`). |
@@ -163,6 +163,7 @@ O purge de órfãos da importação só toca em `visa_csv`, e
 | `data`, `mes`, `ano` | data da visita (ISO) |
 | `documento`, `numero_documento`, `entregue` | documento lavrado |
 | `modalidade` | `"TRANSIÇÃO 360"` |
+| `os_numero` | nº da OS informado pelo fiscal (opcional; `null` se vazio) — também em cada lançamento (`os_numero`, `""` se vazio) |
 | `cnae`, `cnaes_extras` | CNAEs informados |
 | `fiscais` | `[{ nome, email, eh360 }]` na ordem informada |
 | `editores` | e-mails dos fiscais-360 (quem pode alterar) |

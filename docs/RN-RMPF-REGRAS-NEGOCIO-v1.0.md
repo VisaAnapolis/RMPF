@@ -164,7 +164,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-360-001** Inspeção feita no 360 e lançada manualmente no RMPF (até a importação por .csv), com **o mesmo motor de cálculo** da importação. Grava `insp360/360-AAAA-NNNNN` e um lançamento por CNAE para cada fiscal da equipe marcado como 360 (origem `insp360`). *Evidência: `js/insp360.js`, `js/visa-import.js`.*
 
-**RN-360-002** Modalidade fixa **TRANSIÇÃO 360**, sem OS e sem prazo; data da visita **a partir de 03/11/2026** e não futura; tudo o que a chefia confere é obrigatório, inclusive o **nº do documento**. *Evidência: `js/insp360.js` (`DATA_INICIO_360`, `validarInspecao360`).*
+**RN-360-002** Modalidade fixa **TRANSIÇÃO 360** (gravada, fora do formulário), **nº da OS opcional** informado pelo fiscal (`os_numero`, exibido na coluna OS) e sem prazo; data da visita **a partir de 03/11/2026** e não futura; tudo o que a chefia confere é obrigatório, inclusive o **nº do documento**. *Evidência: `js/insp360.js` (`DATA_INICIO_360`, `validarInspecao360`).*
 
 **RN-360-003** CVS e 360 **convivem**: a mesma inspeção pelos dois caminhos recebe o alerta **CVS×360** na Conferência e o gestor homologa um e recusa o outro. *Evidência: `js/utils.js` (`idsDuplicidade360`).*
 

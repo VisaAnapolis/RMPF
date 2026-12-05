@@ -60,8 +60,11 @@
           <input type="date" class="form-control" id="f-data" min="2026-11-03">
         </div>
         <div class="form-group">
-          <label class="form-label" for="f-modalidade">Modalidade (OS)</label>
-          <input type="text" class="form-control" id="f-modalidade" readonly>
+          <!-- Nº da OS do 360 (opcional): vai para a coluna OS da Conferência e
+               de Meus Lançamentos (os_numero). A modalidade, igual para todas
+               as inspeções, é gravada sem aparecer aqui. -->
+          <label class="form-label" for="f-os">Nº da OS <span class="text-muted" style="font-weight:400">(opcional)</span></label>
+          <input type="text" class="form-control" id="f-os" maxlength="30" autocomplete="off" placeholder="Número da ordem de serviço no 360">
         </div>
       </div>
 
@@ -510,6 +513,7 @@
       razao: regulado ? regulado.razao : '',
       municipal: regulado ? insp360MunicipalDoRegulado(regulado.codigo) : '',
       data: $('f-data').value || '',
+      osNumero: $('f-os').value.trim(),
       documento: $('f-documento').value,
       numeroDoc: $('f-numero-doc').value.trim(),
       // Entrega = assinatura do contribuinte no PDF do 360 (entregueDoPdf).
@@ -640,7 +644,8 @@
     }
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
-      `<strong>Modalidade:</strong> ${escHtml(MODALIDADE_360)} · <strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
+      (insp.osNumero ? `<strong>OS:</strong> ${escHtml(insp.osNumero)} · ` : '') +
+      `<strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (insp.entregue === false && window.documentoExigeEntrega(calc.tipoInfo.tipo_codigo)) {
       html += alerta('warn', '📭 O PDF anexado <strong>não tem a assinatura do contribuinte</strong>: o documento vai ' +
         'marcado como <strong>não entregue</strong>. Se ele assinou, baixe de novo o PDF do 360 e anexe.');
@@ -839,6 +844,7 @@
     $('regulado-selecionado').innerHTML = '';
     $('cnae-sugestoes').innerHTML = '';
     $('f-data').value = hojeISO();
+    $('f-os').value = '';
     $('f-documento').value = '';
     $('f-numero-doc').value = '';
     limparDestaques();
@@ -869,12 +875,13 @@
     }
     if (!_lista.length) { $('lista').innerHTML = '<p class="text-muted">Nenhuma inspeção 360 nesta competência.</p>'; return; }
     $('lista').innerHTML = '<div class="table-wrap"><table class="rmpf-table"><thead><tr>' +
-      '<th>Nº 360</th><th style="width:96px">Data</th><th>Regulado</th><th>Documento</th><th style="width:96px">CNAE</th><th>Fiscais</th>' +
+      '<th>Nº 360</th><th style="width:96px">Data</th><th>Regulado</th><th style="width:90px">OS</th><th>Documento</th><th style="width:96px">CNAE</th><th>Fiscais</th>' +
       `<th style="width:${podeSalvar ? 148 : 70}px">Ações</th>` +
       '</tr></thead><tbody>' + _lista.map(i => `<tr>
         <td data-label="Nº 360">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
+        <td data-label="OS">${escHtml(i.os_numero || '—')}</td>
         <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
         <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
@@ -908,6 +915,7 @@
       carregarAtividades(i.codigo).then(() => agendarCalculo());
     }
     $('f-data').value = i.data;
+    $('f-os').value = i.os_numero || '';
     $('f-documento').value = i.documento;
     $('f-numero-doc').value = i.numero_documento || '';
     $('f-cnae').value = i.cnae || '';
@@ -962,7 +970,6 @@
       : alerta('info', '<strong>Modo familiarização.</strong> Fique à vontade para preencher e ver o cálculo da produção. ' +
           'O salvamento está liberado apenas para fiscais.');
 
-    $('f-modalidade').value = MODALIDADE_360;
     $('f-documento').innerHTML = '<option value="">— selecione —</option>' +
       DOCUMENTOS_360.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join('');
     const agora = new Date();
@@ -1004,6 +1011,7 @@
     });
     ['f-data', 'f-documento', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', () => { atualizarStatusPdf(); agendarCalculo(); }));
     $('f-numero-doc').addEventListener('input', agendarCalculo);
+    $('f-os').addEventListener('input', agendarCalculo);
     $('f-cnae').addEventListener('change', agendarCalculo);
     $('f-cnae').addEventListener('input', agendarCalculo);
     $('btn-add-extra').addEventListener('click', adicionarExtra);
