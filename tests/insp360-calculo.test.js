@@ -190,6 +190,24 @@ test('mesma inspeção pontua igual na importação do CVS e no Lançamento 360'
     [['1111-1/01', 12]]);
 });
 
+test('nº da OS informado pelo fiscal vai para os_numero do lançamento (modalidade segue fixa)', async () => {
+  window.db = new fake.FakeFirestore();
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const insp = { ...formulario(CASOS[0]), osNumero: '  OS-2026-00123 ' };
+  const calc = await calcularInspecao360(insp, {
+    cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado,
+  });
+  const f = calc.porFiscal.find(x => x.lancamentos.length);
+  const doc = montarDocLancamento360('360-2026-00001', insp, calc, f, f.lancamentos[0]);
+  assert.equal(doc.os_numero, 'OS-2026-00123');
+  assert.equal(doc.motivo_os, 'TRANSIÇÃO 360');
+  assert.equal(doc.prazo_os, null);
+  assert.equal(doc.fora_do_prazo, false);
+  // Sem OS informada: vazio, como antes.
+  const semOs = montarDocLancamento360('360-2026-00001', formulario(CASOS[0]), calc, f, f.lancamentos[0]);
+  assert.equal(semOs.os_numero, '');
+});
+
 test('regras do dia do fiscal logado: REL alta e plantão manual zeram a vistoria', async () => {
   const db = new fake.FakeFirestore();
   window.db = db;

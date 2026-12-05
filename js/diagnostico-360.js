@@ -94,7 +94,7 @@
   function formDaInspecao(insp) {
     return {
       codigo: insp.codigo, razao: insp.razao, municipal: insp.municipal || '',
-      data: insp.data, documento: insp.documento, numeroDoc: insp.numero_documento,
+      data: insp.data, osNumero: insp.os_numero || '', documento: insp.documento, numeroDoc: insp.numero_documento,
       entregue: insp.entregue !== false,
       cnae: insp.cnae, cnaesExtras: insp.cnaes_extras || [],
       fiscais: insp.fiscais || [],
