@@ -1783,26 +1783,31 @@ const BALAO_ORIGEM_REGISTRO = {
   ferias_visa: { ico: '🏖️', txt: 'Férias',          cor: 'oliva'   },
   ocorrencia:  { ico: '📌', txt: 'Ocorrência',      cor: 'rosa'    },
 };
+// Só o ícone na tabela (o nome vai no title/hint e no aria-label); o rótulo
+// .balao-txt aparece apenas no layout de cartão do celular, onde não há hover.
 function _balaoHtml(b, titulo) {
-  return `<span class="balao balao-${b.cor}" title="${escHtml(titulo || b.txt)}">` +
-    `<span class="balao-ico" aria-hidden="true">${b.ico}</span>${escHtml(b.txt)}</span>`;
+  const t = escHtml(titulo || b.txt);
+  return `<span class="balao balao-${b.cor}" title="${t}" aria-label="${t}" role="img">` +
+    `<span class="balao-ico" aria-hidden="true">${b.ico}</span>` +
+    `<span class="balao-txt" aria-hidden="true">${escHtml(b.txt)}</span></span>`;
 }
 function tipoBalaoHtml(m) {
   const cod = (m && m.tipo_codigo) || '';
   const t = (typeof TIPOS_ATIVIDADE !== 'undefined' ? TIPOS_ATIVIDADE : []).find(x => x.codigo === cod);
   const nome = (t && t.nome) || (m && m.tipo_nome) || cod;
   if (!nome) return '—';
-  return _balaoHtml(BALAO_TIPO[cod] || { ico: '📋', txt: nome, cor: 'cinza' }, nome);
+  return _balaoHtml(BALAO_TIPO[cod] || { ico: '📋', txt: nome, cor: 'cinza' }, 'Tipo: ' + nome);
 }
 function origemBalaoHtml(m) {
   const bruto = String((m && m.motivo_os) || '').trim();
   if (bruto) {
     const chave = bruto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ');
-    return _balaoHtml(BALAO_ORIGEM[chave] || { ico: '📌', txt: bruto, cor: 'cinza' }, 'Origem da demanda: ' + bruto);
+    const b = BALAO_ORIGEM[chave] || { ico: '📌', txt: bruto, cor: 'cinza' };
+    return _balaoHtml(b, 'Origem da demanda: ' + b.txt);
   }
   const reg = BALAO_ORIGEM_REGISTRO[m && m.origem];
-  if (reg) return _balaoHtml(reg, 'Origem: ' + reg.txt);
-  return _balaoHtml({ ico: '✍️', txt: 'Atividade', cor: 'cinza' }, 'Lançamento manual do fiscal (sem ordem de serviço)');
+  if (reg) return _balaoHtml(reg, 'Origem da demanda: ' + reg.txt);
+  return _balaoHtml({ ico: '✍️', txt: 'Atividade', cor: 'cinza' }, 'Origem da demanda: Atividade (lançada pelo fiscal, sem ordem de serviço)');
 }
 // Origem do CNAE e área deixaram de ser colunas: seguem no title da
 // Complexidade, para quem precisar conferir.

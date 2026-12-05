@@ -446,8 +446,8 @@ input, select, textarea { font-family: var(--font); }
   .btn-ludico:hover, .btn-ludico:hover .bl-ico { transform: none; }
 }
 
-/* Balões das colunas Tipo e Origem da Demanda (js/utils.js: tipoBalaoHtml,
-   origemBalaoHtml). Cor por categoria; o texto pode quebrar dentro do balão. */
+/* Balões das colunas Tipo e Origem (js/utils.js: tipoBalaoHtml,
+   origemBalaoHtml). Cor por categoria; nome no hint (title). */
 .balao {
   --bg: #f1f5f9; --fg: #475569; --bd: #cbd5e1;
   display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
@@ -478,6 +478,14 @@ input, select, textarea { font-family: var(--font); }
 .balao-roxo    { --bg: #ede9fe; --fg: #6d28d9; --bd: #cdbffa; }
 .balao-cinza   { --bg: #f1f5f9; --fg: #475569; --bd: #cbd5e1; }
 @media (prefers-reduced-motion: reduce) { .balao { transition: none; } .balao:hover { transform: none; } }
+/* Na tabela o balão é só o ícone: bolinha colorida com o emoji. */
+.balao { padding: 3px; gap: 0; }
+.balao-txt { display: none; }
+.balao-ico { width: 22px; height: 22px; font-size: .85rem; }
+@media (max-width: 600px) {          /* cartão do celular: sem hover, mostra o nome */
+  .balao { padding: 3px 9px 3px 4px; gap: 5px; }
+  .balao-txt { display: inline; }
+}
 
 /* ── Tables ── */
 .table-wrap { overflow-x: auto; }
