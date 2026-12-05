@@ -1802,7 +1802,7 @@ function origemBalaoHtml(m) {
   }
   const reg = BALAO_ORIGEM_REGISTRO[m && m.origem];
   if (reg) return _balaoHtml(reg, 'Origem: ' + reg.txt);
-  return _balaoHtml({ ico: '✍️', txt: 'Manual', cor: 'cinza' }, 'Lançamento manual do fiscal (sem ordem de serviço)');
+  return _balaoHtml({ ico: '✍️', txt: 'Atividade', cor: 'cinza' }, 'Lançamento manual do fiscal (sem ordem de serviço)');
 }
 // Origem do CNAE e área deixaram de ser colunas: seguem no title da
 // Complexidade, para quem precisar conferir.
