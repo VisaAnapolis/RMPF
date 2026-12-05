@@ -1775,7 +1775,7 @@ const BALAO_ORIGEM = {
   'REQUERIMENTO':     { ico: '📝', txt: 'Requerimento',     cor: 'indigo'  },
   'PLANTAO FISCAL':   { ico: '🚨', txt: 'Plantão fiscal',   cor: 'laranja' },
   'VIGILANCIA ATIVA': { ico: '🔍', txt: 'Vigilância ativa', cor: 'amar'    },
-  'TRANSICAO 360':    { ico: '🔄', txt: 'Transição 360',    cor: 'roxo'    },
+  'TRANSICAO 360':    { ico: '🔄', txt: '360',              cor: 'roxo'    },
 };
 // Sem motivo_os (lançamentos que não vêm de OS): a origem do próprio registro.
 const BALAO_ORIGEM_REGISTRO = {
