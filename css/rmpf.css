@@ -1131,6 +1131,119 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   .rmpf-table .empty-row td::before { content: none; }
 }
 
+/* ── Cartão compacto dos lançamentos no celular (Meus Lançamentos e
+   Conferência, dez/2026). Os rótulos dão lugar a ícones e os campos curtos
+   dividem a linha — o cartão caiu de ~800px para ~150–220px:
+     controle ............................ 📅 data
+     [tipo] [origem] ................ STATUS ícones
+     📄 documento
+     🏢 descrição
+     ⭐ pts req ✅ pts hom   🗂️ OS  ⚖️ complexidade  👥 fiscais  📎 anexo
+     ─────────────────────────────── ações (botões)
+   Cada <td> traz a classe c-* da sua coluna; a ordem vem de `order`, e a
+   quebra entre a 1ª e a 2ª linha é o tr::before (100% de largura, altura 0).
+   OS, Anexo e Ações vazios (classe .vazio) somem. Tablet e desktop seguem
+   com a tabela. */
+@media (max-width: 600px) {
+  .rmpf-table--lancamentos tbody tr:not(.empty-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    padding: 7px 11px;
+  }
+  .rmpf-table--lancamentos tbody tr:not(.empty-row)::before {
+    content: '';
+    order: 3;
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .rmpf-table--lancamentos tbody tr:not(.empty-row) > td {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 0;
+    border: none;
+    font-size: .8rem;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  .rmpf-table--lancamentos tbody tr:not(.empty-row) > td::before {
+    content: none;
+    flex: none;
+    margin: 0;
+    font-size: .8rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--cinzaT);
+  }
+  .rmpf-table--lancamentos tbody tr > td.vazio { display: none; }
+
+  /* 1ª linha: controle à esquerda, data à direita */
+  .rmpf-table--lancamentos tbody tr > td.c-ctrl { order: 1; flex: 1 1 auto; }
+  .rmpf-table--lancamentos tbody tr > td.c-data { order: 2; font-weight: 600; }
+  .rmpf-table--lancamentos tbody tr > td.c-data::before { content: '📅'; }
+
+  /* 2ª linha: balões e, à direita, o status com seus ícones */
+  .rmpf-table--lancamentos tbody tr > td.c-tipo   { order: 4; }
+  .rmpf-table--lancamentos tbody tr > td.c-origem { order: 5; }
+  .rmpf-table--lancamentos tbody tr > td.c-status { order: 6; margin-left: auto; justify-content: flex-end; }
+  .rmpf-table--lancamentos tbody tr > td.c-status .status-cel { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; }
+  .rmpf-table--lancamentos tbody tr > td.c-status .status-icones { align-self: auto; }
+
+  /* 3ª e 4ª linhas: documento e descrição ocupam a largura toda */
+  .rmpf-table--lancamentos tbody tr > td.c-doc,
+  .rmpf-table--lancamentos tbody tr > td.c-desc { flex: 0 0 100%; align-items: flex-start; }
+  .rmpf-table--lancamentos tbody tr > td.c-doc  { order: 7; }
+  .rmpf-table--lancamentos tbody tr > td.c-desc { order: 8; }
+  .rmpf-table--lancamentos tbody tr > td.c-doc::before  { content: '📄'; width: 18px; text-align: center; }
+  .rmpf-table--lancamentos tbody tr > td.c-desc::before { content: '🏢'; width: 18px; text-align: center; }
+
+  /* 5ª linha: pontos primeiro (o par nunca se separa na quebra), depois os
+     dados curtos com ícone */
+  .rmpf-table--lancamentos tbody tr > td.c-os    { order: 11; }
+  .rmpf-table--lancamentos tbody tr > td.c-cplx  { order: 12; }
+  .rmpf-table--lancamentos tbody tr > td.c-fisc  { order: 13; }
+  .rmpf-table--lancamentos tbody tr > td.c-anexo { order: 14; }
+  .rmpf-table--lancamentos tbody tr > td.c-os::before   { content: '🗂️'; }
+  .rmpf-table--lancamentos tbody tr > td.c-cplx::before { content: '⚖️'; }
+  .rmpf-table--lancamentos tbody tr > td.c-fisc::before { content: '👥'; }
+  .rmpf-table--lancamentos tbody tr > td.c-anexo .celula-botoes { flex-wrap: nowrap; align-items: center; }
+  .rmpf-table--lancamentos tbody tr > td.c-preq { order: 9;  font-weight: 700; font-size: .95rem; }
+  .rmpf-table--lancamentos tbody tr > td.c-phom { order: 10; font-weight: 700; font-size: .95rem; margin-right: 6px; }
+  .rmpf-table--lancamentos tbody tr > td.c-preq::before { content: '⭐'; }   /* requeridos */
+  .rmpf-table--lancamentos tbody tr > td.c-phom::before { content: '✅'; }   /* homologados */
+
+  /* Rodapé: ações alinhadas à direita; o texto de situação fica à esquerda */
+  .rmpf-table--lancamentos tbody tr > td.c-acoes {
+    order: 15;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 5px;
+    padding-top: 7px;
+    border-top: 1px solid var(--cinzaL);
+  }
+  .rmpf-table--lancamentos tbody tr > td.c-acoes .celula-botoes { width: 100%; justify-content: flex-end; align-items: center; }
+  .rmpf-table--lancamentos tbody tr > td.c-acoes .celula-botoes > :first-child:not(.btn) { margin-right: auto; }
+  .rmpf-table--lancamentos tbody tr > td.c-acoes .form-hint { flex: 0 0 100%; text-align: left; }
+  /* Sem botão nem link (selo CVS/SIM, "✓ Homologado"): não abre rodapé,
+     sobe para a linha dos dados. */
+  .rmpf-table--lancamentos tbody tr > td.c-acoes:not(:has(button, a)) {
+    order: 14;
+    flex: 0 1 auto;
+    margin-top: 0;
+    padding-top: 2px;
+    border-top: none;
+  }
+  .rmpf-table--lancamentos tbody tr > td.c-acoes:not(:has(button, a)) .celula-botoes { width: auto; }
+}
+
 @media (max-width: 480px) {
   .metrics-grid { grid-template-columns: 1fr 1fr; }
   .login-card { padding: 28px 20px; }
