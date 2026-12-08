@@ -2040,13 +2040,28 @@ function assinaturas360Estado(m) {
   return documentoExigeEntrega(m.tipo_codigo) ? 'sem' : null;
 }
 
+// Tipo da assinatura digital (js/pdf360-assinaturas.js → rotuloCertificado).
+function _rotuloCert360(cert) {
+  if (!cert) return '';
+  return cert.tipo === 'govbr' ? 'gov.br' : cert.tipo === 'icp' ? 'certificado ICP-Brasil' : 'certificado digital';
+}
+// " — 🔏 gov.br (AC …)" ao lado do nome, na janela ✍️.
+function _certHtml360(cert, status) {
+  if (!cert) return '';
+  if (status !== 'ok') return `🔏 assinatura digital: <strong style="color:#8a6100">${escHtml(cert.motivo || 'não verificada')}</strong>`;
+  return `🔏 ${escHtml(_rotuloCert360(cert))}${cert.ac ? ' (' + escHtml(cert.ac) + ')' : ''}` +
+    (cert.aviso ? ` <em style="color:#8a6100">— ${escHtml(cert.aviso)}</em>` : '');
+}
+
 function _ass360Resumo(r) {
   if (!r) return 'PDF do 360 não anexado — entrega não comprovada';
   const ok = r.fiscais.filter(f => f.status === 'ok').length;
   const n = r.fiscais.length;
-  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte`;
+  const cert = r.responsavel && r.responsavel.certificado;
+  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte` +
+    (cert ? ` (${_rotuloCert360(cert)})` : '');
   const partes = [`${ok}/${n} fiscais assinaram`];
-  partes.push(r.regulado_ok ? 'contribuinte assinou'
+  partes.push(r.regulado_ok ? (cert ? `contribuinte assinou (${_rotuloCert360(cert)})` : 'contribuinte assinou')
     : (r.responsavel && r.responsavel.status === 'conferir') ? 'assinatura do contribuinte a conferir'
     : 'falta a assinatura do contribuinte');
   if (r.documento_confere === false) partes.push('nº/CNPJ/data do PDF não conferem');
@@ -2093,15 +2108,19 @@ function abrirAssinaturas360(id) {
   } else {
     const linha = (ic, txt) => `<li style="margin:2px 0">${ic} ${txt}</li>`;
     html += '<ul style="list-style:none;padding:0;margin:0 0 8px;line-height:1.6">';
+    let algumCert = false;
     for (const f of r.fiscais) {
-      const extra = f.status === 'ok'
+      let extra = f.status === 'ok'
         ? [f.matricula ? 'mat. ' + escHtml(f.matricula) : '', escHtml(_fmtQuando360(f.quando))].filter(Boolean).join(' — ')
         : `<strong style="color:#8a6100">${escHtml(_ASS360_TEXTO[f.status] || f.status)}</strong>`;
+      if (f.certificado) { algumCert = true; extra += (extra ? ' — ' : '') + _certHtml360(f.certificado, f.status); }
       html += linha(_ASS360_ROTULO[f.status] || '❔', `${escHtml(f.nome)}${extra ? ' — ' + extra : ''}`);
     }
     const resp = r.responsavel || {};
-    const respExtra = resp.status === 'ok' ? escHtml(_fmtQuando360(resp.quando))
+    const cert = resp.certificado || null;
+    let respExtra = resp.status === 'ok' ? escHtml(_fmtQuando360(resp.quando))
       : `<strong style="color:#8a6100">${escHtml(_ASS360_TEXTO[resp.status] || 'sem assinatura')}</strong>`;
+    if (cert) { algumCert = true; respExtra += (respExtra ? ' — ' : '') + _certHtml360(cert, resp.status); }
     html += linha(_ASS360_ROTULO[resp.status] || '❌',
       `Contribuinte${resp.nome ? ': ' + escHtml(resp.nome) : ''}${respExtra ? ' — ' + respExtra : ''}`);
     html += '</ul>';
@@ -2112,8 +2131,11 @@ function abrirAssinaturas360(id) {
     const bate = (v, rot) => v === false ? `<strong style="color:#b42318">${rot} não confere</strong>` : v === true ? `${rot} confere` : '';
     const conf = [bate(c.numero, 'nº'), bate(c.cnpj, 'CNPJ'), bate(c.data, 'data')].filter(Boolean).join(' · ');
     if (conf) html += `<p style="margin:0 0 6px;font-size:.85em;color:#5a6474">PDF ${escHtml(r.numero_pdf || '')}: ${conf}</p>`;
-    html += '<p class="text-muted" style="margin:0 0 8px;font-size:.8em">Conferência automática do traço no quadro de assinatura. ' +
-      'Não substitui assinatura digital. Nenhum caso altera a pontuação.</p>';
+    html += '<p class="text-muted" style="margin:0 0 8px;font-size:.8em">' + (algumCert
+      ? 'Conferência automática do traço e das assinaturas digitais (gov.br, ICP-Brasil ou outro certificado: ' +
+        'integridade, assinatura e validade; sem consulta de revogação — para valor jurídico, valide em validar.iti.gov.br). '
+      : 'Conferência automática do traço no quadro de assinatura. Não substitui assinatura digital. ') +
+      'Nenhum caso altera a pontuação.</p>';
   }
   const apagado = m.pdf360_apagado_em || m.status === 'fechado';
   if (m.pdf360_url && !apagado) {

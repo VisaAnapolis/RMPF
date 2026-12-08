@@ -444,7 +444,15 @@
       const faltam = r.fiscais.filter(f => f.status !== 'ok').map(f => `${nomeCurto(f.nome)} (${f.status === 'conferir' ? 'conferir' : f.status === 'branco' ? 'em branco' : 'não encontrada'})`);
       let txt = (r.completo ? '✅ ' : '⚠️ ') + escHtml(Pdf360.textoResumo(r));
       if (faltam.length) txt += '<br>Falta: ' + faltam.map(escHtml).join(', ');
-      if (r.responsavel && r.responsavel.status !== 'ok') {
+      // Assinaturas digitais (gov.br, ICP-Brasil ou outro certificado).
+      const linhaCert = (quem, cert, st) => st === 'ok'
+        ? `🔏 ${quem} assinou por <strong>${escHtml(Pdf360.rotuloCertificado(cert))}</strong>: ${escHtml(cert.nome || '')}` +
+          `${cert.ac ? ' (' + escHtml(cert.ac) + ')' : ''}${cert.aviso ? ' — <em>' + escHtml(cert.aviso) + '</em>' : ''}.`
+        : `🔏 Assinatura digital (${quem}) <strong>a conferir</strong>: ${escHtml(cert.motivo || 'não verificada')}. Valide o PDF em validar.iti.gov.br.`;
+      for (const f of r.fiscais) if (f.certificado) txt += '<br>' + linhaCert('Fiscal ' + escHtml(nomeCurto(f.nome)), f.certificado, f.status);
+      const certR = r.responsavel && r.responsavel.certificado;
+      if (certR) txt += '<br>' + linhaCert('Contribuinte', certR, r.responsavel.status);
+      if (r.responsavel && r.responsavel.status !== 'ok' && !certR) {
         txt += '<br>' + (r.responsavel.status === 'conferir'
           ? 'Contribuinte: assinatura a conferir no PDF.'
           : '📭 Sem a assinatura do contribuinte, o documento fica marcado como <strong>não entregue</strong>.');
