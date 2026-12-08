@@ -1391,10 +1391,13 @@ async function releaseFeriasSyncLock() {
 // fiscal-360 × CNAE, com id determinístico. Numeração anual por transação em
 // `insp360_sequencia/{ano}` → "360-AAAA-NNNNN".
 
-function insp360DocId(numero, fiscalEmail, cnae) {
+// `repeticao` (Duração da Inspeção, 1–5): a 1ª repetição mantém o id de
+// sempre; da 2ª em diante ganha o sufixo "_rN".
+function insp360DocId(numero, fiscalEmail, cnae, repeticao) {
   const emailSan = String(fiscalEmail).replace(/[.@+]/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
   const cnaePart = cnae ? String(cnae).replace(/[^a-zA-Z0-9]/g, '') + '_' : 'sem_cnae_';
-  return 'i360_' + String(numero).replace(/[^a-zA-Z0-9]/g, '') + '_' + cnaePart + emailSan;
+  const rep = Number(repeticao) > 1 ? '_r' + Number(repeticao) : '';
+  return 'i360_' + String(numero).replace(/[^a-zA-Z0-9]/g, '') + '_' + cnaePart + emailSan + rep;
 }
 
 // Chave de listagem "AAAA-MM|email" (campo array `chaves`): uma única

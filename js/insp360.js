@@ -52,6 +52,20 @@
   const LINK_360_PREFIXO = 'https://360.anapolis.go.gov.br/';
   const link360Valido = (v) => window.insp360LinkValido(v);
 
+  // Duração da Inspeção (dez/2026): com nº de OS válido ("OS-AAAA-00000"), o
+  // fiscal escolhe de 1 a 5 e cada lançamento da inspeção (fiscal × CNAE) se
+  // repete esse número de vezes. Sem OS válida, a duração é sempre 1.
+  const DURACAO_MAX_360 = 5;
+  const OS_360_REGEX = /^OS-\d{4}-\d{5}$/;
+  function osValida360(v) {
+    return OS_360_REGEX.test(String(v == null ? '' : v).trim().toUpperCase());
+  }
+  function duracaoInspecao360(insp) {
+    if (!insp || !osValida360(insp.osNumero)) return 1;
+    const n = Math.trunc(Number(insp.duracao));
+    return n >= 1 && n <= DURACAO_MAX_360 ? n : 1;
+  }
+
   // Status que travam o lançamento: o 360 nunca os altera nem apaga.
   const STATUS_TRAVADOS = ['aceito', 'homologado', 'fechado', 'recusado'];
   const ehTravado = (m) => !!m && STATUS_TRAVADOS.includes(m.status);
@@ -281,10 +295,13 @@
   }
 
   // Documento `manuais` de um lançamento — mesmos campos que a importação do
-  // CVS grava, com a origem e a modalidade do 360.
-  function montarDocLancamento360(numero, insp, calc, fiscal, lanc) {
+  // CVS grava, com a origem e a modalidade do 360. `repeticao` (1..duração):
+  // qual das repetições da Duração da Inspeção este documento é.
+  function montarDocLancamento360(numero, insp, calc, fiscal, lanc, repeticao) {
     const [ano, mes] = String(insp.data).split('-').map(Number);
     const fiscais = calc.porFiscal;
+    const duracao = duracaoInspecao360(insp);
+    const rep = Math.min(Math.max(Math.trunc(Number(repeticao)) || 1, 1), duracao);
     return {
       controle: numero,
       fiscal_email: fiscal.email,
@@ -297,7 +314,7 @@
       complexidade_decreto: !!lanc.alvo.complexidade_origem,
       complexidade_origem: lanc.alvo.complexidade_origem || null,
       pontos: lanc.pontos,
-      descricao: lanc.descricao,
+      descricao: duracao > 1 ? `${lanc.descricao} (repetição ${rep}/${duracao})` : lanc.descricao,
       zerado_motivo: lanc.zeradoMotivo,
       motivo_os: MODALIDADE_360,
       os_numero: String(insp.osNumero || '').trim(),
@@ -312,6 +329,8 @@
       motivo_pendencia: lanc.status === 'pendente' ? MOTIVO_PENDENCIA_360 : null,
       origem: 'insp360',
       insp360_numero: numero,
+      insp360_duracao: duracao,
+      insp360_repeticao: rep,
       insp360_editores: fiscais.filter(f => f.eh360 && f.email).map(f => f.email),
       visa_cnae: lanc.alvo.cnae,
       cnae_origem: lanc.alvo.cnae_origem,
@@ -366,6 +385,16 @@
         add('f-data', 'O Lançamento manual do 360 vale para visitas a partir de 03/11/2026 e na competência aberta.');
       }
       if (ctx.hoje && insp.data > ctx.hoje) add('f-data', 'A data da visita ficou no futuro — confira, por favor.');
+    }
+
+    // Duração da Inspeção: 1 a 5, e acima de 1 só com OS no formato OS-AAAA-00000.
+    if (insp.duracao != null && insp.duracao !== '') {
+      const dur = Number(insp.duracao);
+      if (!Number.isInteger(dur) || dur < 1 || dur > DURACAO_MAX_360) {
+        add('f-duracao', `Escolha a duração da inspeção entre 1 e ${DURACAO_MAX_360}.`);
+      } else if (dur > 1 && !osValida360(insp.osNumero)) {
+        add('f-duracao', 'A duração acima de 1 só vale com o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
+      }
     }
 
     if (!insp.documento) add('f-documento', 'Falta escolher o documento lavrado.');
@@ -488,40 +517,45 @@
 
     const criar = [], atualizar = [], remover = [], preservados = [];
     const alvosIds = new Set();
+    // Duração da Inspeção: cada lançamento se repete `duracao` vezes (ids com
+    // sufixo _r2.._r5). Reduzir a duração apaga as repetições que sobram.
+    const duracao = duracaoInspecao360(insp);
     for (const f of calc.porFiscal) {
       if (!f.geraLancamento) continue;
       for (const l of f.lancamentos) {
-        const id = window.db_insp360DocId(numero, f.email, l.alvo.cnae);
-        alvosIds.add(id);
-        const data = montarDocLancamento360(numero, insp, calc, f, l);
-        const atual = existente ? await window.db_getManualPorId(id) : null;
-        if (!atual) criar.push({ id, data });
-        else if (ehTravado(atual)) preservados.push(atual);
-        else {
-          // 3º fiscal em diante já autorizado pelo gestor: regravar a inspeção
-          // não o devolve para 'pendente' — desde que a EQUIPE seja a mesma que
-          // o gestor autorizou. Fiscal incluído, trocado ou retirado revoga a
-          // autorização e o lançamento volta a aguardar o gestor (RN-CNF-008).
-          if (atual.terceiro_autorizado === true) {
-            if (window.autorizacaoTerceiroVigente(atual, data.fiscais_participantes)) {
-              if (data.status === 'pendente') {
-                data.status = 'enviado';
-                data.motivo_pendencia = null;
+        for (let rep = 1; rep <= duracao; rep++) {
+          const id = window.db_insp360DocId(numero, f.email, l.alvo.cnae, rep);
+          alvosIds.add(id);
+          const data = montarDocLancamento360(numero, insp, calc, f, l, rep);
+          const atual = existente ? await window.db_getManualPorId(id) : null;
+          if (!atual) criar.push({ id, data });
+          else if (ehTravado(atual)) preservados.push(atual);
+          else {
+            // 3º fiscal em diante já autorizado pelo gestor: regravar a inspeção
+            // não o devolve para 'pendente' — desde que a EQUIPE seja a mesma que
+            // o gestor autorizou. Fiscal incluído, trocado ou retirado revoga a
+            // autorização e o lançamento volta a aguardar o gestor (RN-CNF-008).
+            if (atual.terceiro_autorizado === true) {
+              if (window.autorizacaoTerceiroVigente(atual, data.fiscais_participantes)) {
+                if (data.status === 'pendente') {
+                  data.status = 'enviado';
+                  data.motivo_pendencia = null;
+                }
+              } else {
+                data.terceiro_autorizado = false;
+                data.terceiro_autorizado_equipe = null;
+                data.terceiro_autorizado_revogado_em = new Date().toISOString();
+                if (data.status === 'pendente') data.motivo_pendencia = window.MOTIVO_EQUIPE_ALTERADA;
               }
-            } else {
-              data.terceiro_autorizado = false;
-              data.terceiro_autorizado_equipe = null;
-              data.terceiro_autorizado_revogado_em = new Date().toISOString();
-              if (data.status === 'pendente') data.motivo_pendencia = window.MOTIVO_EQUIPE_ALTERADA;
             }
+            // Edição depois do envio: a Conferência confere esta revisão ao
+            // decidir, para não homologar a versão que o gestor tinha na tela
+            // antes da alteração do fiscal.
+            data.revisao_fiscal = (Number(atual.revisao_fiscal) || 0) + 1;
+            data.alterado_fiscal_em = new Date().toISOString();
+            data.alterado_fiscal_por = usuario.email;
+            atualizar.push({ id, data });
           }
-          // Edição depois do envio: a Conferência confere esta revisão ao
-          // decidir, para não homologar a versão que o gestor tinha na tela
-          // antes da alteração do fiscal.
-          data.revisao_fiscal = (Number(atual.revisao_fiscal) || 0) + 1;
-          data.alterado_fiscal_em = new Date().toISOString();
-          data.alterado_fiscal_por = usuario.email;
-          atualizar.push({ id, data });
         }
       }
     }
@@ -551,6 +585,7 @@
       entregue: insp.entregue !== false,
       modalidade: MODALIDADE_360,
       os_numero: String(insp.osNumero || '').trim() || null,
+      duracao,
       cnae: String(insp.cnae || '').trim(),
       cnaes_extras: (insp.cnaesExtras || []).filter(Boolean),
       link_360: link360Valido(insp.link360) ? String(insp.link360).trim() : null,
@@ -596,6 +631,9 @@
   window.DOCUMENTOS_360        = DOCUMENTOS_360;
   window.MOTIVO_PENDENCIA_360  = MOTIVO_PENDENCIA_360;
   window.DATA_INICIO_360       = DATA_INICIO_360;
+  window.DURACAO_MAX_360       = DURACAO_MAX_360;
+  window.insp360OsValida       = osValida360;
+  window.insp360Duracao        = duracaoInspecao360;
   window.validarInspecao360        = validarInspecao360;
   window.insp360Duplicada          = insp360Duplicada;
   window.insp360EhTravado      = ehTravado;

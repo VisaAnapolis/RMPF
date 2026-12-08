@@ -216,3 +216,35 @@ test('relatórios: Markdown e JSON com a lista plana de correções', async () =
   assert.ok(js.correcoes.some(c => c.regra === 'LAN-06' && c.colecao === 'manuais' && c.campo === 'pontos'));
   assert.doesNotThrow(() => JSON.stringify(js));
 });
+
+test('Duração da Inspeção: as repetições não são acusadas como fiscal + CNAE repetido', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  fake.congelarRelogio(Date.UTC(2026, 11, 1, 15));
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctxCalc = { cnaeMap, regraAreaAtiva: true, resolverArea: async () => null };
+  const form = { ...INSP, osNumero: 'OS-2026-00025', duracao: 2 };
+  const calc = await calcularInspecao360(form, { ...ctxCalc, usuarioEmail: A.email });
+  const r = await salvarInspecao360({ insp: form, calc, existente: null, usuario: A });
+  const insp = await db_getInsp360(r.numero);
+  const lancs = db.todos('manuais').filter(m => m.insp360_numero === r.numero);
+  assert.equal(lancs.length, 18);
+  const calcN = await calcularInspecao360(diag360FormDaInspecao(insp), { ...ctxCalc, usuarioEmail: null });
+  const d = diagnosticarInsp360({
+    insp, lancs, calc: calcN, dia: new Map(), usuarios, outras360: [insp], cvs: [], atividades: ATIV,
+    cnaeMap, documentos360: DOCUMENTOS_360, dataInicio360: DATA_INICIO_360, exigeEntrega: insp360ExigeEntrega,
+  });
+  assert.deepEqual(achadosNivel(d, 'erro'), []);
+  assert.deepEqual(regra(d, 'LAN-09').achados, []);
+  assert.deepEqual(achadosNivel(d, 'warn'), []);
+  assert.match(d.explicacao, /18 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) × 2 repetições \(Duração da Inspeção, OS OS-2026-00025\)/);
+  // Faltando uma repetição: acusada pelo id certo.
+  const semR2 = lancs.filter(l => !l.id.endsWith('_r2') || l.fiscal_email !== A.email || l.visa_cnae !== '1111-1/01');
+  const d2 = diagnosticarInsp360({
+    insp, lancs: semR2, calc: calcN, dia: new Map(), usuarios, outras360: [insp], cvs: [], atividades: ATIV,
+    cnaeMap, documentos360: DOCUMENTOS_360, dataInicio360: DATA_INICIO_360, exigeEntrega: insp360ExigeEntrega,
+  });
+  const falta = regra(d2, 'LAN-02').achados.find(a => /repetição 2/.test(a.texto));
+  assert.ok(falta, 'LAN-02 aponta a repetição que falta');
+  assert.equal(falta.doc_id, db_insp360DocId(r.numero, A.email, '1111-1/01', 2));
+});

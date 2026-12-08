@@ -21,6 +21,7 @@ manualmente** no RMPF (Lançamento manual do 360), com o cálculo da produção 
 | Efeito do salvamento | Gera lançamentos de produção em `manuais` (origem `insp360`), que seguem para a Conferência como qualquer outro. |
 | CVS × 360 | **Convivem.** Enquanto o CVS estiver em uso, a mesma inspeção pode chegar pelos dois caminhos; o gestor homologa um e recusa o outro. A Conferência marca o par com o selo amarelo **CVS×360** (mesmo fiscal + data + regulado + CNAE; recusado não conta). |
 | Modalidade / OS | Um único tipo de OS: **"TRANSIÇÃO 360"**, gravado em `modalidade`/`motivo_os` mas **fora do formulário** (era igual para todas; nas telas aparece como o balão 🔄 360). No lugar, desde dez/2026, o campo **"Nº da OS" (opcional)**: o fiscal informa o número da ordem de serviço do 360, gravado em `os_numero` (inspeção e lançamentos) e exibido na coluna OS da Conferência, de Meus Lançamentos e da lista do próprio Lançamento 360. Sem prazo e sem "fora do prazo". A modalidade "PLANTÃO FISCAL" (que zera a vistoria) não existe no 360. |
+| Duração da Inspeção | Combo **"Duração da Inspeção"** logo após o Nº da OS (dez/2026, v1.53.0): só fica liberado quando a OS está no formato **`OS-AAAA-00000`** (ex.: `OS-2026-00025`); escolhe-se de **1 a 5**. Cada lançamento da inspeção (fiscal × CNAE) **se repete esse número de vezes** — mesma data, mesmos pontos, cada cópia com o seu id. Escolhido o número, uma nota explica que o documento se repetirá X vezes; ao salvar com duração acima de 1, o fiscal **confirma** numa janela. Sem OS válida, a duração é sempre 1 (o combo volta a 1 e trava). Gravado em `duracao` (inspeção) e em `insp360_duracao`/`insp360_repeticao` (lançamentos). Na Conferência e em Meus Lançamentos, a coluna OS mostra o balão azul **🔁 N/X** (`duracao360Html`, js/utils.js) — repetição confirmada, para não confundir com lançamento digitado em duplicidade por engano; no calendário do Dashboard, o chip ganha 🔁N/X. |
 | Campos | Só os que entram no cálculo: regulado, data da visita, documento lavrado (TIPO), nº impresso, CNAE informado, CNAEs extras, fiscais. Demais colunas do `inspecoes.csv` (prazo, "necessita retorno", ação, meio…) ficam de fora por decisão do gestor: não entram na produção. |
 | Tela dos CNAEs | Regulado com atividades no cadastro do CVS (`data/reg`): **"CNAE principal da inspeção"** é um combo só com essas atividades (código · descrição · tipo; com uma atividade só, já vem escolhida) e **"Outras atividades vistoriadas"** é uma lista vertical de marcar com as demais — nada entra no cálculo sem ser escolhido/marcado. Regulado sem atividade cadastrada (ou antes de escolher o regulado): digitação livre na tabela de competência (input + `datalist`, chips com ×). CNAE gravado fora do cadastro (edição antiga, troca de regulado) aparece sinalizado "fora do cadastro" para trocar/desmarcar. Antes (até dez/2026) eram chips de sugestão + input com `datalist`, que no Android abre como faixa horizontal com a tabela inteira — ilegível. |
 | PDF do 360 (assinaturas) | Campo **opcional** "📄 PDF do documento (360)" no lugar do antigo link (que o app não consegue abrir: login e bloqueio de origem). O fiscal baixa o PDF no 360 e anexa; o app lê no navegador e confere as assinaturas — ver §2.1. O link do portal (`link_360`) **não é mais exibido** em tela nenhuma; com o PDF anexado (até o fechamento), o próprio documento/nº na Conferência e em Meus Lançamentos abre o PDF (📄, `documentoComLink360Html`). |
@@ -100,6 +101,13 @@ por mês, pico ≈ 0,8 GB.
 
 Qualquer fiscal-360 da equipe (`editores`) anexa, troca ou retira o PDF, até a
 decisão da chefia (mesma trava da inspeção).
+
+**No Lançamento 360 o fiscal não vê nada sobre assinaturas nem conferência**
+(dez/2026, v1.53.0): saíram os selos ✅/⚠️/❌ ao lado de cada fiscal, o resumo das
+assinaturas e dos certificados digitais, os avisos 📭 de "não entregue" e a nota
+"facilita à gerência na conferência". A tela só diz se o PDF foi lido, se está
+anexado e permite retirá-lo. A leitura das assinaturas continua sendo feita e
+gravada (`assinaturas_360`, `entregue`/📭): a chefia acompanha pelo modal ✍️.
 
 Telas: na Conferência e em Meus Lançamentos **a linha não muda** — só um ícone ✍️
 na coluna Status (lançamento 360 de documento entregue ao estabelecimento):
@@ -187,6 +195,7 @@ O purge de órfãos da importação só toca em `visa_csv`, e
 | `documento`, `numero_documento`, `entregue` | documento lavrado |
 | `modalidade` | `"TRANSIÇÃO 360"` |
 | `os_numero` | nº da OS informado pelo fiscal (opcional; `null` se vazio) — também em cada lançamento (`os_numero`, `""` se vazio) |
+| `duracao` | Duração da Inspeção, 1 a 5 (1 sem OS no formato `OS-AAAA-00000`); cada lançamento se repete `duracao` vezes |
 | `cnae`, `cnaes_extras` | CNAEs informados |
 | `fiscais` | `[{ nome, email, eh360 }]` na ordem informada |
 | `editores` | e-mails dos fiscais-360 (quem pode alterar) |
@@ -201,7 +210,10 @@ CVS grava (tipo, item, complexidade, pontos, `zerado_motivo`, `dispositivo_legal
 `visa_cnae`, `cnae_origem`, `codigo`, `razao`, `visa_area`, `qtd_fiscais`,
 `fiscais_participantes`…), com `origem: 'insp360'`, `controle` = nº 360,
 `insp360_numero`, `insp360_editores`, `motivo_os: 'TRANSIÇÃO 360'`, `os_numero: ''`,
-`prazo_os: null`, `fora_do_prazo: false`. **Não** tem `visa_controle`: na
+`prazo_os: null`, `fora_do_prazo: false`, `insp360_duracao` e `insp360_repeticao`
+(1..duração). Da 2ª repetição em diante o id ganha o sufixo **`_rN`**
+(`i360_{numero}_{cnae}_{email}_r2` … `_r5`) e a descrição termina com
+"(repetição N/X)"; reduzir a duração apaga as repetições que sobram. **Não** tem `visa_controle`: na
 Conferência cada lançamento 360 é decidido sozinho (grupo de um).
 
 ## 5. Regras do Firestore (VISA/firestore.rules — DEPLOY MANUAL)
@@ -275,7 +287,8 @@ correção futuro). Teste: `tests/diagnostico-360.test.js`.
 CVS e pelo 360 sai igual campo a campo (média, baixa, dupla, trio, extras sob o
 teto, alta ocupando o teto, área 80/150 m², não-VIS, não entregue antes e depois
 do corte, RPA como Manifestação, coleta, CNAE sem competência); ícone 📭; regras do dia do fiscal logado; gravação/edição/travas/exclusão;
-origens nas regras de não cumulatividade; duplicidade CVS×360; validação (catálogo, CNAE do cadastro) e duplicidade 360×360.
+origens nas regras de não cumulatividade; duplicidade CVS×360; validação (catálogo, CNAE do cadastro) e duplicidade 360×360;
+Duração da Inspeção (formato da OS, repetições com ids `_rN`, edição reduzindo a duração, validação).
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
