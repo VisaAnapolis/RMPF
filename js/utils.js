@@ -83,6 +83,21 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 window.documentoComLink360Html = documentoComLink360Html;
 window.pdf360Disponivel = pdf360Disponivel;
 
+// Registro rolável de mensagens (importações): acrescenta a mensagem SEM apagar
+// as anteriores — o usuário rola a caixa para ler todas. Acompanha o fim só se
+// o usuário não subiu para ler (não "puxa" a leitura dele de volta). `max`
+// limita a quantidade guardada (as mais antigas saem), para a página não pesar.
+function logRolavelAppend(el, html, max) {
+  if (!el) return;
+  el.classList.add('log-rolavel');
+  const noFim = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  el.insertAdjacentHTML('beforeend', html);
+  const lim = max || 1000;
+  while (el.children.length > lim) el.removeChild(el.firstElementChild);
+  if (noFim) el.scrollTop = el.scrollHeight;
+}
+window.logRolavelAppend = logRolavelAppend;
+
 // Coluna OS (Conferência e Meus Lançamentos): balão "🔁 N/X" no lançamento 360
 // gravado com Duração da Inspeção acima de 1 (insp360_duracao/insp360_repeticao,
 // js/insp360.js). Separa a repetição pedida pelo fiscal de um lançamento

@@ -126,6 +126,7 @@ function _visaAutoEls() {
       'position:fixed;right:16px;bottom:16px;z-index:9999;max-width:360px;' +
       'display:flex;flex-direction:column;gap:6px';
     wrap.innerHTML =
+      '<button type="button" class="auto-toast-fechar" id="visa-auto-fechar" title="Fechar os avisos da importação">✕ Fechar</button>' +
       '<div id="visa-auto-progress" class="progress-wrap" style="display:none;margin-bottom:0">' +
         '<div class="progress-header">' +
           '<span class="progress-label" id="visa-auto-progress-label">Processando…</span>' +
@@ -135,6 +136,15 @@ function _visaAutoEls() {
       '</div>' +
       '<div id="visa-auto-msgs" class="visa-auto-msgs"></div>';
     document.body.appendChild(wrap);
+    // Lendo os avisos (mouse em cima, toque ou rolagem): o painel deixa de
+    // sumir sozinho; fecha pelo ✕.
+    const fixar = () => { wrap.dataset.fixo = '1'; };
+    ['mouseenter', 'touchstart', 'wheel'].forEach(ev => wrap.addEventListener(ev, fixar, { passive: true }));
+    wrap.querySelector('#visa-auto-msgs').addEventListener('scroll', fixar, { passive: true });
+    wrap.querySelector('#visa-auto-fechar').addEventListener('click', () => {
+      delete wrap.dataset.fixo;
+      _visaAutoToastHide(1);
+    });
   }
   return {
     wrap,
@@ -167,17 +177,22 @@ function _visaAutoProgressHide() {
   if (p) p.style.display = 'none';
 }
 
-// Pilha de mensagens (avisos/infos) — acrescenta mantendo as últimas 6.
+// Pilha de mensagens (avisos/infos) — acrescenta todas, em caixa rolável.
 function _visaAutoMsg(msg, type) {
   const els = _visaAutoEls();
   els.wrap.style.display = '';
   const html = (typeof alerta === 'function')
     ? alerta(type || 'info', msg)
     : `<div class="alert">${msg}</div>`;
+  // Todas as mensagens ficam (a pilha rola); antes só as 6 últimas.
   _visaAutoMsgs.push(html);
-  if (_visaAutoMsgs.length > 6) _visaAutoMsgs = _visaAutoMsgs.slice(-6);
-  els.msgs.innerHTML = _visaAutoMsgs.join('');
-  els.msgs.scrollTop = els.msgs.scrollHeight;
+  if (typeof window.logRolavelAppend === 'function') {
+    window.logRolavelAppend(els.msgs, html, 1000);
+  } else {
+    if (els.msgs.insertAdjacentHTML) els.msgs.insertAdjacentHTML('beforeend', html);
+    else els.msgs.innerHTML = (els.msgs.innerHTML || '') + html;
+    els.msgs.scrollTop = els.msgs.scrollHeight;
+  }
 }
 
 // Oculta o painel inteiro e zera o estado das duas regiões.
@@ -185,6 +200,7 @@ function _visaAutoToastHide(delayMs) {
   const wrap = document.getElementById('visa-auto-toast');
   if (!wrap) return;
   setTimeout(() => {
+    if (wrap.dataset.fixo === '1') return;   // usuário lendo: só fecha pelo ✕
     wrap.style.display = 'none';
     _visaAutoMsgs = [];
     _visaAutoLastPct = -1;

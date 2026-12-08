@@ -2074,14 +2074,14 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const msgs = [];
         const onProgress = (msg, type) => {
           msgs.push(alerta(type, msg));
-          logEl.innerHTML = msgs.slice(-6).join('');
+          logRolavelAppend(logEl, msgs[msgs.length - 1]);   // todas ficam; a caixa rola
         };
         const _med = medicaoInicio('import_visa');
         try {
           const allFiscais = await db_getTodosFiscais();
           const r = await importarInspecoesVISA({ fiscalEmail: null, mes, ano, allFiscais, onProgress, onProgressBar: mostrarProgresso });
           const _medFim = medicaoFim(_med);
-          logEl.innerHTML += medicaoHtml(_medFim);
+          logRolavelAppend(logEl, medicaoHtml(_medFim));
           // Registra o estado da importação, senão o auto-import redispara logo
           // em seguida achando que os CSVs ainda não foram processados. Os SHAs
           // só são carimbados quando o mês importado é a competência aberta —
@@ -2103,7 +2103,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           }
         } catch(e) {
           medicaoFim(_med);
-          logEl.innerHTML += alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message));
+          logRolavelAppend(logEl, alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message)));
         } finally {
           btnVisaTodos.disabled = typeof visaMesAberto === 'function' && !visaMesAberto(mes, ano);
           ocultarProgresso();
@@ -2207,13 +2207,13 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const msgs = [];
         const onProgress = (msg, type) => {
           msgs.push(alerta(type, msg));
-          logEl.innerHTML = msgs.slice(-6).join('');
+          logRolavelAppend(logEl, msgs[msgs.length - 1]);   // todas ficam; a caixa rola
         };
         try {
           const allFiscais = await db_getTodosFiscais();
           await importarAuditoriasSIM({ fiscalEmail: null, mes, ano, allFiscais, onProgress, onProgressBar: mostrarProgressoSim });
         } catch(e) {
-          logEl.innerHTML += alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message));
+          logRolavelAppend(logEl, alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message)));
         } finally {
           btnSimTodos.disabled = typeof simMesAberto === 'function' && !simMesAberto(mes, ano);
           ocultarProgressoSim();

@@ -890,11 +890,26 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   transition: width .15s ease;
 }
 
-/* ── Toast auto-import (VISA/SIM): pilha de mensagens rolável e limitada ── */
+/* Registro de mensagens das importações (Parametrização): todas ficam, a
+   caixa rola (logRolavelAppend, js/utils.js). */
+.log-rolavel {
+  max-height: 55vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+.log-rolavel .alert:last-child { margin-bottom: 0; }
+
+/* ── Toast auto-import (VISA/SIM): pilha de mensagens rolável ── */
+.auto-toast-fechar {
+  align-self: flex-end; border: 1px solid var(--cinzaB, #ddd); background: #fff; border-radius: 6px;
+  font-size: .75rem; padding: 2px 8px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+}
 .visa-auto-msgs,
 .sim-auto-msgs {
-  max-height: 40vh;
+  max-height: 55vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 6px;

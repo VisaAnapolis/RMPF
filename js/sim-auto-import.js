@@ -35,6 +35,7 @@ function _simAutoEls() {
       'position:fixed;right:16px;bottom:16px;z-index:9999;max-width:360px;' +
       'display:flex;flex-direction:column;gap:6px';
     wrap.innerHTML =
+      '<button type="button" class="auto-toast-fechar" id="sim-auto-fechar" title="Fechar os avisos da importação">✕ Fechar</button>' +
       '<div id="sim-auto-progress" class="progress-wrap" style="display:none;margin-bottom:0">' +
         '<div class="progress-header">' +
           '<span class="progress-label" id="sim-auto-progress-label">Processando…</span>' +
@@ -44,6 +45,15 @@ function _simAutoEls() {
       '</div>' +
       '<div id="sim-auto-msgs" class="sim-auto-msgs"></div>';
     document.body.appendChild(wrap);
+    // Lendo os avisos (mouse em cima, toque ou rolagem): o painel deixa de
+    // sumir sozinho; fecha pelo ✕.
+    const fixar = () => { wrap.dataset.fixo = '1'; };
+    ['mouseenter', 'touchstart', 'wheel'].forEach(ev => wrap.addEventListener(ev, fixar, { passive: true }));
+    wrap.querySelector('#sim-auto-msgs').addEventListener('scroll', fixar, { passive: true });
+    wrap.querySelector('#sim-auto-fechar').addEventListener('click', () => {
+      delete wrap.dataset.fixo;
+      _simAutoToastHide(1);
+    });
   }
   return {
     wrap,
@@ -76,7 +86,7 @@ function _simAutoProgressHide() {
   if (p) p.style.display = 'none';
 }
 
-// Pilha de mensagens (avisos/infos) — acrescenta mantendo as últimas 6.
+// Pilha de mensagens (avisos/infos) — acrescenta todas, em caixa rolável.
 function _simAutoMsg(msg, type) {
   const els = _simAutoEls();
   els.wrap.style.display = '';
@@ -84,9 +94,13 @@ function _simAutoMsg(msg, type) {
     ? alerta(type || 'info', msg)
     : `<div class="alert">${msg}</div>`;
   _simAutoMsgs.push(html);
-  if (_simAutoMsgs.length > 6) _simAutoMsgs = _simAutoMsgs.slice(-6);
-  els.msgs.innerHTML = _simAutoMsgs.join('');
-  els.msgs.scrollTop = els.msgs.scrollHeight;
+  if (typeof window.logRolavelAppend === 'function') {
+    window.logRolavelAppend(els.msgs, html, 1000);
+  } else {
+    if (els.msgs.insertAdjacentHTML) els.msgs.insertAdjacentHTML('beforeend', html);
+    else els.msgs.innerHTML = (els.msgs.innerHTML || '') + html;
+    els.msgs.scrollTop = els.msgs.scrollHeight;
+  }
 }
 
 // Oculta o painel inteiro e zera o estado das duas regiões.
@@ -94,6 +108,7 @@ function _simAutoToastHide(delayMs) {
   const wrap = document.getElementById('sim-auto-toast');
   if (!wrap) return;
   setTimeout(() => {
+    if (wrap.dataset.fixo === '1') return; // usuário está lendo: só fecha pelo ✕
     wrap.style.display = 'none';
     _simAutoMsgs = [];
     _simAutoLastPct = -1;
