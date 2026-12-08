@@ -496,6 +496,7 @@
   // Fallback local: um js/insp360.js antigo ainda em cache não derruba a tela.
   const osValida = (v) => window.insp360OsValida
     ? window.insp360OsValida(v) : /^OS-\d{4}-\d{5}$/.test(String(v || '').trim().toUpperCase());
+  let _duracaoEscolhida = 1;
   function duracaoAtual() {
     return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
@@ -513,7 +514,11 @@
     const osOk = osValida($('f-os').value);
     const sel = $('f-duracao');
     sel.disabled = !osOk;
-    if (!osOk) sel.value = '1';
+    // A escolha do fiscal é guardada: enquanto a OS está incompleta (ex.: no
+    // meio da digitação) o campo mostra 1, e volta à duração escolhida quando
+    // a OS fica válida de novo. Antes, mexer na OS zerava a duração em
+    // silêncio e o salvamento apagava as repetições.
+    sel.value = osOk ? String(_duracaoEscolhida) : '1';
     sel.title = osOk ? '' : 'Informe o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025) para escolher a duração';
     const n = duracaoAtual();
     const nota = $('duracao-nota');
@@ -820,6 +825,18 @@
     }
     // Duração da Inspeção acima de 1: o fiscal confirma a repetição.
     const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
+    // Edição que REDUZ a duração apaga repetições: nunca em silêncio.
+    const durAntes = editando ? (Number(editando.duracao) || 1) : 1;
+    if (dur < durAntes) {
+      const motivo = osValida(insp.osNumero) ? ''
+        : '\n\n(A duração só vale com o nº da OS no formato OS-AAAA-00000 — confira o campo OS.)';
+      if (!confirm(`A duração desta inspeção vai de ${durAntes} para ${dur}: ` +
+          `${durAntes - dur === 1 ? 'a última repetição será apagada' : `as repetições ${dur + 1} a ${durAntes} serão apagadas`}, ` +
+          `de todos os fiscais.${motivo}\n\nConfirma?`)) {
+        showAlert('info', `Nada foi salvo. A duração continua ${durAntes}.`);
+        return;
+      }
+    }
     if (dur > 1) {
       const doc = insp.documento + (insp.numeroDoc ? ' nº ' + insp.numeroDoc : '');
       if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
@@ -889,6 +906,7 @@
     $('f-data').value = hojeISO();
     $('f-os').value = '';
     $('f-duracao').value = '1';
+    _duracaoEscolhida = 1;
     atualizarDuracao();
     $('f-documento').value = '';
     $('f-numero-doc').value = '';
@@ -976,7 +994,8 @@
     }
     $('f-data').value = i.data;
     $('f-os').value = i.os_numero || '';
-    $('f-duracao').value = String(Number(i.duracao) >= 1 && Number(i.duracao) <= (window.DURACAO_MAX_360 || 5) ? Number(i.duracao) : 1);
+    _duracaoEscolhida = Number(i.duracao) >= 1 && Number(i.duracao) <= (window.DURACAO_MAX_360 || 5) ? Number(i.duracao) : 1;
+    $('f-duracao').value = String(_duracaoEscolhida);
     atualizarDuracao();
     $('f-documento').value = i.documento;
     $('f-numero-doc').value = i.numero_documento || '';
@@ -1085,7 +1104,10 @@
     $('f-numero-doc').addEventListener('input', agendarCalculo);
     $('f-os').addEventListener('input', () => { atualizarDuracao(); agendarCalculo(); });
     $('f-data').addEventListener('change', atualizarDuracao);   // datas das repetições
-    $('f-duracao').addEventListener('change', () => { atualizarDuracao(); agendarCalculo(); });
+    $('f-duracao').addEventListener('change', () => {
+      _duracaoEscolhida = Number($('f-duracao').value) || 1;
+      atualizarDuracao(); agendarCalculo();
+    });
     $('f-cnae').addEventListener('change', agendarCalculo);
     $('f-cnae').addEventListener('input', agendarCalculo);
     $('btn-add-extra').addEventListener('click', adicionarExtra);
