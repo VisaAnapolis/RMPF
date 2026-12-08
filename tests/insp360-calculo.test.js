@@ -790,3 +790,79 @@ test('importação automática: 360 mudou e CSVs não → só a revalidação do
     window.importarInspecoesVISA = importOrig;
   }
 });
+
+test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a 5 vezes', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
+
+  // Formato da OS: OS-AAAA-00000 (5 dígitos no fim).
+  assert.equal(insp360OsValida('OS-2026-00025'), true);
+  assert.equal(insp360OsValida(' os-2026-00025 '), true);
+  for (const v of ['', 'OS-2026-25', '2026-00025', 'OS-26-00025', 'OS-2026-000250', 'OS 2026 00025']) {
+    assert.equal(insp360OsValida(v), false, v);
+  }
+  assert.equal(insp360Duracao({ osNumero: 'OS-2026-00025', duracao: 3 }), 3);
+  assert.equal(insp360Duracao({ osNumero: 'OS-2026-00025', duracao: 9 }), 1);
+  assert.equal(insp360Duracao({ osNumero: '123', duracao: 3 }), 1, 'sem OS válida: sempre 1');
+
+  // Dupla (A e B) com CNAE informado + 2 extras = 6 lançamentos; duração 3 → 18.
+  const insp = { ...formulario(CASOS[1]), osNumero: 'OS-2026-00025', duracao: 3 };
+  const calc = await calcularInspecao360(insp, ctx);
+  const base = calc.porFiscal.reduce((s, f) => s + f.lancamentos.length, 0);
+  assert.equal(base, 6);
+  const r = await salvarInspecao360({ insp, calc, existente: null, usuario: A });
+  let manuais = db.todos('manuais');
+  assert.equal(manuais.length, base * 3);
+  assert.equal(r.criados, base * 3);
+  const idBase = db_insp360DocId(r.numero, A.email, '1111-1/01');
+  assert.ok(manuais.some(m => m.id === idBase), '1ª repetição mantém o id de sempre');
+  assert.ok(manuais.some(m => m.id === idBase + '_r2') && manuais.some(m => m.id === idBase + '_r3'));
+  assert.deepEqual(manuais.filter(m => m.fiscal_email === A.email && m.visa_cnae === '1111-1/01')
+    .map(m => [m.insp360_repeticao, m.insp360_duracao]).sort(), [[1, 3], [2, 3], [3, 3]]);
+  assert.ok(manuais.every(m => / \(repetição [123]\/3\)$/.test(m.descricao)));
+  const gravada = await db_getInsp360(r.numero);
+  assert.equal(gravada.duracao, 3);
+  assert.equal(gravada.lancamentos.length, base * 3);
+
+  // Edição: duração 1 apaga as repetições que sobram.
+  const insp1 = { ...insp, duracao: 1 };
+  const r1 = await salvarInspecao360({ insp: insp1, calc: await calcularInspecao360(insp1, ctx), existente: gravada, usuario: A });
+  assert.equal(r1.removidos, base * 2);
+  manuais = db.todos('manuais');
+  assert.equal(manuais.length, base);
+  assert.ok(manuais.every(m => m.insp360_repeticao === 1 && m.insp360_duracao === 1 && !/repetição/.test(m.descricao)));
+  assert.equal((await db_getInsp360(r.numero)).duracao, 1);
+
+  // Sem OS válida a duração escolhida não vale: grava uma vez só.
+  const db2 = new fake.FakeFirestore();
+  window.db = db2;
+  const semOs = { ...formulario(CASOS[1]), osNumero: '12345', duracao: 4 };
+  await salvarInspecao360({ insp: semOs, calc: await calcularInspecao360(semOs, ctx), existente: null, usuario: A });
+  assert.equal(db2.todos('manuais').length, base);
+});
+
+test('validação: duração acima de 1 exige OS no formato OS-AAAA-00000', async () => {
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const base = { ...formulario(CASOS[0]), data: '2026-12-02', fiscais: [{ ...A, eh360: true }] };
+  const ctx = { cnaeMap, hoje: '2026-12-08', usuarioEmail: A.email };
+  const campos = (i) => validarInspecao360(i, ctx).filter(e => e.campo === 'f-duracao').map(e => e.msg);
+  assert.deepEqual(campos({ ...base, osNumero: 'OS-2026-00025', duracao: 5 }), []);
+  assert.deepEqual(campos({ ...base, osNumero: '', duracao: 1 }), []);
+  assert.match(campos({ ...base, osNumero: 'OS-2026-25', duracao: 2 })[0], /OS-AAAA-00000/);
+  assert.match(campos({ ...base, osNumero: 'OS-2026-00025', duracao: 6 })[0], /entre 1 e 5/);
+});
+
+test('balão da Duração da Inspeção (Conferência e Meus Lançamentos)', () => {
+  const m = { origem: 'insp360', insp360_numero: '360-2026-00031', os_numero: 'OS-2026-00025',
+    insp360_duracao: 3, insp360_repeticao: 2 };
+  const html = duracao360Html(m);
+  assert.match(html, /class="badge duracao360"/);
+  assert.match(html, />🔁 2\/3</);
+  assert.match(html, /não é lançamento duplicado/);
+  assert.equal(duracao360Html({ ...m, insp360_duracao: 1, insp360_repeticao: 1 }), '');
+  assert.equal(duracao360Html({ ...m, insp360_duracao: undefined }), '', 'lançamento antigo, sem duração');
+  assert.equal(duracao360Html({ ...m, origem: 'visa_csv' }), '');
+});

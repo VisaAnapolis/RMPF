@@ -82,6 +82,22 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 }
 window.documentoComLink360Html = documentoComLink360Html;
 window.pdf360Disponivel = pdf360Disponivel;
+
+// Coluna OS (Conferência e Meus Lançamentos): balão "🔁 N/X" no lançamento 360
+// gravado com Duração da Inspeção acima de 1 (insp360_duracao/insp360_repeticao,
+// js/insp360.js). Separa a repetição pedida pelo fiscal de um lançamento
+// digitado em duplicidade por engano. Clicar mostra a explicação (celular).
+function duracao360Html(m) {
+  const dur = Number(m && m.insp360_duracao);
+  if (!m || m.origem !== 'insp360' || !(dur > 1)) return '';
+  const rep = Math.min(Math.max(Number(m.insp360_repeticao) || 1, 1), dur);
+  const txt = `Duração da Inspeção: ${dur} (OS ${m.os_numero || '—'}). Este é o lançamento ${rep} de ${dur}: ` +
+    `o fiscal informou que a inspeção ${m.insp360_numero || m.controle || ''} durou ${dur} e confirmou a repetição — ` +
+    'não é lançamento duplicado por engano.';
+  return ` <span class="badge duracao360" title="${escHtml(txt)}" aria-label="${escHtml(txt)}" ` +
+    `onclick="alert(this.title)" role="button" tabindex="0">🔁 ${rep}/${dur}</span>`;
+}
+window.duracao360Html = duracao360Html;
 window.insp360LinkValido = insp360LinkValido;
 window.insp360LinkHtml = insp360LinkHtml;
 

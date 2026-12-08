@@ -44,6 +44,21 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.53.0</span>
+            <span class="badge-date">08/12/2026</span>
+          </div>
+          <div class="changelog-title">Lan&ccedil;amento 360: &ldquo;Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o&rdquo; e anexo sem avisos de assinatura</div>
+          <ul class="changelog-changes">
+            <li><strong>Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o</strong> &mdash; novo campo logo ap&oacute;s o N&ordm; da OS. S&oacute; fica liberado com a OS no formato <code>OS-AAAA-00000</code> (ex.: OS-2026-00025) e vai de 1 a 5. Escolhido o n&uacute;mero, a tela explica que o documento se repetir&aacute; X vezes; ao salvar, o fiscal confirma. Cada lan&ccedil;amento da inspe&ccedil;&atilde;o (fiscal &times; CNAE) &eacute; gravado X vezes, com &ldquo;(repeti&ccedil;&atilde;o N/X)&rdquo; na descri&ccedil;&atilde;o. Sem OS v&aacute;lida, a dura&ccedil;&atilde;o &eacute; sempre 1. Na lista &ldquo;Minhas inspe&ccedil;&otilde;es 360&rdquo;, a OS mostra &ldquo;&times;X&rdquo;. Reduzir a dura&ccedil;&atilde;o pelo Editar apaga as repeti&ccedil;&otilde;es que sobram.</li>
+            <li><strong>Anexo do 360 sem mensagens de assinatura e confer&ecirc;ncia</strong> &mdash; no Lan&ccedil;amento 360 sa&iacute;ram os selos &#9989;/&#9888;&#65039;/&#10060; ao lado dos fiscais, o resumo das assinaturas e certificados, os avisos &#128237; de &ldquo;n&atilde;o entregue&rdquo; e a nota &ldquo;facilita &agrave; ger&ecirc;ncia na confer&ecirc;ncia&rdquo;. A tela s&oacute; informa se o PDF foi lido e anexado. A leitura continua gravada: a chefia acompanha, se quiser, pelo modal &#9997;&#65039; da Confer&ecirc;ncia.</li>
+            <li><strong>Bal&atilde;o &#128257; N/X na coluna OS</strong> &mdash; na Confer&ecirc;ncia e em Meus Lan&ccedil;amentos, cada lan&ccedil;amento repetido pela Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o mostra, ao lado da OS, um bal&atilde;o azul &ldquo;&#128257; 2/3&rdquo; (repeti&ccedil;&atilde;o 2 de 3). Clicar explica que &eacute; repeti&ccedil;&atilde;o confirmada pelo fiscal &mdash; n&atilde;o lan&ccedil;amento digitado em duplicidade por engano. No calend&aacute;rio do Dashboard, o chip ganha &#128257;N/X.</li>
+            <li><strong>Diagn&oacute;stico do 360</strong> &mdash; as repeti&ccedil;&otilde;es n&atilde;o s&atilde;o acusadas como &ldquo;mesmo fiscal e CNAE lan&ccedil;ados 2&times;&rdquo;; a repeti&ccedil;&atilde;o que faltar &eacute; apontada pelo id certo.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>lancamento-360.html</code>, <code>js/insp360.js</code>, <code>js/firestore.js</code> (<code>insp360DocId</code> com a repeti&ccedil;&atilde;o), <code>js/diagnostico-360.js</code>, <code>js/utils.js</code> (<code>duracao360Html</code>), <code>css/rmpf.css</code> (<code>.duracao360</code>), <code>conferencia.html</code>, <code>meus-lancamentos.html</code>, <code>dashboard.html</code>, <code>docs/lancamento-360.md</code>, <code>tests/insp360-calculo.test.js</code>, <code>tests/diagnostico-360.test.js</code>; <code>js/version.js</code> &mdash; 1.53.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.53.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.52.1</span>
             <span class="badge-date">08/12/2026</span>
           </div>

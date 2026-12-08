@@ -767,7 +767,7 @@
         <td data-label="Data" class="c-data td-nowrap">${fmtData(m.data)}</td>
         <td data-label="Tipo" class="c-tipo td-center">${window.tipoBalaoHtml ? window.tipoBalaoHtml(m) : escHtml(tipo.nome || m.tipo_codigo || '—')}</td>
         <td data-label="Origem da Demanda" class="c-origem td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
-        <td data-label="OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}</td>
+        <td data-label="OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}${window.duracao360Html ? window.duracao360Html(m) : ''}</td>
         <td data-label="Documento" class="c-doc${String(m.documento || '').trim() ? '' : ' vazio'}">${window.documentoComLink360Html ? window.documentoComLink360Html(m)
           : window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—')}</td>
         <td data-label="Complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${window.complexidadeHtml ? window.complexidadeHtml(m) : (m.complexidade || '—')}${window.cnaeAltaIndicadaHtml ? window.cnaeAltaIndicadaHtml(m, isAdmin) : ''}</td>

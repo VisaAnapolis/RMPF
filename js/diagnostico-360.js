@@ -60,7 +60,9 @@
   const _num = (v) => (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
   const _r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const _low = (s) => String(s || '').trim().toLowerCase();
-  const _chave = (email, cnae) => `${_low(email)}|${String(cnae || '')}`;
+  // Repetição (Duração da Inspeção): a mesma dupla fiscal × CNAE se repete
+  // 1..duração vezes, uma por repetição — só repete de verdade na mesma repetição.
+  const _chave = (email, cnae, rep) => `${_low(email)}|${String(cnae || '')}|${Number(rep) > 1 ? Number(rep) : 1}`;
   const _travado = (l) => DECIDIDOS.includes(l && l.status);
   const _normDoc = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
   const _nomeL = (l) => l.fiscal_nome || l.fiscal_email || '—';
@@ -95,6 +97,7 @@
     return {
       codigo: insp.codigo, razao: insp.razao, municipal: insp.municipal || '',
       data: insp.data, osNumero: insp.os_numero || '', documento: insp.documento, numeroDoc: insp.numero_documento,
+      duracao: insp.duracao || 1,
       entregue: insp.entregue !== false,
       cnae: insp.cnae, cnaesExtras: insp.cnaes_extras || [],
       fiscais: insp.fiscais || [],
@@ -305,7 +308,7 @@
     // LAN-09 Fiscal + CNAE repetido
     const porChave = new Map();
     for (const l of lancs) {
-      const k = _chave(l.fiscal_email, l.visa_cnae);
+      const k = _chave(l.fiscal_email, l.visa_cnae, l.insp360_repeticao);
       porChave.set(k, (porChave.get(k) || []).concat(l));
     }
     for (const [k, ls] of porChave) {
@@ -323,20 +326,23 @@
       for (const f of (calc.porFiscal || [])) {
         if (!f.geraLancamento) continue;
         for (const l of f.lancamentos) {
-          let doc = null;
-          try { doc = window.montarDocLancamento360 ? window.montarDocLancamento360(numero, form, calc, f, l) : null; } catch (_) {}
-          esperado.set(_chave(f.email, l.alvo.cnae), { fiscal: f, l, doc });
+          const dur = window.insp360Duracao ? window.insp360Duracao(form) : 1;
+          for (let rep = 1; rep <= dur; rep++) {
+            let doc = null;
+            try { doc = window.montarDocLancamento360 ? window.montarDocLancamento360(numero, form, calc, f, l, rep) : null; } catch (_) {}
+            esperado.set(_chave(f.email, l.alvo.cnae, rep), { fiscal: f, l, doc, rep });
+          }
         }
       }
       for (const [k, e] of esperado) {
         if (!porChave.has(k)) {
-          achar('LAN-02', 'erro', `Falta o lançamento de ${e.fiscal.nome} no CNAE ${e.l.alvo.cnae} (${_r2(e.l.pontos_nominal).toFixed(2)} pts nominais).`,
-            { colecao: 'manuais', doc_id: window.db_insp360DocId ? window.db_insp360DocId(numero, e.fiscal.email, e.l.alvo.cnae) : null,
+          achar('LAN-02', 'erro', `Falta o lançamento de ${e.fiscal.nome} no CNAE ${e.l.alvo.cnae}${e.rep > 1 ? ' — repetição ' + e.rep : ''} (${_r2(e.l.pontos_nominal).toFixed(2)} pts nominais).`,
+            { colecao: 'manuais', doc_id: window.db_insp360DocId ? window.db_insp360DocId(numero, e.fiscal.email, e.l.alvo.cnae, e.rep) : null,
               fiscal: e.fiscal.nome, cnae: e.l.alvo.cnae, esperado: e.doc, correcao: 'regravar_inspecao' });
         }
       }
       for (const l of lancs) {
-        const e = esperado.get(_chave(l.fiscal_email, l.visa_cnae));
+        const e = esperado.get(_chave(l.fiscal_email, l.visa_cnae, l.insp360_repeticao));
         if (!e) {
           achar('LAN-02', 'erro', `${_nomeL(l)} · CNAE ${l.visa_cnae || '—'} está gravado, mas o recálculo não o gera ` +
             '(fora da competência, teto de 48, extra desconsiderado ou fiscal fora do 360).',
@@ -423,7 +429,7 @@
       }
       if (nom == null) {
         achar('LAN-06', 'warn', `${_nomeL(l)} · CNAE ${l.visa_cnae}: sem pontos_nominal (gravado antes do campo existir) — a revalidação não consegue devolver pontos.`,
-          { ...docLanc(l), campo: 'pontos_nominal', gravado: null, esperado: esperado.get(_chave(l.fiscal_email, l.visa_cnae))?.l.pontos_nominal ?? null,
+          { ...docLanc(l), campo: 'pontos_nominal', gravado: null, esperado: esperado.get(_chave(l.fiscal_email, l.visa_cnae, l.insp360_repeticao))?.l.pontos_nominal ?? null,
             correcao: _travado(l) ? 'revisar' : 'atualizar_campo' });
         continue;
       }
@@ -494,7 +500,8 @@
     const fiscaisComLanc = [...new Set(lancs.map(l => _low(l.fiscal_email)))];
     const extras = cnaesGravados.filter(c => c !== insp.cnae);
     let explicacao = `Um único registro (nº ${numero}) gerou ${lancs.length} lançamento(s): ` +
-      `${fiscaisComLanc.length} fiscal(is) do 360 × ${cnaesGravados.length} CNAE(s)`;
+      `${fiscaisComLanc.length} fiscal(is) do 360 × ${cnaesGravados.length} CNAE(s)` +
+      (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} repetições (Duração da Inspeção, OS ${insp.os_numero || '—'})` : '');
     if (cnaesGravados.length) {
       explicacao += ` — ${cnaesGravados.includes(insp.cnae) ? '1 informado (INS)' : 'o informado não gerou'}` +
         (extras.length ? ` + ${extras.length} extra(s) adicionado(s) pelo fiscal em "CNAEs extras" (CAE)` : '');
