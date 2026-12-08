@@ -483,7 +483,10 @@ input, select, textarea { font-family: var(--font); }
 .balao-txt { display: none; }
 .balao-ico { width: 22px; height: 22px; font-size: .85rem; }
 @media (max-width: 600px) {          /* cartão do celular: sem hover, mostra o nome */
-  .balao { padding: 3px 9px 3px 4px; gap: 5px; }
+  /* Compacto (dez/2026): mesma altura do selo de status (~18px), para não
+     destoar do resto do cartão. */
+  .balao { padding: 1px 7px 1px 2px; gap: 4px; font-size: .66rem; line-height: 1.15; box-shadow: none; }
+  .balao-ico { width: 16px; height: 16px; font-size: .62rem; box-shadow: none; }
   .balao-txt { display: inline; }
 }
 
