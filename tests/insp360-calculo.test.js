@@ -866,3 +866,48 @@ test('balão da Duração da Inspeção (Conferência e Meus Lançamentos)', () 
   assert.equal(duracao360Html({ ...m, insp360_duracao: undefined }), '', 'lançamento antigo, sem duração');
   assert.equal(duracao360Html({ ...m, origem: 'visa_csv' }), '');
 });
+
+test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização da 1ª', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
+  const D = { email: 'd@teste', nome: 'Davi Dias' };
+  const insp = { ...formulario(CASOS[0]), osNumero: 'OS-2026-00025', duracao: 1,
+    fiscais: [A, B, C].map(f => ({ ...f, eh360: true })) };
+  const r = await salvarInspecao360({ insp, calc: await calcularInspecao360(insp, ctx), existente: null, usuario: A });
+  const idC1 = db_insp360DocId(r.numero, C.email, '1111-1/01');
+  assert.equal(db._col('manuais').get(idC1).status, 'pendente');
+
+  // Gestor autoriza a repetição 1 (como a Conferência grava).
+  db._col('manuais').set(idC1, {
+    ...db._col('manuais').get(idC1), status: 'enviado', motivo_pendencia: null,
+    terceiro_autorizado: true, terceiro_autorizado_por: 'gestor', terceiro_autorizado_em: '2026-12-05T10:00:00Z',
+    terceiro_autorizado_equipe: equipeChave([A.nome, B.nome, C.nome]),
+  });
+
+  // Fiscal passa a duração para 5: as repetições novas de C nascem autorizadas.
+  const insp5 = { ...insp, duracao: 5 };
+  await salvarInspecao360({ insp: insp5, calc: await calcularInspecao360(insp5, ctx), existente: await db_getInsp360(r.numero), usuario: A });
+  const dC = () => db.todos('manuais').filter(m => m.fiscal_email === C.email).sort((a, b) => a.insp360_repeticao - b.insp360_repeticao);
+  assert.equal(dC().length, 5);
+  assert.ok(dC().every(m => m.status === 'enviado' && m.terceiro_autorizado === true && !m.motivo_pendencia),
+    JSON.stringify(dC().map(m => [m.insp360_repeticao, m.status])));
+  assert.deepEqual(dC().slice(1).map(m => [m.terceiro_autorizado_herdado_de, m.terceiro_autorizado_por]),
+    Array(4).fill([idC1, 'gestor']));
+
+  // Repetições já gravadas como pendentes (antes desta regra) herdam ao regravar.
+  for (const m of dC().slice(1)) {
+    db._col('manuais').set(m.id, { ...m, status: 'pendente', motivo_pendencia: MOTIVO_PENDENCIA_360,
+      terceiro_autorizado: undefined, terceiro_autorizado_equipe: undefined, terceiro_autorizado_herdado_de: undefined });
+  }
+  await salvarInspecao360({ insp: insp5, calc: await calcularInspecao360(insp5, ctx), existente: await db_getInsp360(r.numero), usuario: A });
+  assert.ok(dC().every(m => m.status === 'enviado' && m.terceiro_autorizado === true));
+
+  // Equipe mudou (entra o 4º fiscal): a autorização cai em todas as repetições.
+  const insp6 = { ...insp5, fiscais: [A, B, C, D].map(f => ({ ...f, eh360: true })) };
+  await salvarInspecao360({ insp: insp6, calc: await calcularInspecao360(insp6, ctx), existente: await db_getInsp360(r.numero), usuario: A });
+  assert.ok(dC().every(m => m.status === 'pendente' && m.terceiro_autorizado === false),
+    JSON.stringify(dC().map(m => [m.insp360_repeticao, m.status, m.terceiro_autorizado])));
+});
