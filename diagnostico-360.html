@@ -333,6 +333,8 @@
         throw new Error('o navegador carregou uma versão antiga do script desta página — recarregue (Ctrl+Shift+R) ou aguarde alguns minutos.');
       }
       const ctx = await carregarContexto();
+      // Datas das repetições (Duração da Inspeção) dependem dos feriados municipais.
+      if (window.carregarFeriadosMunicipais) await window.carregarFeriadosMunicipais();
       const usuarios = await carregarUsuarios();
       $('status').textContent = '⏳ Lendo inspeções 360…';
       const insps = await buscarInspecoes();

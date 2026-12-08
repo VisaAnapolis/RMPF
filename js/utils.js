@@ -113,6 +113,29 @@ function duracao360Html(m) {
     `onclick="alert(this.title)" role="button" tabindex="0">🔁 ${rep}/${dur}</span>`;
 }
 window.duracao360Html = duracao360Html;
+
+// Repetição da Duração da Inspeção (2ª em diante): segue o lançamento
+// ORIGINAL (repetição 1). Só o original é editado, excluído, aceito ou
+// homologado; a decisão e a edição se refletem nas repetições.
+function ehRepeticao360(m) {
+  return !!m && m.origem === 'insp360' && Number(m.insp360_repeticao) > 1;
+}
+// Id do original: o da repetição sem o sufixo _rN (firestore.js › insp360DocId).
+function idOriginal360(m) {
+  return String((m && m.id) || '').replace(/_r\d+$/, '');
+}
+function repeticaoSegueHtml(m, extra) {
+  if (!ehRepeticao360(m)) return '';
+  const dt = m.insp360_data_documento ? fmtData(m.insp360_data_documento) : '';
+  const txt = `Repetição ${Number(m.insp360_repeticao)}/${Number(m.insp360_duracao) || '?'} da inspeção ` +
+    `${m.insp360_numero || m.controle || ''}. Segue o lançamento original${dt ? ' de ' + dt : ''}: ` +
+    'editar, excluir, aceitar ou homologar só pelo original, e o que for feito nele vale para as repetições.';
+  return `<span class="repeticao-segue" title="${escHtml(txt)}">🔁 Segue o original${dt ? ' (' + escHtml(dt) + ')' : ''}</span>` +
+    (extra || '');
+}
+window.ehRepeticao360 = ehRepeticao360;
+window.idOriginal360 = idOriginal360;
+window.repeticaoSegueHtml = repeticaoSegueHtml;
 window.insp360LinkValido = insp360LinkValido;
 window.insp360LinkHtml = insp360LinkHtml;
 

@@ -490,7 +490,10 @@
       return `<tr data-alvo="${escHtml(alvo.id)}"${fechado ? ' style="opacity:.6"' : ''}>` +
         `<td>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email || '—'))}` +
           `${ehAberto ? ' <span class="text-muted">(este)</span>' : ''}</td>` +
-        `<td>${escHtml(alvo.visa_cnae || '—')}</td>` +
+        `<td>${escHtml(alvo.visa_cnae || '—')}` +
+          (Number(alvo.insp360_duracao) > 1
+            ? ` <span class="text-muted" style="font-size:.75rem">🔁 ${Number(alvo.insp360_repeticao) || 1}/${Number(alvo.insp360_duracao)} · ${escHtml(fmtData(alvo.data))}</span>`
+            : '') + `</td>` +
         `<td style="text-align:right">${alvo.pontos != null ? formatPontos(alvo.pontos) : '—'}</td>` +
         `<td style="text-align:right" class="js-hom-recebera">${recebe}</td>` +
         `<td>${escHtml(_homSituacaoAlvo(alvo, fechado))}</td>` +
@@ -748,6 +751,13 @@
         acoes = `<span class="badge badge-cvs" title="Importado do SIM">SIM</span>`;
       } else if (m.origem === 'insp360' && !isAdmin) {
         acoes = `<span class="badge badge-360" title="Lançamento manual do 360">360</span>`;
+      } else if (isAdmin && window.ehRepeticao360 && window.ehRepeticao360(m)) {
+        // Repetição (Duração da Inspeção): decide-se pelo original, e a decisão
+        // vale para todas as repetições (o grupo do documento inclui todas).
+        const idOrig = window.idOriginal360(m);
+        acoes = window.repeticaoSegueHtml(m, _manuais.some(x => x.id === idOrig)
+          ? `<br><button class="btn btn-default btn-sm" onclick="irParaLancamento('lanc-${escHtml(idOrig)}')" title="Ir ao lançamento original">⬆ Ir ao original</button>`
+          : `<br><span class="text-muted" style="font-size:.75rem">Decida pelo original, na competência ${escHtml(String(m.insp360_data_documento || '').slice(5, 7))}/${escHtml(String(m.insp360_data_documento || '').slice(0, 4))}.</span>`);
       } else if (isAdmin) {
         if (m.status === 'enviado') {
           acoes = `<button class="btn btn-outline btn-sm" onclick="abrirHom('${m.id}')">📝 Homologar</button>`;
@@ -835,8 +845,14 @@
   }
 
   async function abrirHom(id) {
-    const m = _manuais.find(x => x.id === id);
+    let m = _manuais.find(x => x.id === id);
     if (!m) return;
+    // Repetição: o modal abre pelo original (só ele é decidido).
+    if (window.ehRepeticao360 && window.ehRepeticao360(m)) {
+      const orig = _manuais.find(x => x.id === window.idOriginal360(m));
+      if (!orig) { alert('Esta é uma repetição da Duração da Inspeção. Decida pelo lançamento original, na competência dele.'); return; }
+      m = orig; id = orig.id;
+    }
     await _homCarregarGrupo(m);
     _homPendente = m.status === 'pendente';
     document.getElementById('hom-id').value        = id;
@@ -1285,6 +1301,7 @@
     document.getElementById('modal-regulado').style.display = 'flex';
   }
   window.abrirRegulado = abrirRegulado;
+  window.irParaLancamento = irParaLancamento;
 
 
 
