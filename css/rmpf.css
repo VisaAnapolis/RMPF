@@ -270,6 +270,7 @@ input, select, textarea { font-family: var(--font); }
 .badge-360              { background: #ede9fe;       color: #6d28d9;      }
 .dup360-alerta          { background: var(--amarP);  color: #92400e; cursor: pointer; border: 1px solid var(--amar); }
 /* Duração da Inspeção (360): repetição pedida pelo fiscal, não duplicidade. */
+.repeticao-segue        { display: inline-block; font-size: .75rem; color: #1e3a8a; white-space: normal; cursor: help; }
 .duracao360             { background: #e8eefc; color: #1e3a8a; cursor: pointer; border: 1px solid #93a8e8; white-space: nowrap; }
 /* Na tabela, a coluna OS é estreita e não quebra linha: o balão desce para a
    linha de baixo do nº da OS em vez de invadir a coluna Documento. */

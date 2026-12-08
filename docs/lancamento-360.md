@@ -219,7 +219,12 @@ dia útil:** a 1ª tem a data do documento e cada uma das seguintes cai no próx
 `data`, `mes` e `ano` são os da repetição (pode cair no mês seguinte; a inspeção ganha a
 `chave` de listagem dos dois meses) e `insp360_data_documento` guarda a data do documento.
 As regras do dia (plantão, relatório de alta, afastamento) valem para o dia de cada
-repetição na revalidação do mês. **Não** tem `visa_controle`: na
+repetição na revalidação do mês. **Só o original (repetição 1) é editado, excluído,
+aceito ou homologado:** as repetições mostram "🔁 Segue o original" (`repeticaoSegueHtml`,
+`ehRepeticao360`, `idOriginal360` em `js/utils.js`). A edição e a exclusão da inspeção já
+regravam ou apagam todas as repetições, e a decisão da Conferência alcança o grupo inteiro do
+nº 360, com as repetições incluídas. O botão de decisão só aparece no original, e o modal aberto
+por uma repetição passa para o original. **Não** tem `visa_controle`: na
 Conferência cada lançamento 360 é decidido sozinho (grupo de um).
 
 ## 5. Regras do Firestore (VISA/firestore.rules — DEPLOY MANUAL)

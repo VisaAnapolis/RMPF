@@ -903,6 +903,18 @@ test('Duração da Inspeção: repetições em dias úteis seguidos (pula fim de
   assert.ok(g.chaves.includes(db_insp360ChaveListagem(12, 2026, A.email)));
 });
 
+test('Duração da Inspeção: repetição segue o original (só ele é editado/decidido)', () => {
+  const orig = { id: 'i360_360-2026-00032_4644-3-01_a', origem: 'insp360', insp360_repeticao: 1, insp360_duracao: 5 };
+  const rep = { ...orig, id: orig.id + '_r3', insp360_repeticao: 3, insp360_data_documento: '2026-12-04' };
+  assert.equal(ehRepeticao360(orig), false);
+  assert.equal(ehRepeticao360(rep), true);
+  assert.equal(ehRepeticao360({ origem: 'visa_csv', insp360_repeticao: 2 }), false);
+  assert.equal(idOriginal360(rep), orig.id);
+  assert.equal(idOriginal360(orig), orig.id);
+  assert.match(repeticaoSegueHtml(rep), /Segue o original \(04\/12\/2026\)/);
+  assert.equal(repeticaoSegueHtml(orig), '');
+});
+
 test('balão da Duração da Inspeção (Conferência e Meus Lançamentos)', () => {
   const m = { origem: 'insp360', insp360_numero: '360-2026-00031', os_numero: 'OS-2026-00025',
     insp360_duracao: 3, insp360_repeticao: 2 };

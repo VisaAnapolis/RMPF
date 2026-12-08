@@ -303,6 +303,9 @@
         }
       } else if (m.origem === 'sim_csv') {
         acoes = `<span class="badge badge-cvs" title="Vem do SIM — ajustes são feitos lá">SIM</span>`;
+      } else if (m.origem === 'insp360' && window.ehRepeticao360 && window.ehRepeticao360(m)) {
+        // Repetição: editar/excluir só pelo original, que se reflete aqui.
+        acoes = `<span class="badge badge-360" title="Lançamento manual do 360">360</span><br>` + window.repeticaoSegueHtml(m);
       } else if (m.origem === 'insp360') {
         acoes = `<span class="badge badge-360" title="Lançamento manual do 360 — ajuste pela página Lançamento manual do 360">360</span>` +
           // Abre a própria inspeção no formulário (?editar=nº 360), não um novo.
