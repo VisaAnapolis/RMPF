@@ -130,13 +130,13 @@ Conferência, fiscal casado pelo nome e sem matrícula recebe a lida no PDF
 
 - `montarCnaeMapVisa(texto)` — `cnae.csv` → mapa de competência/complexidade (com override do Decreto 49.723/2023).
 - `montarAlvosInspecaoVisa({...})` — CNAEs-alvo: informado + extras de competência, área (alta de alimentação IA/AG: 8/16/48, flag da Parametrização), redução dupla/trio (12→9, 6→3), teto guloso de 48. Documento **não entregue** em vistoria: a partir de 01/12/2026 pontua como entregue (só o alerta 📭, RN-CNF-010); antes do corte, só o CNAE informado (extras desconsiderados).
-- `regraDiaVistoriaVisa({...})` — zeragem por plantão manual/escala (item 9), OPF (item 18), relatório técnico de alta (item 13) e item 4 da alimentação.
+- `regraDiaVistoriaVisa({...})` — zeragem por plantão manual/escala (item 9), relatório técnico de alta (item 13) e item 4 da alimentação. OPF deixou de zerar em dez/2026 (RN-NCU-010).
 
 ### 3.1 Não cumulatividade — igual ao CSV
 
 As inspeções acumulam entre si. Plantão (item 9, inclusive pela escala da
-gerência), operação fiscal (item 18) e relatório técnico de alta (item 13) não
-acumulam com vistoria no mesmo dia. Vale nos dois sentidos, exatamente como para
+gerência) e relatório técnico de alta (item 13) não acumulam com vistoria no
+mesmo dia. Operação fiscal **acumula** com inspeção desde dez/2026 (RN-NCU-010). Vale nos dois sentidos, exatamente como para
 o que vem do `inspecoes.csv`, porque as regras reconhecem a origem `insp360`
 (`ehOrigemImportada`):
 

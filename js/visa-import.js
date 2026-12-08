@@ -122,10 +122,12 @@ async function vistoriasImportadasNoDia(fiscalEmail, dataISO, excluirId = null) 
   );
 }
 
-// ── Regra Operação Fiscal (OPF) × Vistoria importada ─────
-// Decreto item 18: a operação fiscal (OPF, lançada manualmente) não é cumulativa
-// com a vistoria (VIS) no mesmo dia. Uma OPF manual zera os pontos das vistorias
-// importadas (VISA/SIM) lançadas na mesma data.
+// ── Operação Fiscal (OPF) × Vistoria ─────────────────────
+// Até nov/2026 (item 18 do Anexo VII), a OPF manual zerava a vistoria do dia e
+// o lançamento de OPF era bloqueado em dia de vistoria. Desde dez/2026, por
+// decisão da gerência (RN-NCU-010), OPF e inspeção ACUMULAM no mesmo dia, nos
+// dois sentidos (CVS, SIM e Lançamento 360). `ehOpfManual`/`datasComOpfManual`
+// seguem existindo para a regra 48×48 (PLT × OPF) e para corrige-opf-srv.
 function ehOpfManual(m) {
   return !!m && m.tipo_codigo === 'OPF' && !ehOrigemImportada(m) && m.status !== 'recusado';
 }
@@ -237,7 +239,7 @@ async function motivoNaoCumulatividadeVistoria(fiscalEmail, dataISO, excluirId =
   for (const m of manuais) {
     if (m.id === excluirId || m.data !== dataISO) continue;
     if (ehPlantaoManual(m))    return 'plantão fiscal manual no mesmo dia (Anexo VII, item 9)';
-    if (ehOpfManual(m))        return 'operação fiscal manual no mesmo dia (Anexo VII, item 18)';
+    // OPF acumula com vistoria (dez/2026, RN-NCU-010): não é mais conflito.
     if (ehRelAltaImportada(m)) return 'relatório técnico de inspeção (alta complexidade) no mesmo dia (Anexo VII, item 13)';
   }
   // Fiscal escalado pela gerência para plantão na data (escala do VISA) também
@@ -895,8 +897,9 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
           continue;   // dia resolvido; as demais regras não se aplicam
         }
 
+        // OPF não entra: acumula com vistoria (dez/2026, RN-NCU-010). Vistoria
+        // 360 zerada antes por OPF volta a pontuar no ramo D (conflito sumiu).
         const plt      = doDia.filter(ehPlantaoManual);
-        const opf      = doDia.filter(ehOpfManual);
         const relAlta  = doDia.filter(ehRelAltaImportada);
         const diaInt   = doDia.filter(ehAtividadeDiaInteiroManual);
         const vistorias = doDia.filter(ehVistoriaQualquer);
@@ -908,8 +911,6 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
           causa = 'plantão fiscal manual no mesmo dia (Anexo VII, item 9)'; }
         else if (escalado)       { itemDecreto = 9;
           causa = 'fiscal escalado pela gerência para plantão fiscal no mesmo dia — escala de plantão do VISA (Anexo VII, item 9)'; }
-        else if (opf.length)     { itemDecreto = 18; culpado = opf[0];
-          causa = 'operação fiscal manual no mesmo dia (Anexo VII, item 18)'; }
         else if (relAlta.length) { itemDecreto = 13; culpado = relAlta[0];
           causa = 'relatório técnico de inspeção (alta complexidade) no mesmo dia (Anexo VII, item 13)'; }
 
@@ -1140,11 +1141,9 @@ function regraDiaVistoriaVisa({ tipoInfoA, dataISO, pontosFinalA, pontosBaseA, p
       itemDecretoZerado = 9;
       zeradoMotivo = `Fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala de plantão do VISA) — não cumulativo com vistoria (Anexo VII, item 9).`;
       avisa(`fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala VISA)`);
-    } else if (estadoPontos.opfDatas.has(dataISO)) {
-      pontosFiscal = 0;
-      itemDecretoZerado = 18;
-      zeradoMotivo = `Operação fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 18).`;
-      avisa(`operação fiscal (OPF) manual em ${fmtData(dataISO)}`);
+    // Operação fiscal (OPF) NÃO zera mais a vistoria (dez/2026, decisão da
+    // gerência — RN-NCU-010): OPF e inspeção acumulam no mesmo dia, nos dois
+    // sentidos, no CVS, no SIM e no Lançamento 360.
     } else if (estadoPontos.relAltaDatas.has(dataISO)) {
       pontosFiscal = 0;
       itemDecretoZerado = 13;

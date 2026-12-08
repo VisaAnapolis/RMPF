@@ -44,6 +44,21 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.54.0</span>
+            <span class="badge-date">08/12/2026</span>
+          </div>
+          <div class="changelog-title">Opera&ccedil;&atilde;o fiscal e inspe&ccedil;&atilde;o passam a acumular no mesmo dia</div>
+          <ul class="changelog-changes">
+            <li><strong>Regra nova (RN-NCU-010, decis&atilde;o da ger&ecirc;ncia)</strong> &mdash; opera&ccedil;&atilde;o fiscal (OPF) e inspe&ccedil;&atilde;o no mesmo dia <strong>somam as duas</strong>, nos dois sentidos. A OPF n&atilde;o zera mais a vistoria e a vistoria n&atilde;o impede lan&ccedil;ar OPF. Revoga a regra anterior do item 18 (RN-NCU-002).</li>
+            <li><strong>Onde vale</strong> &mdash; importa&ccedil;&atilde;o do CVS, importa&ccedil;&atilde;o do SIM, Lan&ccedil;amento manual do 360 (c&aacute;lculo e aviso), revalida&ccedil;&atilde;o do m&ecirc;s, checagem na homologa&ccedil;&atilde;o (Confer&ecirc;ncia) e Lan&ccedil;ar Atividade (sai o bloqueio de OPF em dia de vistoria).</li>
+            <li><strong>Lan&ccedil;amentos j&aacute; gravados</strong> &mdash; vistoria do 360 ainda n&atilde;o homologada que estava zerada pela OPF volta a pontuar na revalida&ccedil;&atilde;o do m&ecirc;s; a do CVS/SIM, na pr&oacute;xima importa&ccedil;&atilde;o. Vistoria j&aacute; homologada com 0 pela OPF n&atilde;o muda sozinha.</li>
+            <li><strong>Continua igual</strong> &mdash; plant&atilde;o fiscal (manual ou pela escala) e relat&oacute;rio t&eacute;cnico de alta complexidade seguem zerando a vistoria do dia; plant&atilde;o &times; OPF entre atividades de dia inteiro segue bloqueado.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/visa-import.js</code>, <code>js/sim-import.js</code>, <code>lancamento.html</code>, <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code>, <code>docs/lancamento-360.md</code>, <code>tests/insp360-calculo.test.js</code>, <code>tests/corrige-opf-srv.test.js</code>; <code>js/version.js</code> &mdash; 1.54.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.54.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.53.3</span>
             <span class="badge-date">08/12/2026</span>
           </div>
