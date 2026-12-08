@@ -18,9 +18,9 @@
 // medido por BORDAS NÍTIDAS conectadas (o contorno da caneta), não pela cor:
 // sombra e fundo cinza de foto mudam devagar e não contam.
 //
-// O contribuinte, porém, pode baixar o PDF e assiná-lo com CERTIFICADO
-// DIGITAL (ICP-Brasil) — ver "Assinatura digital" abaixo: aí o quadro dele
-// fica sem traço e quem comprova é o certificado.
+// Fiscais e contribuinte, porém, podem baixar o PDF e assiná-lo
+// DIGITALMENTE (gov.br, ICP-Brasil ou outro certificado) — ver "Assinatura
+// digital" abaixo: aí o quadro fica sem traço e quem comprova é a assinatura.
 //
 // Tudo é lido no navegador (pdf.js); o PDF nunca é enviado a terceiros.
 // A parte pura (sem DOM) roda também no Node — tests/pdf360-assinaturas.test.js.
@@ -337,28 +337,37 @@
     return STATUS.BRANCO;
   }
 
-  // ── Assinatura digital (certificado ICP-Brasil) ───────────────────────
-  // O contribuinte pode baixar o PDF do 360 e assiná-lo com certificado
-  // digital (Adobe Reader, assinador do gov.br etc.). Aí não há traço no
-  // quadro: a assinatura é um dicionário /Sig com /ByteRange e /Contents
-  // (PKCS#7/CMS). Aqui o app confere, sem servidor:
+  // ── Assinatura digital (gov.br, ICP-Brasil ou qualquer certificado) ────
+  // Fiscais e contribuinte podem baixar o PDF do 360 e assiná-lo
+  // digitalmente — principalmente pelo assinador do gov.br, ou com
+  // certificado ICP-Brasil (Adobe Reader etc.). Aí não há traço no quadro:
+  // a assinatura é um dicionário /Sig com /ByteRange e /Contents (PKCS#7 /
+  // CAdES). Aqui o app confere, sem servidor (WebCrypto):
   //   • integridade — o hash dos trechos assinados bate com o messageDigest
   //     (o PDF não mudou depois de assinado);
-  //   • a assinatura criptográfica (RSA) com a chave do certificado;
-  //   • a cadeia até uma raiz autoassinada, e se essa raiz é da ICP-Brasil
-  //     (impressão digital SHA-256 do certificado raiz, abaixo);
+  //   • a assinatura criptográfica do titular (RSA, RSA-PSS ou ECDSA);
   //   • validade do certificado na data da assinatura.
+  // Valendo os três, a assinatura é ✅ — QUALQUER certificado é aceito.
+  // A cadeia só CLASSIFICA o certificado (mostrado ao gerente):
+  //   'icp'   — ICP-Brasil (raiz em RAIZES_ICP_BRASIL, ou AC "ICP-Brasil");
+  //   'govbr' — assinatura gov.br (AC do "Governo Federal do Brasil");
+  //   'outro' — qualquer outra autoridade, inclusive autoassinado.
   // NÃO consulta revogação (LCR/OCSP): para valor jurídico pleno, o
   // documento deve ser validado em https://validar.iti.gov.br.
   //
-  // Raízes aceitas: SHA-256 do certificado DER. A v5 foi conferida pela
-  // cadeia de um PDF real assinado no Adobe Reader (validada também pelo
-  // OpenSSL). Para incluir outra raiz (v10, v11…), acrescente aqui a
-  // impressão digital publicada pelo ITI. Raiz desconhecida não reprova:
-  // a assinatura fica ⚠️ "conferir".
+  // Raízes confirmadas: SHA-256 do certificado DER. A v5 da ICP-Brasil foi
+  // conferida pela cadeia de um PDF real assinado no Adobe Reader (validada
+  // também pelo OpenSSL). Raiz fora das listas não reprova: só deixa de
+  // ser "confirmada" (aviso na janela ✍️).
   const RAIZES_ICP_BRASIL = {
     'caa53fc6091c6951887c976e378f6ef89aa6377c55d97b6475422b71ed7e9b17': 'AC Raiz Brasileira v5',
   };
+  const RAIZES_GOV_BR = {
+    // Acrescentar a impressão digital da "AC Raiz do Governo Federal do
+    // Brasil" quando houver um PDF assinado no gov.br para conferir.
+  };
+  const TIPO_CERT = { ICP: 'icp', GOVBR: 'govbr', OUTRO: 'outro' };
+  const RE_GOVBR = /Governo Federal do Brasil|\bgov\.br\b/i;
 
   function hexDe(u8) {
     let s = '';
@@ -439,22 +448,55 @@
   }
   const campoNome = (nome, t) => { const a = nome.find(x => x.t === t); return a ? a.v : null; };
 
+  // AlgorithmIdentifier → { oid, pss: { hash, sal } | null, curva }.
+  const HASH_OID = {
+    '1.3.14.3.2.26': 'SHA-1', '2.16.840.1.101.3.4.2.1': 'SHA-256',
+    '2.16.840.1.101.3.4.2.2': 'SHA-384', '2.16.840.1.101.3.4.2.3': 'SHA-512',
+  };
+  const OID_RSA = '1.2.840.113549.1.1.1';
+  const OID_PSS = '1.2.840.113549.1.1.10';
+  const OID_EC = '1.2.840.10045.2.1';
+  const RSA_COM_HASH = {
+    '1.2.840.113549.1.1.5': 'SHA-1', '1.2.840.113549.1.1.11': 'SHA-256',
+    '1.2.840.113549.1.1.12': 'SHA-384', '1.2.840.113549.1.1.13': 'SHA-512',
+  };
+  const ECDSA_COM_HASH = {
+    '1.2.840.10045.4.1': 'SHA-1', '1.2.840.10045.4.3.2': 'SHA-256',
+    '1.2.840.10045.4.3.3': 'SHA-384', '1.2.840.10045.4.3.4': 'SHA-512',
+  };
+  const CURVAS = {
+    '1.2.840.10045.3.1.7': ['P-256', 32], '1.3.132.0.34': ['P-384', 48], '1.3.132.0.35': ['P-521', 66],
+  };
+  function lerAlg(b, n) {
+    const f = filhos(b, n);
+    const out = { oid: oidDe(b, f[0]), pss: null, curva: null };
+    if (out.oid === OID_PSS) {
+      const pss = { hash: 'SHA-1', sal: 20 };
+      if (f[1] && f[1].tag === 0x30) for (const p of filhos(b, f[1])) {
+        if (p.tag === 0xa0) pss.hash = HASH_OID[oidDe(b, filhos(b, filhos(b, p)[0])[0])] || null;
+        if (p.tag === 0xa2) { const i = filhos(b, p)[0]; pss.sal = parseInt(hexDe(miolo(b, i)) || '0', 16); }
+      }
+      out.pss = pss;
+    }
+    if (out.oid === OID_EC && f[1] && f[1].tag === 0x06) out.curva = oidDe(b, f[1]);
+    return out;
+  }
+
   function lerCertificado(b, n) {
     const [tbs, alg, sig] = filhos(b, n);
     const t = filhos(b, tbs);
     const i = t[0].tag === 0xa0 ? 1 : 0;
     const serial = t[i], emissor = t[i + 2], validade = t[i + 3], titular = t[i + 4], spki = t[i + 5];
     const [desde, ate] = filhos(b, validade);
-    const spkiAlg = filhos(b, filhos(b, spki)[0])[0];
     return {
       der: cru(b, n), tbs: cru(b, tbs),
-      algAss: oidDe(b, filhos(b, alg)[0]),
+      alg: lerAlg(b, alg),
       assinatura: b.subarray(sig.ini + 1, sig.fim), // BIT STRING: 1º byte = bits não usados
       serial: hexDe(miolo(b, serial)),
       emissorDer: hexDe(cru(b, emissor)), titularDer: hexDe(cru(b, titular)),
       emissor: lerNome(b, emissor), titular: lerNome(b, titular),
       desde: tempoDer(b, desde), ate: tempoDer(b, ate),
-      spki: cru(b, spki), spkiAlg: oidDe(b, spkiAlg),
+      spki: cru(b, spki), chave: lerAlg(b, filhos(b, spki)[0]),
     };
   }
 
@@ -469,17 +511,18 @@
       if (c.tag !== 0x30) continue;
       const k = hexDe(cru(b, c));
       if (vistos.has(k)) continue; // a mesma AC repetida no pacote
-      vistos.add(k); certs.push(lerCertificado(b, c));
+      vistos.add(k);
+      try { certs.push(lerCertificado(b, c)); } catch (_) { /* certificado exótico: ignora */ }
     }
     const si = filhos(b, partes[partes.length - 1])[0];
     const sp = filhos(b, si);
     let k = 1;
     const sid = sp[k++];
-    let emissorSerial = null;
+    let emissorSerial = null, ski = null;
     if (sid.tag === 0x30) {
       const [iss, ser] = filhos(b, sid);
       emissorSerial = { emissorDer: hexDe(cru(b, iss)), serial: hexDe(miolo(b, ser)) };
-    }
+    } else ski = hexDe(miolo(b, sid));
     const algHash = oidDe(b, filhos(b, sp[k++])[0]);
     let attrsDer = null, messageDigest = null, signingTime = null;
     if (sp[k].tag === 0xa0) {
@@ -493,29 +536,55 @@
         if (id === '1.2.840.113549.1.9.5') signingTime = tempoDer(b, v);
       }
     }
-    const algAss = oidDe(b, filhos(b, sp[k++])[0]);
+    const algAss = lerAlg(b, sp[k++]);
     const assinatura = miolo(b, sp[k]);
+    const porSki = ski && certs.find(c => hexDe(c.der).includes('0414' + ski));
     const assinante = (emissorSerial && certs.find(c => c.emissorDer === emissorSerial.emissorDer && c.serial === emissorSerial.serial)) ||
-      certs.find(c => !certs.some(o => o !== c && o.emissorDer === c.titularDer)) || null;
+      porSki || certs.find(c => !certs.some(o => o !== c && o.emissorDer === c.titularDer)) || null;
     return { certs, assinante, algHash, algAss, assinatura, attrsDer, messageDigest, signingTime };
   }
 
-  const HASH_OID = {
-    '1.3.14.3.2.26': 'SHA-1', '2.16.840.1.101.3.4.2.1': 'SHA-256',
-    '2.16.840.1.101.3.4.2.2': 'SHA-384', '2.16.840.1.101.3.4.2.3': 'SHA-512',
-  };
-  const RSA_COM_HASH = {
-    '1.2.840.113549.1.1.5': 'SHA-1', '1.2.840.113549.1.1.11': 'SHA-256',
-    '1.2.840.113549.1.1.12': 'SHA-384', '1.2.840.113549.1.1.13': 'SHA-512',
-  };
-  const OID_RSA = '1.2.840.113549.1.1.1';
+  // ECDSA em DER (SEQUENCE { r, s }) → r‖s de tamanho fixo (WebCrypto).
+  function ecdsaCru(sig, tam) {
+    const s = der(sig, 0);
+    const [r, ss] = filhos(sig, s);
+    const fixo = (n) => {
+      let v = miolo(sig, n);
+      while (v.length > tam && v[0] === 0) v = v.subarray(1);
+      const out = new Uint8Array(tam); out.set(v, tam - v.length); return out;
+    };
+    const out = new Uint8Array(tam * 2);
+    out.set(fixo(r), 0); out.set(fixo(ss), tam);
+    return out;
+  }
 
-  // true / false; null = algoritmo que o app não verifica (ECDSA, PSS…).
-  async function verificarRsa(subtle, cert, hash, assinatura, dados) {
-    if (!subtle || !hash || cert.spkiAlg !== OID_RSA) return null;
+  // Confere `assinatura` sobre `dados` com a chave pública de `cert`.
+  //   alg: AlgorithmIdentifier da assinatura; hashPadrao: digestAlgorithm
+  //   do SignerInfo (quando alg é só "rsaEncryption"/"ecPublicKey").
+  // true / false; null = algoritmo que o app não sabe conferir.
+  async function verificarAssinatura(subtle, cert, alg, hashPadrao, assinatura, dados) {
+    if (!subtle || !cert || !alg) return null;
     try {
-      const chave = await subtle.importKey('spki', cert.spki, { name: 'RSASSA-PKCS1-v1_5', hash }, false, ['verify']);
-      return await subtle.verify('RSASSA-PKCS1-v1_5', chave, assinatura, dados);
+      const chave = cert.chave.oid;
+      if (chave === OID_EC) {
+        const curva = CURVAS[cert.chave.curva];
+        const hash = ECDSA_COM_HASH[alg.oid] || (alg.oid === OID_EC ? hashPadrao : null);
+        if (!curva || !hash) return null;
+        const k = await subtle.importKey('spki', cert.spki, { name: 'ECDSA', namedCurve: curva[0] }, false, ['verify']);
+        return await subtle.verify({ name: 'ECDSA', hash }, k, ecdsaCru(assinatura, curva[1]), dados);
+      }
+      if (chave === OID_RSA || chave === OID_PSS) {
+        if (alg.oid === OID_PSS) {
+          if (!alg.pss || !alg.pss.hash) return null;
+          const k = await subtle.importKey('spki', cert.spki, { name: 'RSA-PSS', hash: alg.pss.hash }, false, ['verify']);
+          return await subtle.verify({ name: 'RSA-PSS', saltLength: alg.pss.sal }, k, assinatura, dados);
+        }
+        const hash = RSA_COM_HASH[alg.oid] || (alg.oid === OID_RSA ? hashPadrao : null);
+        if (!hash) return null;
+        const k = await subtle.importKey('spki', cert.spki, { name: 'RSASSA-PKCS1-v1_5', hash }, false, ['verify']);
+        return await subtle.verify('RSASSA-PKCS1-v1_5', k, assinatura, dados);
+      }
+      return null;
     } catch (_) { return null; }
   }
 
@@ -551,13 +620,14 @@
     const mM = dic.match(/\/M\s*\(D:(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?/);
     const mApp = dic.match(/\/App\s*<<[\s\S]*?\/Name\s*\/([^\s/>\[(]+)/);
     const mSub = dic.match(/\/SubFilter\s*\/([^\s/>]+)/);
+    const mNome = dic.match(/\/Name\s*\(([^)]{1,200})\)/);
     const out = {
-      nome: null, documento: null, cn: null, ac: null, raiz: null,
+      nome: null, documento: null, cn: null, ac: null, raiz: null, tipo: TIPO_CERT.OUTRO,
       quando: null, programa: mApp ? mApp[1].replace(/#([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))) : null,
-      tipo: mSub ? mSub[1] : null,
-      integro: null, assinatura_ok: null, cadeia_ok: false, raiz_icp: false, valido_na_data: null,
+      formato: mSub ? mSub[1] : null,
+      integro: null, assinatura_ok: null, cadeia_ok: false, raiz_confirmada: false, valido_na_data: null,
       cobre_tudo: a0 === 0 && a1 + l1 === b.length,
-      status: STATUS.CONFERIR, motivo: null,
+      status: STATUS.CONFERIR, motivo: null, aviso: null,
     };
     let p7;
     try {
@@ -570,7 +640,7 @@
     }
     const cert = p7.assinante;
     if (cert) {
-      out.cn = campoNome(cert.titular, 'CN');
+      out.cn = campoNome(cert.titular, 'CN') || (mNome ? mNome[1] : null);
       Object.assign(out, nomeEDocumento(out.cn));
       out.ac = campoNome(cert.emissor, 'CN');
     }
@@ -586,27 +656,34 @@
     }
     // 2. Assinatura do titular sobre os atributos assinados.
     if (cert && p7.attrsDer) {
-      const h = RSA_COM_HASH[p7.algAss] || (p7.algAss === OID_RSA ? hash : null);
-      out.assinatura_ok = await verificarRsa(subtle, cert, h, p7.assinatura, p7.attrsDer);
+      out.assinatura_ok = await verificarAssinatura(subtle, cert, p7.algAss, hash, p7.assinatura, p7.attrsDer);
     }
-    // 3. Cadeia até a raiz autoassinada.
     if (cert) {
+      // 3. Cadeia (só classifica): até a raiz autoassinada.
       let atual = cert, chegou = false;
+      const nomesCadeia = [campoNome(cert.emissor, 'CN'), campoNome(cert.emissor, 'O')];
       for (let i = 0; i < 10; i++) {
         const autoassinado = atual.emissorDer === atual.titularDer;
         const pai = autoassinado ? atual : p7.certs.find(c => c !== atual && c.titularDer === atual.emissorDer);
         if (!pai) break;
-        const ok = await verificarRsa(subtle, pai, RSA_COM_HASH[atual.algAss], atual.assinatura, atual.tbs);
+        nomesCadeia.push(campoNome(pai.titular, 'CN'), campoNome(pai.titular, 'O'));
+        const ok = await verificarAssinatura(subtle, pai, atual.alg, null, atual.assinatura, atual.tbs);
         if (ok !== true) break;
         if (autoassinado) { chegou = true; break; }
         atual = pai;
       }
       out.cadeia_ok = chegou;
+      let fp = null;
       if (chegou) {
         out.raiz = campoNome(atual.titular, 'CN');
-        const fp = subtle ? hexDe(new Uint8Array(await subtle.digest('SHA-256', atual.der))) : null;
-        out.raiz_icp = !!(fp && op.raizes[fp]);
+        fp = subtle ? hexDe(new Uint8Array(await subtle.digest('SHA-256', atual.der))) : null;
       }
+      const nomes = nomesCadeia.filter(Boolean).join(' | ');
+      if (fp && op.raizes[fp]) { out.tipo = TIPO_CERT.ICP; out.raiz_confirmada = true; }
+      else if (fp && op.raizesGovBr[fp]) { out.tipo = TIPO_CERT.GOVBR; out.raiz_confirmada = true; }
+      else if (RE_GOVBR.test(nomes)) out.tipo = TIPO_CERT.GOVBR;
+      else if (/ICP-Brasil/i.test(nomes)) out.tipo = TIPO_CERT.ICP;
+
       // 4. Validade na data da assinatura.
       const t = p7.signingTime != null ? p7.signingTime
         : (mM ? Date.UTC(+mM[1], mM[2] - 1, +mM[3], +mM[4], +mM[5], +(mM[6] || 0)) : null);
@@ -622,19 +699,24 @@
       : out.integro == null ? 'não foi possível conferir a integridade'
       : out.assinatura_ok === false ? 'a assinatura criptográfica não confere'
       : out.assinatura_ok == null ? 'tipo de chave que o app não confere'
-      : !out.cadeia_ok ? 'cadeia do certificado incompleta'
-      : !out.raiz_icp ? 'certificado fora da ICP-Brasil (ou raiz não cadastrada no app)'
       : out.valido_na_data === false ? 'certificado vencido na data da assinatura'
       : null;
-    if (!out.motivo) out.status = STATUS.OK;
+    if (!out.motivo) {
+      out.status = STATUS.OK;
+      // Não reprova: só informa o gerente.
+      out.aviso = !out.cadeia_ok ? 'cadeia do certificado incompleta no PDF'
+        : !out.raiz_confirmada ? (out.tipo === TIPO_CERT.OUTRO ? 'autoridade certificadora não reconhecida' : 'raiz não confirmada pelo app')
+        : null;
+    }
     return out;
   }
 
   // Lê todas as assinaturas digitais do PDF (bytes). Sem assinatura: [].
-  //   opcoes: { raizes (impressões digitais aceitas), subtle (WebCrypto) }
+  //   opcoes: { raizes, raizesGovBr (impressões digitais), subtle (WebCrypto) }
   async function lerAssinaturasDigitais(bytes, opcoes) {
     const op = Object.assign({
       raizes: RAIZES_ICP_BRASIL,
+      raizesGovBr: RAIZES_GOV_BR,
       subtle: raiz.crypto && raiz.crypto.subtle,
     }, opcoes || {});
     const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -650,8 +732,9 @@
       vistos.add(chave);
       out.push(await conferirAssinaturaDigital(b, txt, faixa, op));
     }
-    // Várias assinaturas (revisões incrementais): a anterior não cobre o
-    // arquivo inteiro, mas basta que uma assinatura íntegra cubra.
+    // Várias assinaturas (cada fiscal assina por cima da anterior): cada
+    // uma cobre a sua revisão; basta que uma assinatura íntegra cubra o
+    // arquivo inteiro. Se nenhuma cobre, algo foi acrescentado depois.
     const algumaCobre = out.some(s => s.cobre_tudo && s.integro);
     for (const s of out) {
       if (!s.cobre_tudo && !algumaCobre && s.status === STATUS.OK) {
@@ -661,36 +744,48 @@
     return out;
   }
 
-  // Resumo do certificado gravado junto com o assinante (pequeno).
+  // Resumo do certificado (gravado no Firestore; pequeno).
   function resumoCertificado(d) {
     return {
       nome: d.nome || null, documento: d.documento || null, ac: d.ac || null,
-      icp: !!d.raiz_icp, integro: d.integro === true, quando: d.quando || null,
-      programa: d.programa || null, motivo: d.motivo || null,
+      tipo: d.tipo || TIPO_CERT.OUTRO, status: d.status, integro: d.integro === true,
+      quando: d.quando || null, programa: d.programa || null,
+      motivo: d.motivo || null, aviso: d.aviso || null,
     };
   }
 
   const ORDEM_STATUS = { ok: 3, conferir: 2, branco: 1, ausente: 0 };
   // Junta as assinaturas digitais aos assinantes achados pelas legendas.
-  // Certificado com o nome de um fiscal do PDF = esse fiscal; qualquer outro
-  // (e-CPF do responsável, e-CNPJ da empresa) = o contribuinte. Vale o
-  // melhor resultado entre o traço e o certificado — exceto PDF alterado
-  // depois de assinado, que nunca fica ✅.
-  function aplicarAssinaturasDigitais(assinantes, digitais) {
-    const lista = (assinantes || []).slice();
-    for (const d of digitais || []) {
-      const cert = resumoCertificado(d);
-      const alvo = lista.find(a => a.papel === 'fiscal' && d.nome && mesmoNome(a.nome, d.nome)) ||
-        lista.find(a => a.papel === 'responsavel');
-      if (!alvo) {
-        lista.push({ papel: 'responsavel', nome: d.nome || null, matricula: null, quando: d.quando || null,
-          pagina: null, quadro: null, status: d.status, tinta: null, certificado: cert });
-        continue;
+  //   1. nome de um fiscal do PDF → esse fiscal;
+  //   2. nome de um fiscal da EQUIPE do formulário (o 360 nem sempre traz
+  //      o fiscal que assinou pelo gov.br) → esse fiscal;
+  //   3. qualquer outro (e-CPF do responsável, e-CNPJ da empresa, gov.br
+  //      do contribuinte) → o contribuinte.
+  // Vale o melhor resultado entre o traço e o certificado — exceto PDF
+  // alterado depois de assinado, que nunca fica ✅.
+  function aplicarAssinaturasDigitais(assinantes, certificados, fiscaisForm) {
+    const lista = (assinantes || []).map(a => Object.assign({}, a));
+    for (const c of certificados || []) {
+      const cert = 'cn' in c ? resumoCertificado(c) : c;
+      let alvo = lista.find(a => a.papel === 'fiscal' && cert.nome && mesmoNome(a.nome, cert.nome));
+      if (!alvo && cert.nome) {
+        const f = (fiscaisForm || []).find(x => mesmoNome(x.nome, cert.nome));
+        if (f) {
+          alvo = { papel: 'fiscal', nome: cert.nome, matricula: f.matricula || null, quando: cert.quando,
+            pagina: null, quadro: null, status: STATUS.AUSENTE, tinta: null };
+          lista.push(alvo);
+        }
       }
-      if ((ORDEM_STATUS[d.status] || 0) > (ORDEM_STATUS[alvo.status] || 0)) alvo.status = d.status;
-      if (d.integro === false && alvo.status === STATUS.OK) alvo.status = STATUS.CONFERIR;
-      if (!alvo.nome) alvo.nome = d.nome || null;
-      if (!alvo.quando) alvo.quando = d.quando || null;
+      if (!alvo) alvo = lista.find(a => a.papel === 'responsavel');
+      if (!alvo) {
+        alvo = { papel: 'responsavel', nome: cert.nome, matricula: null, quando: cert.quando,
+          pagina: null, quadro: null, status: STATUS.AUSENTE, tinta: null };
+        lista.push(alvo);
+      }
+      if ((ORDEM_STATUS[cert.status] || 0) > (ORDEM_STATUS[alvo.status] || 0)) alvo.status = cert.status;
+      if (!cert.integro && alvo.status === STATUS.OK && cert.motivo && /ALTERADO/.test(cert.motivo)) alvo.status = STATUS.CONFERIR;
+      if (!alvo.nome) alvo.nome = cert.nome || null;
+      if (!alvo.quando) alvo.quando = cert.quando || null;
       alvo.certificado = cert;
     }
     return lista;
@@ -765,10 +860,13 @@
     const assinantes = (leitura.assinantes || []).map(a => ({
       papel: a.papel, nome: a.nome, matricula: a.matricula || null, quando: a.quando || null,
       status: a.status, tinta: a.tinta != null ? Math.round(a.tinta * 100) / 100 : null,
-      ...(a.certificado ? { certificado: a.certificado } : {}),
     }));
-    const { fiscais, extras } = casarFiscais(c.fiscais || [], assinantes);
-    const resp = assinantes.find(a => a.papel === 'responsavel') || null;
+    // Certificados ficam à parte (os assinantes acima são só o traço) e são
+    // casados de novo com a equipe a cada recálculo.
+    const certificados = (leitura.certificados || []).map(x => ('cn' in x ? resumoCertificado(x) : x));
+    const finais = aplicarAssinaturasDigitais(assinantes, certificados, c.fiscais || []);
+    const { fiscais, extras } = casarFiscais(c.fiscais || [], finais);
+    const resp = finais.find(a => a.papel === 'responsavel') || null;
     const cab = leitura.cabecalho || {};
     const confere = {
       numero: numeroConfere(c.numeroDoc, cab.numero),
@@ -787,6 +885,7 @@
       confere,
       documento_confere: documentoConfere,
       assinantes,
+      certificados,
       fiscais,
       fiscais_extras: extras,
       responsavel: resp
@@ -804,10 +903,17 @@
     if (!resumo || !Array.isArray(resumo.assinantes)) return null;
     const r = resumoAssinaturas({
       cabecalho: { numero: resumo.numero_pdf, cnpj: resumo.cnpj_pdf, data: resumo.data_pdf },
-      assinantes: resumo.assinantes, sha256: resumo.arquivo_sha256, nome: resumo.arquivo_nome,
+      assinantes: resumo.assinantes, certificados: resumo.certificados || [],
+      sha256: resumo.arquivo_sha256, nome: resumo.arquivo_nome,
       conferido_em: resumo.conferido_em,
     }, ctx);
     return r;
+  }
+
+  // "gov.br", "certificado ICP-Brasil" ou "certificado digital".
+  function rotuloCertificado(cert) {
+    if (!cert) return '';
+    return cert.tipo === TIPO_CERT.GOVBR ? 'gov.br' : cert.tipo === TIPO_CERT.ICP ? 'certificado ICP-Brasil' : 'certificado digital';
   }
 
   // Texto curto para a dica do ícone e para a linha de resultado.
@@ -816,12 +922,12 @@
     const ok = r.fiscais.filter(f => f.status === STATUS.OK).length;
     const n = r.fiscais.length;
     const cert = r.responsavel && r.responsavel.certificado;
-    const reg = r.regulado_ok ? (cert ? 'contribuinte assinou (certificado digital)' : 'contribuinte assinou')
+    const reg = r.regulado_ok ? (cert ? `contribuinte assinou (${rotuloCertificado(cert)})` : 'contribuinte assinou')
       : (r.responsavel && r.responsavel.status === STATUS.CONFERIR)
         ? (cert ? 'assinatura digital do contribuinte a conferir' : 'assinatura do contribuinte a conferir')
         : 'falta a assinatura do contribuinte';
     let t = `${ok}/${n} fiscais assinaram · ${reg}`;
-    if (r.completo) t = `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte${cert ? ' (certificado digital)' : ''}`;
+    if (r.completo) t = `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte${cert ? ` (${rotuloCertificado(cert)})` : ''}`;
     if (!r.documento_confere) t += ' · nº/CNPJ/data do PDF não conferem';
     return t;
   }
@@ -920,10 +1026,9 @@
     } finally {
       try { await doc.destroy(); } catch (_) { /* ignora */ }
     }
-    const todos = aplicarAssinaturasDigitais(assinantes, digitais);
     return {
       cabecalho: extrairCabecalho(linhasTexto),
-      assinantes: todos, digitais, sha256, nome: arquivo.name || null, bytes: arquivo.size || buf.byteLength,
+      assinantes, certificados: digitais, sha256, nome: arquivo.name || null, bytes: arquivo.size || buf.byteLength,
       reconhecido: assinantes.length > 0,  // legendas do 360 achadas no texto
       conferido_em: new Date().toISOString(),
     };
@@ -941,7 +1046,7 @@
     STATUS, ESCALA,
     normalizarNome, mesmoNome, agruparTexto, extrairCabecalho, localizarAssinantes,
     medirTraco, classificarTraco, numeroConfere,
-    RAIZES_ICP_BRASIL, lerAssinaturasDigitais, aplicarAssinaturasDigitais, nomeEDocumento, cnpjConfere, dataConfere,
+    RAIZES_ICP_BRASIL, RAIZES_GOV_BR, TIPO_CERT, rotuloCertificado, lerAssinaturasDigitais, aplicarAssinaturasDigitais, nomeEDocumento, cnpjConfere, dataConfere,
     casarFiscais, resumoAssinaturas, recalcularResumo, textoResumo,
     lerPdf360, compactarGzip, carregarPdfJs,
   };

@@ -61,21 +61,29 @@ o fiscal escolhe o arquivo):
    (sem acento, sem partículas; nome abreviado casa se o 1º nome bate e há ≥ 2
    nomes em comum).
 4. **Nunca bloqueia, nunca zera, não muda pontos**: só tira o ✅.
-5. **Certificado digital (dez/2026)**: o contribuinte pode baixar o PDF e assiná-lo
-   com certificado ICP-Brasil (Adobe Reader, assinador do gov.br…). Aí o 360 não
-   tem o nome dele e o quadro fica sem traço — a prova é o campo `/Sig` do PDF
-   (`/ByteRange` + PKCS#7). O app confere no navegador (WebCrypto): **integridade**
-   (hash dos trechos assinados = `messageDigest`), **assinatura RSA** do titular,
-   **cadeia** até a raiz autoassinada e se a raiz está em `RAIZES_ICP_BRASIL`
-   (SHA-256 do certificado raiz; hoje a v5), e **validade** na data da assinatura.
-   Tudo certo = ✅ "contribuinte assinou (certificado digital)"; qualquer falha =
-   ⚠️ conferir, com o motivo (PDF alterado depois de assinado nunca fica ✅).
-   Certificado com nome de fiscal do PDF vale para esse fiscal; qualquer outro
-   (e-CPF do responsável ou e-CNPJ da empresa) vale para o contribuinte. O resumo
-   guarda nome, CPF **mascarado** (CNPJ inteiro), AC e o motivo. **Não consulta
-   revogação (LCR/OCSP)** — para valor jurídico, validar em validar.iti.gov.br.
-   Raiz nova (v10, v11…): acrescentar a impressão digital publicada pelo ITI em
-   `RAIZES_ICP_BRASIL`; enquanto não estiver lá, fica ⚠️, nunca ❌.
+5. **Assinatura digital (dez/2026)**: fiscais (principalmente pelo **gov.br**) e
+   contribuinte podem baixar o PDF e assiná-lo digitalmente. Aí o quadro fica sem
+   traço (e o 360 pode nem ter o nome) — a prova é o campo `/Sig` do PDF
+   (`/ByteRange` + PKCS#7/CAdES; vários assinantes = revisões incrementais). O app
+   confere no navegador (WebCrypto): **integridade** (hash dos trechos assinados =
+   `messageDigest`), **assinatura** do titular (RSA, RSA-PSS ou ECDSA P-256/384/521)
+   e **validade** do certificado na data. Valendo os três = ✅, **com qualquer
+   certificado**. Falhou algum = ⚠️ conferir, com o motivo (PDF alterado depois de
+   assinado nunca fica ✅).
+   - A cadeia só **classifica**: `icp` (raiz em `RAIZES_ICP_BRASIL` — hoje a v5 —
+     ou AC "ICP-Brasil"), `govbr` (raiz em `RAIZES_GOV_BR` ou AC "Governo Federal
+     do Brasil") ou `outro`. Raiz fora das listas gera só um **aviso** na janela ✍️
+     ("raiz não confirmada" / "autoridade não reconhecida") — atenção: certificado
+     autoassinado com qualquer nome também passa, e o aviso é o sinal para o gerente.
+   - Casamento: nome de fiscal do PDF → esse fiscal; nome de fiscal da **equipe do
+     formulário** (mesmo que o 360 não o traga) → esse fiscal; qualquer outro
+     (e-CPF, e-CNPJ, gov.br do responsável) → o contribuinte. Os certificados ficam
+     em `assinaturas_360.certificados` e o casamento é refeito a cada recálculo.
+   - O resumo guarda nome, CPF **mascarado** (CNPJ inteiro), AC, tipo, motivo e
+     aviso. **Não consulta revogação (LCR/OCSP)** — para valor jurídico, validar
+     em validar.iti.gov.br.
+   - Para confirmar uma raiz (gov.br, ICP v10/v11…), acrescentar o SHA-256 do
+     certificado raiz em `RAIZES_GOV_BR` / `RAIZES_ICP_BRASIL`.
 
 Calibração com o PDF real (TN-2026-00050, só no ambiente de teste, sem commit): os
 4 fiscais (um com foto de traço fraco e desfocado) e o regulado deram ✅; cópias com
@@ -271,5 +279,5 @@ origens nas regras de não cumulatividade; duplicidade CVS×360; validação (ca
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
-`tests/pdf360-assinaturas.test.js` — leitor do PDF com dados fictícios: legendas/quadros, cabeçalho, traço de tablet × quadro vazio, foto desfocada × papel com sombra, mancha, traço claro (conferir), nº/CNPJ/data, nomes, resumo, o ícone ✍️ e o certificado digital (cadeia de teste gerada no próprio teste: válido, raiz fora da lista, PDF alterado, vencido).
+`tests/pdf360-assinaturas.test.js` — leitor do PDF com dados fictícios: legendas/quadros, cabeçalho, traço de tablet × quadro vazio, foto desfocada × papel com sombra, mancha, traço claro (conferir), nº/CNPJ/data, nomes, resumo, o ícone ✍️ e as assinaturas digitais (cadeias de teste geradas no próprio teste: ICP RSA, gov.br ECDSA, outro RSA-PSS, várias assinaturas, fiscal pela equipe, PDF alterado, vencido).
 `tests/diagnostico-360.test.js` — diagnóstico: inspeção gravada pelo 360 sai limpa; corrupções acusadas pela regra certa; relatórios.
