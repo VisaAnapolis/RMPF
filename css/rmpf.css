@@ -274,6 +274,9 @@ input, select, textarea { font-family: var(--font); }
 /* Na tabela, a coluna OS é estreita e não quebra linha: o balão desce para a
    linha de baixo do nº da OS em vez de invadir a coluna Documento. */
 .rmpf-table td.c-os .duracao360 { display: block; width: max-content; margin-top: 4px; }
+/* Tablet (tabela na largura mínima): "OS-2026-00025" não cabe numa linha e
+   invadia o Documento. Quebra depois do hífen quando falta espaço. */
+.rmpf-table td.c-os { white-space: normal; }
 .badge-manual   { background: var(--verdeP); color: var(--verde); }
 /* Reaberto: homologação desfeita pela reconciliação com o WCVS. Roxo para não
    se confundir com "enviado" (amarelo, fluxo normal) nem com "recusado". */
