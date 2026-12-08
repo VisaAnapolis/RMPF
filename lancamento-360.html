@@ -444,7 +444,13 @@
       const faltam = r.fiscais.filter(f => f.status !== 'ok').map(f => `${nomeCurto(f.nome)} (${f.status === 'conferir' ? 'conferir' : f.status === 'branco' ? 'em branco' : 'não encontrada'})`);
       let txt = (r.completo ? '✅ ' : '⚠️ ') + escHtml(Pdf360.textoResumo(r));
       if (faltam.length) txt += '<br>Falta: ' + faltam.map(escHtml).join(', ');
-      if (r.responsavel && r.responsavel.status !== 'ok') {
+      const certR = r.responsavel && r.responsavel.certificado;
+      if (certR) {
+        txt += '<br>' + (r.responsavel.status === 'ok'
+          ? `🔏 Contribuinte assinou com <strong>certificado digital ICP-Brasil</strong>: ${escHtml(certR.nome || '')}${certR.ac ? ' (' + escHtml(certR.ac) + ')' : ''}.`
+          : `🔏 Assinatura digital do contribuinte <strong>a conferir</strong>: ${escHtml(certR.motivo || 'não verificada')}. Valide o PDF em validar.iti.gov.br.`);
+      }
+      if (r.responsavel && r.responsavel.status !== 'ok' && !certR) {
         txt += '<br>' + (r.responsavel.status === 'conferir'
           ? 'Contribuinte: assinatura a conferir no PDF.'
           : '📭 Sem a assinatura do contribuinte, o documento fica marcado como <strong>não entregue</strong>.');

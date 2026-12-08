@@ -2044,9 +2044,11 @@ function _ass360Resumo(r) {
   if (!r) return 'PDF do 360 não anexado — entrega não comprovada';
   const ok = r.fiscais.filter(f => f.status === 'ok').length;
   const n = r.fiscais.length;
-  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte`;
+  const cert = r.responsavel && r.responsavel.certificado;
+  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte` +
+    (cert ? ' (certificado digital)' : '');
   const partes = [`${ok}/${n} fiscais assinaram`];
-  partes.push(r.regulado_ok ? 'contribuinte assinou'
+  partes.push(r.regulado_ok ? (cert ? 'contribuinte assinou (certificado digital)' : 'contribuinte assinou')
     : (r.responsavel && r.responsavel.status === 'conferir') ? 'assinatura do contribuinte a conferir'
     : 'falta a assinatura do contribuinte');
   if (r.documento_confere === false) partes.push('nº/CNPJ/data do PDF não conferem');
@@ -2100,8 +2102,14 @@ function abrirAssinaturas360(id) {
       html += linha(_ASS360_ROTULO[f.status] || '❔', `${escHtml(f.nome)}${extra ? ' — ' + extra : ''}`);
     }
     const resp = r.responsavel || {};
-    const respExtra = resp.status === 'ok' ? escHtml(_fmtQuando360(resp.quando))
+    const cert = resp.certificado || null;
+    let respExtra = resp.status === 'ok' ? escHtml(_fmtQuando360(resp.quando))
       : `<strong style="color:#8a6100">${escHtml(_ASS360_TEXTO[resp.status] || 'sem assinatura')}</strong>`;
+    if (cert) {
+      respExtra += (respExtra ? ' — ' : '') + (resp.status === 'ok'
+        ? `🔏 certificado digital ICP-Brasil${cert.ac ? ' (' + escHtml(cert.ac) + ')' : ''}`
+        : `🔏 certificado digital: <strong style="color:#8a6100">${escHtml(cert.motivo || 'não verificado')}</strong>`);
+    }
     html += linha(_ASS360_ROTULO[resp.status] || '❌',
       `Contribuinte${resp.nome ? ': ' + escHtml(resp.nome) : ''}${respExtra ? ' — ' + respExtra : ''}`);
     html += '</ul>';
@@ -2112,8 +2120,11 @@ function abrirAssinaturas360(id) {
     const bate = (v, rot) => v === false ? `<strong style="color:#b42318">${rot} não confere</strong>` : v === true ? `${rot} confere` : '';
     const conf = [bate(c.numero, 'nº'), bate(c.cnpj, 'CNPJ'), bate(c.data, 'data')].filter(Boolean).join(' · ');
     if (conf) html += `<p style="margin:0 0 6px;font-size:.85em;color:#5a6474">PDF ${escHtml(r.numero_pdf || '')}: ${conf}</p>`;
-    html += '<p class="text-muted" style="margin:0 0 8px;font-size:.8em">Conferência automática do traço no quadro de assinatura. ' +
-      'Não substitui assinatura digital. Nenhum caso altera a pontuação.</p>';
+    html += '<p class="text-muted" style="margin:0 0 8px;font-size:.8em">' + (cert
+      ? 'Conferência automática do traço e do certificado digital (integridade, cadeia ICP-Brasil e validade; ' +
+        'sem consulta de revogação — para valor jurídico, valide em validar.iti.gov.br). '
+      : 'Conferência automática do traço no quadro de assinatura. Não substitui assinatura digital. ') +
+      'Nenhum caso altera a pontuação.</p>';
   }
   const apagado = m.pdf360_apagado_em || m.status === 'fechado';
   if (m.pdf360_url && !apagado) {

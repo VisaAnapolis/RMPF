@@ -209,3 +209,132 @@ test('ícone ✍️: verde completo, amarelo com falta, cinza sem PDF (só docum
   assert.match(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /class="ass360 ass360-ok"/);
   assert.match(sandbox.assinaturas360Html(base), /PDF do 360 não anexado/);
 });
+
+// ── Assinatura digital (certificado) ──────────────────────────────────────
+// Cadeia e PDF montados aqui mesmo (DER à mão + node:crypto): raiz de teste
+// → AC de teste → e-CPF fictício. Nenhum certificado real.
+const crypto = require('node:crypto');
+function derLen(n) {
+  if (n < 128) return Buffer.from([n]);
+  const b = []; while (n) { b.unshift(n & 255); n = Math.floor(n / 256); }
+  return Buffer.from([0x80 | b.length, ...b]);
+}
+function tlv(tag, ...partes) { const c = Buffer.concat(partes); return Buffer.concat([Buffer.from([tag]), derLen(c.length), c]); }
+const SEQ = (...p) => tlv(0x30, ...p), SET = (...p) => tlv(0x31, ...p);
+function OID(s) {
+  const a = s.split('.').map(Number), out = [a[0] * 40 + a[1]];
+  for (const v of a.slice(2)) { const t = [v & 127]; let x = Math.floor(v / 128); while (x) { t.unshift((x & 127) | 128); x = Math.floor(x / 128); } out.push(...t); }
+  return tlv(6, Buffer.from(out));
+}
+const INT = (n) => tlv(2, Buffer.from([n]));
+const UTF8 = (s) => tlv(0x0c, Buffer.from(s, 'utf8'));
+const UTC = (d) => tlv(0x17, Buffer.from(d.toISOString().replace(/[-:T]/g, '').slice(2, 14) + 'Z'));
+const NULO = Buffer.from([5, 0]);
+const SHA256_RSA = SEQ(OID('1.2.840.113549.1.1.11'), NULO);
+const SHA256 = SEQ(OID('2.16.840.1.101.3.4.2.1'), NULO);
+const nomeX509 = (cn) => SEQ(SET(SEQ(OID('2.5.4.10'), UTF8('ICP-Brasil'))), SET(SEQ(OID('2.5.4.3'), UTF8(cn))));
+const chave = () => crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+function certificado(serial, emissor, titular, pub, privEmissor, desde, ate) {
+  const tbs = SEQ(tlv(0xa0, INT(2)), INT(serial), SHA256_RSA, emissor, SEQ(UTC(desde), UTC(ate)), titular,
+    pub.export({ type: 'spki', format: 'der' }));
+  return SEQ(tbs, SHA256_RSA, tlv(3, Buffer.concat([Buffer.from([0]), crypto.sign('sha256', tbs, privEmissor)])));
+}
+const kRaiz = chave(), kAc = chave(), kTit = chave();
+const nRaiz = nomeX509('Raiz de Teste'), nAc = nomeX509('AC de Teste'), nTit = nomeX509('MARIA CONTRIBUINTE TESTE:12345678909');
+const d0 = new Date('2026-01-01T00:00:00Z'), d1 = new Date('2027-01-01T00:00:00Z');
+const cRaiz = certificado(1, nRaiz, nRaiz, kRaiz.publicKey, kRaiz.privateKey, d0, d1);
+const cAc = certificado(2, nRaiz, nAc, kAc.publicKey, kRaiz.privateKey, d0, d1);
+const cTit = certificado(3, nAc, nTit, kTit.publicKey, kAc.privateKey, d0, d1);
+const FP_RAIZ = crypto.createHash('sha256').update(cRaiz).digest('hex');
+
+function pkcs7(dados, quando) {
+  const md = crypto.createHash('sha256').update(dados).digest();
+  const attrs = SET(
+    SEQ(OID('1.2.840.113549.1.9.3'), SET(OID('1.2.840.113549.1.7.1'))),
+    SEQ(OID('1.2.840.113549.1.9.5'), SET(UTC(quando))),
+    SEQ(OID('1.2.840.113549.1.9.4'), SET(tlv(4, md))));
+  const ass = crypto.sign('sha256', attrs, kTit.privateKey);
+  const implicito = Buffer.from(attrs); implicito[0] = 0xa0;
+  const si = SEQ(INT(1), SEQ(nAc, INT(3)), SHA256, implicito, SEQ(OID('1.2.840.113549.1.1.1'), NULO), tlv(4, ass));
+  const sd = SEQ(INT(1), SET(SHA256), SEQ(OID('1.2.840.113549.1.7.1')), tlv(0xa0, cTit, cAc, cRaiz, cAc), SET(si));
+  return SEQ(OID('1.2.840.113549.1.7.2'), tlv(0xa0, sd));
+}
+// PDF mínimo com um campo /Sig no formato do Adobe (ByteRange + Contents).
+function pdfAssinado(quando = new Date('2026-12-07T13:03:14Z')) {
+  const ESPACO = 16384, Z = '0000000000';
+  const cab = `%PDF-1.6\n1 0 obj <</Type/Catalog>> endobj\n5 0 obj <</Type/Sig/Filter/Adobe.PPKLite/SubFilter/adbe.pkcs7.detached/ByteRange[0 ${Z} ${Z} ${Z}]/Contents`;
+  const fimTxt = `/M(D:20261207100314-03'00')/Prop_Build<</App<</Name/Assinador#20de#20Teste>>>>>> endobj\ntrailer <</Root 1 0 R>>\n%%EOF\n`;
+  const l0 = cab.length, a1 = l0 + ESPACO + 2, total = a1 + fimTxt.length, l1 = total - a1;
+  const p = (n) => String(n).padStart(10, '0');
+  const cab2 = cab.replace(`[0 ${Z} ${Z} ${Z}]`, `[0 ${p(l0)} ${p(a1)} ${p(l1)}]`);
+  const dados = Buffer.concat([Buffer.from(cab2, 'latin1'), Buffer.from(fimTxt, 'latin1')]);
+  const hex = pkcs7(dados, quando).toString('hex').padEnd(ESPACO, '0');
+  return Buffer.from(cab2 + '<' + hex + '>' + fimTxt, 'latin1');
+}
+const RAIZ_TESTE = { [FP_RAIZ]: 'Raiz de Teste' };
+
+test('certificado digital: íntegro, cadeia até a raiz cadastrada e válido = ok', async () => {
+  const [d, ...resto] = await P.lerAssinaturasDigitais(pdfAssinado(), { raizes: RAIZ_TESTE });
+  assert.equal(resto.length, 0);
+  assert.equal(d.status, 'ok', d.motivo);
+  assert.equal(d.nome, 'MARIA CONTRIBUINTE TESTE');
+  assert.equal(d.documento, '***.456.789-**', 'CPF mascarado');
+  assert.equal(d.ac, 'AC de Teste');
+  assert.equal(d.quando, '2026-12-07 10:03:14');
+  assert.equal(d.programa, 'Assinador de Teste');
+  assert.deepEqual([d.integro, d.assinatura_ok, d.cadeia_ok, d.raiz_icp, d.valido_na_data, d.cobre_tudo], [true, true, true, true, true, true]);
+});
+
+test('certificado digital: raiz fora da lista, PDF alterado, certificado vencido = conferir', async () => {
+  const fora = (await P.lerAssinaturasDigitais(pdfAssinado()))[0];
+  assert.equal(fora.status, 'conferir');
+  assert.match(fora.motivo, /ICP-Brasil/);
+
+  const pdf = pdfAssinado();
+  pdf[20] = pdf[20] === 0x41 ? 0x42 : 0x41; // muda 1 byte do trecho assinado
+  const alterado = (await P.lerAssinaturasDigitais(pdf, { raizes: RAIZ_TESTE }))[0];
+  assert.equal(alterado.integro, false);
+  assert.match(alterado.motivo, /ALTERADO/);
+
+  const vencido = (await P.lerAssinaturasDigitais(pdfAssinado(new Date('2027-03-01T12:00:00Z')), { raizes: RAIZ_TESTE }))[0];
+  assert.equal(vencido.status, 'conferir');
+  assert.match(vencido.motivo, /vencido/);
+
+  assert.deepEqual(await P.lerAssinaturasDigitais(Buffer.from('%PDF-1.3\n%%EOF\n')), [], 'PDF do 360 sem certificado');
+});
+
+test('certificado digital do contribuinte supre o quadro sem traço (e vai no resumo)', async () => {
+  // Responsável não incluído no 360: só a legenda, sem nome nem data.
+  const { segmentos } = P.agruparTexto([
+    ...PAGINA2.slice(0, 6),
+    item('Responsável pelo Estabelecimento', 160, 331, 125),
+  ]);
+  const ass = P.localizarAssinantes({ numero: 2, largura: 595.28, altura: 841.89, segmentos });
+  const resp = ass.find(a => a.papel === 'responsavel');
+  assert.ok(resp && resp.nome === null && resp.quadro, 'legenda sem nome também tem quadro');
+  for (const a of ass) { a.status = a.papel === 'fiscal' ? 'ok' : 'branco'; a.tinta = 0; }
+
+  const digitais = await P.lerAssinaturasDigitais(pdfAssinado(), { raizes: RAIZ_TESTE });
+  const todos = P.aplicarAssinaturasDigitais(ass.map(a => ({ ...a })), digitais);
+  const r = P.resumoAssinaturas({ cabecalho: {}, assinantes: todos }, {
+    fiscais: [{ nome: 'Ana Paula de Souza' }, { nome: 'Bruno Lima' }, { nome: 'Cássia Maria José dos Reis' }],
+  });
+  assert.equal(r.responsavel.status, 'ok');
+  assert.equal(r.responsavel.nome, 'MARIA CONTRIBUINTE TESTE');
+  assert.equal(r.responsavel.certificado.icp, true);
+  assert.equal(r.completo, true);
+  assert.match(P.textoResumo(r), /certificado digital/);
+  assert.ok(JSON.stringify(r).length < 2500, 'resumo pequeno (Firestore)');
+  // Edição sem anexar de novo: o certificado continua no resumo.
+  assert.equal(P.recalcularResumo(r, { fiscais: [] }).responsavel.certificado.nome, 'MARIA CONTRIBUINTE TESTE');
+
+  // PDF alterado depois de assinado nunca fica ✅, mesmo com traço no quadro.
+  const pdf = pdfAssinado(); pdf[20] ^= 1;
+  const alterado = await P.lerAssinaturasDigitais(pdf, { raizes: RAIZ_TESTE });
+  const t2 = P.aplicarAssinaturasDigitais([{ papel: 'responsavel', nome: 'X', status: 'ok' }], alterado);
+  assert.equal(t2[0].status, 'conferir');
+
+  // Sem legenda de responsável no PDF: o certificado vira o responsável.
+  const t3 = P.aplicarAssinaturasDigitais([], digitais);
+  assert.deepEqual([t3[0].papel, t3[0].status], ['responsavel', 'ok']);
+});

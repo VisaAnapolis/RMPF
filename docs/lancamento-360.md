@@ -61,6 +61,21 @@ o fiscal escolhe o arquivo):
    (sem acento, sem partículas; nome abreviado casa se o 1º nome bate e há ≥ 2
    nomes em comum).
 4. **Nunca bloqueia, nunca zera, não muda pontos**: só tira o ✅.
+5. **Certificado digital (dez/2026)**: o contribuinte pode baixar o PDF e assiná-lo
+   com certificado ICP-Brasil (Adobe Reader, assinador do gov.br…). Aí o 360 não
+   tem o nome dele e o quadro fica sem traço — a prova é o campo `/Sig` do PDF
+   (`/ByteRange` + PKCS#7). O app confere no navegador (WebCrypto): **integridade**
+   (hash dos trechos assinados = `messageDigest`), **assinatura RSA** do titular,
+   **cadeia** até a raiz autoassinada e se a raiz está em `RAIZES_ICP_BRASIL`
+   (SHA-256 do certificado raiz; hoje a v5), e **validade** na data da assinatura.
+   Tudo certo = ✅ "contribuinte assinou (certificado digital)"; qualquer falha =
+   ⚠️ conferir, com o motivo (PDF alterado depois de assinado nunca fica ✅).
+   Certificado com nome de fiscal do PDF vale para esse fiscal; qualquer outro
+   (e-CPF do responsável ou e-CNPJ da empresa) vale para o contribuinte. O resumo
+   guarda nome, CPF **mascarado** (CNPJ inteiro), AC e o motivo. **Não consulta
+   revogação (LCR/OCSP)** — para valor jurídico, validar em validar.iti.gov.br.
+   Raiz nova (v10, v11…): acrescentar a impressão digital publicada pelo ITI em
+   `RAIZES_ICP_BRASIL`; enquanto não estiver lá, fica ⚠️, nunca ❌.
 
 Calibração com o PDF real (TN-2026-00050, só no ambiente de teste, sem commit): os
 4 fiscais (um com foto de traço fraco e desfocado) e o regulado deram ✅; cópias com
@@ -256,5 +271,5 @@ origens nas regras de não cumulatividade; duplicidade CVS×360; validação (ca
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
 `tests/visa-import-snapshot.test.js` continua garantindo que a importação não
 mudou com a extração do motor.
-`tests/pdf360-assinaturas.test.js` — leitor do PDF com dados fictícios: legendas/quadros, cabeçalho, traço de tablet × quadro vazio, foto desfocada × papel com sombra, mancha, traço claro (conferir), nº/CNPJ/data, nomes, resumo e o ícone ✍️.
+`tests/pdf360-assinaturas.test.js` — leitor do PDF com dados fictícios: legendas/quadros, cabeçalho, traço de tablet × quadro vazio, foto desfocada × papel com sombra, mancha, traço claro (conferir), nº/CNPJ/data, nomes, resumo, o ícone ✍️ e o certificado digital (cadeia de teste gerada no próprio teste: válido, raiz fora da lista, PDF alterado, vencido).
 `tests/diagnostico-360.test.js` — diagnóstico: inspeção gravada pelo 360 sai limpa; corrupções acusadas pela regra certa; relatórios.
