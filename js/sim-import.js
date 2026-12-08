@@ -215,9 +215,9 @@ async function importarAuditoriasSIM({ fiscalEmail, fiscalNome, mes, ano, allFis
       try {
         const existing = await window.db_getSIMManual(osNum, emailFiscal);
 
-        // ── Vistoria SIM não cumulativa com Plantão ou OPF manual ──────────
+        // ── Vistoria SIM não cumulativa com Plantão ──────────────────────
         // Decreto item 9: um Plantão Fiscal manual na mesma data zera a vistoria
-        // importada. Decreto item 18: idem para Operação Fiscal (OPF) manual.
+        // importada. (OPF deixou de zerar em dez/2026 — RN-NCU-010.)
         // Mesma regra já aplicada às vistorias do VISA (js/visa-import.js) —
         // sem isso, uma vistoria do SIM escaparia da não cumulatividade.
         let pontosOs = pontos;
@@ -251,16 +251,9 @@ async function importarAuditoriasSIM({ fiscalEmail, fiscalNome, mes, ano, allFis
               `fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala VISA).`,
               'warn'
             );
-          } else if (estado.opfDatas && estado.opfDatas.has(dataISO)) {
-            pontosOs = 0;
-            itemDecretoZerado = 18;
-            zeradoMotivo = `Operação fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 18).`;
-            onProgress(
-              `⚠️ OS ${osNum} — ${nomeFiscalOs}: vistoria zerada — ` +
-              `operação fiscal (OPF) manual em ${fmtData(dataISO)}.`,
-              'warn'
-            );
           }
+          // OPF manual no mesmo dia NÃO zera mais a vistoria do SIM (dez/2026,
+          // RN-NCU-010): OPF e inspeção acumulam, como no CVS e no 360.
         }
 
         // ── Dia coberto por ocorrência aceita → importação ignorada ─

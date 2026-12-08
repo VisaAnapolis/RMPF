@@ -238,7 +238,8 @@ test('importação: CVS marcada pela correção fica homologada com os pontos, s
   window.fetchGitHubCSV = async (p) => (p in arquivos ? arquivos[p] : null);
   const rodar = () => window.importarInspecoesVISA({ fiscalEmail: null, mes: MES, ano: ANO, allFiscais: [F],
     onProgress() {}, onProgressBar() {} });
-  // OPF nos dois dias: as duas vistorias nascem zeradas e são homologadas com 0.
+  // OPF nos dois dias. Até nov/2026 a OPF zerava a vistoria do dia (hoje elas
+  // acumulam — RN-NCU-010): reproduz o estado HISTÓRICO, vistorias homologadas com 0.
   for (const [id, data] of [['opf1', '2026-11-16'], ['opf2', '2026-11-17']]) {
     db.semear('manuais', id, { fiscal_email: F.email, fiscal_nome: F.nome, mes: MES, ano: ANO, data,
       origem: 'manual', tipo_codigo: 'OPF', status: 'aceito', pontos: 48, pontos_homologado: 48 });
@@ -247,8 +248,9 @@ test('importação: CVS marcada pela correção fica homologada com os pontos, s
   const idV = (c) => window.db_visaDocId(c, F.email, '1111-1/01');
   for (const c of [2001, 2002]) {
     const d = db._col('manuais').get(idV(c));
-    assert.equal(d.pontos, 0);
-    db._col('manuais').set(idV(c), { ...d, status: 'aceito', pontos_homologado: 0 });
+    assert.ok(d.pontos > 0, 'regra nova: OPF não zera a vistoria na importação');
+    db._col('manuais').set(idV(c), { ...d, status: 'aceito', pontos: 0, pontos_homologado: 0,
+      zerado_motivo: `Operação fiscal manual em ${d.data.split('-').reverse().join('/')} — não cumulativo com vistoria (Anexo VII, item 18).` });
   }
   // Correção: as duas OPF viram SRV; só a vistoria 2001 recebe a marca.
   for (const id of ['opf1', 'opf2']) {

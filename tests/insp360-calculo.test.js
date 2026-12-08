@@ -339,7 +339,7 @@ test('360: autorização do 3º fiscal vale para a equipe; edição grava a revi
   assert.equal(db.todos('manuais').find(m => m.fiscal_email === D.email).status, 'pendente');
 });
 
-test('operação fiscal manual (gravada sem `origem`, como o lancamento.html) zera a vistoria 360 do próprio fiscal', async () => {
+test('operação fiscal manual no mesmo dia NÃO zera a vistoria 360 (acumulam desde dez/2026)', async () => {
   const db = new fake.FakeFirestore();
   window.db = db;
   servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
@@ -355,9 +355,12 @@ test('operação fiscal manual (gravada sem `origem`, como o lancamento.html) ze
   const calc = await calcularInspecao360(insp, { cnaeMap, usuarioEmail: A.email, estadoPontosUsuario: estado });
   const [fa, fb] = calc.porFiscal;
   assert.ok(fa.ehUsuario && fa.lancamentos.length);
-  // Base do aviso e da confirmação da página: todos os CNAEs do fiscal em 0 com motivo.
-  assert.ok(fa.lancamentos.every(l => l.pontos === 0 && /Operação fiscal manual em 16\/11\/2026/.test(l.zeradoMotivo)));
-  assert.ok(fb.lancamentos.some(l => l.pontos > 0), 'colega pontua normalmente');
+  // OPF (e SRV) no dia não zeram: o fiscal pontua igual ao colega, sem motivo de zeragem.
+  assert.ok(fa.lancamentos.every(l => l.pontos > 0 && !l.zeradoMotivo),
+    JSON.stringify(fa.lancamentos.map(l => [l.pontos, l.zeradoMotivo])));
+  assert.deepEqual(fa.lancamentos.map(l => l.pontos), fb.lancamentos.map(l => l.pontos));
+  // A regra avulsa da homologação também não vê conflito com a OPF.
+  assert.equal(await motivoNaoCumulatividadeVistoria(A.email, '2026-11-16'), null);
 });
 
 test('origem insp360 nas regras de não cumulatividade', () => {
@@ -671,8 +674,16 @@ test('revalidação: regras do dia aplicadas aos lançamentos 360 igual ao CSV',
   vis360('v_hom', '2026-11-11', { status: 'aceito', pontos_homologado: 9 }); // homologado em conflito
   db.semear('manuais', 'plt5', { fiscal_email: B.email, mes: MES, ano: ANO, data: '2026-11-05',
     origem: 'manual', tipo_codigo: 'PLT', status: 'enviado', pontos: 48 });
-  db.semear('manuais', 'opf11', { fiscal_email: B.email, mes: MES, ano: ANO, data: '2026-11-11',
-    origem: 'manual', tipo_codigo: 'OPF', status: 'enviado', pontos: 48 });
+  db.semear('manuais', 'plt11', { fiscal_email: B.email, mes: MES, ano: ANO, data: '2026-11-11',
+    origem: 'manual', tipo_codigo: 'PLT', status: 'enviado', pontos: 48 });
+  // OPF acumula com vistoria (dez/2026): não zera, e a zerada antes volta a pontuar.
+  vis360('v_opf', '2026-11-12');
+  vis360('v_opf0', '2026-11-13', { pontos: 0, dispositivo_legal: 'Item 18 (rejeita)',
+    zerado_motivo: 'Operação fiscal manual em 13/11/2026 — não cumulativo com vistoria (Anexo VII, item 18).' });
+  for (const d of ['12', '13']) {
+    db.semear('manuais', 'opf' + d, { fiscal_email: B.email, mes: MES, ano: ANO, data: '2026-11-' + d,
+      origem: 'manual', tipo_codigo: 'OPF', status: 'enviado', pontos: 48 });
+  }
   db.semear('ocorrencias', 'o1', { fiscal_email: B.email, mes: MES, ano: ANO, status: 'aceito',
     data_inicio: '2026-11-07', data_fim: '2026-11-07', tipo: 'ferias' });
   const escalaOrig = window.datasEscaladoNoMes;
@@ -688,6 +699,13 @@ test('revalidação: regras do dia aplicadas aos lançamentos 360 igual ao CSV',
     assert.equal(doc('v_ok1').pontos, 9); assert.equal(doc('v_ok2').pontos, 9);
     assert.equal(doc('v_hom').status, 'enviado', 'homologado em conflito é reaberto');
     assert.equal(doc('v_hom').pontos, 0);
+    assert.equal(doc('v_opf').pontos, 9, 'OPF no dia não zera a vistoria');
+    assert.equal(doc('v_opf').status, 'enviado');
+    assert.equal(doc('v_opf0').pontos, 9, 'zerada antes pela OPF: volta a pontuar');
+    assert.equal(doc('v_opf0').zerado_motivo, null);
+    assert.equal(doc('v_opf0').dispositivo_legal, 'Item 2 + E.2');
+    assert.equal(r.restaurados_360, 1);
+    assert.equal(doc('opf12').status, 'enviado', 'a OPF também não é reaberta');
     assert.equal(r.excluidos_360, 1);
     assert.equal(db.todos('visa_import_locks').length, 0, 'lock liberado');
 
