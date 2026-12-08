@@ -493,11 +493,14 @@
   // ── Duração da Inspeção ────────────────────────────────
   // O combo só abre com OS no formato OS-AAAA-00000; sem ela volta a 1.
   // Escolhida a duração, a nota explica quantas vezes o documento se repete.
+  // Fallback local: um js/insp360.js antigo ainda em cache não derruba a tela.
+  const osValida = (v) => window.insp360OsValida
+    ? window.insp360OsValida(v) : /^OS-\d{4}-\d{5}$/.test(String(v || '').trim().toUpperCase());
   function duracaoAtual() {
-    return window.insp360OsValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
+    return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
   function atualizarDuracao() {
-    const osOk = window.insp360OsValida($('f-os').value);
+    const osOk = osValida($('f-os').value);
     const sel = $('f-duracao');
     sel.disabled = !osOk;
     if (!osOk) sel.value = '1';
@@ -654,7 +657,7 @@
     if (pend.length) {
       html += alerta('info', '<strong>Para salvar, ainda falta:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
     }
-    const dur = window.insp360Duracao(insp);
+    const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       (insp.osNumero ? `<strong>OS:</strong> ${escHtml(insp.osNumero)} · ` : '') +
@@ -801,7 +804,7 @@
       return;
     }
     // Duração da Inspeção acima de 1: o fiscal confirma a repetição.
-    const dur = window.insp360Duracao(insp);
+    const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
     if (dur > 1) {
       const doc = insp.documento + (insp.numeroDoc ? ' nº ' + insp.numeroDoc : '');
       if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes — ` +
@@ -942,7 +945,7 @@
     }
     $('f-data').value = i.data;
     $('f-os').value = i.os_numero || '';
-    $('f-duracao').value = String(Number(i.duracao) >= 1 && Number(i.duracao) <= window.DURACAO_MAX_360 ? Number(i.duracao) : 1);
+    $('f-duracao').value = String(Number(i.duracao) >= 1 && Number(i.duracao) <= (window.DURACAO_MAX_360 || 5) ? Number(i.duracao) : 1);
     atualizarDuracao();
     $('f-documento').value = i.documento;
     $('f-numero-doc').value = i.numero_documento || '';
@@ -1078,6 +1081,15 @@
     $('btn-listar').addEventListener('click', listar);
 
     limpar(false);
+    // Vindo de Meus Lançamentos ("Editar no Lançamento 360"): abre direto a
+    // inspeção pedida (?editar=360-AAAA-NNNNN) e a lista na competência dela.
+    const editarNum = new URLSearchParams(location.search).get('editar');
+    if (editarNum && podeSalvar) {
+      try { history.replaceState(null, '', location.pathname); } catch (_) {}
+      try { await editar(editarNum); }
+      catch (e) { showAlert('danger', 'Não conseguimos abrir a inspeção ' + escHtml(editarNum) + ' agora (' + escHtml(e.message) + '). Tente pelo Editar da lista abaixo.'); }
+      if (editando) { $('l-mes').value = Number(editando.mes); $('l-ano').value = Number(editando.ano); }
+    }
     listar();
   });
 })();
