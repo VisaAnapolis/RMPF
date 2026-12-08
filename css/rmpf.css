@@ -271,6 +271,9 @@ input, select, textarea { font-family: var(--font); }
 .dup360-alerta          { background: var(--amarP);  color: #92400e; cursor: pointer; border: 1px solid var(--amar); }
 /* Duração da Inspeção (360): repetição pedida pelo fiscal, não duplicidade. */
 .duracao360             { background: #e8eefc; color: #1e3a8a; cursor: pointer; border: 1px solid #93a8e8; white-space: nowrap; }
+/* Na tabela, a coluna OS é estreita e não quebra linha: o balão desce para a
+   linha de baixo do nº da OS em vez de invadir a coluna Documento. */
+.rmpf-table td.c-os .duracao360 { display: block; width: max-content; margin-top: 4px; }
 .badge-manual   { background: var(--verdeP); color: var(--verde); }
 /* Reaberto: homologação desfeita pela reconciliação com o WCVS. Roxo para não
    se confundir com "enviado" (amarelo, fluxo normal) nem com "recusado". */
@@ -1218,6 +1221,8 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   .rmpf-table--lancamentos tbody tr > td.c-fisc  { order: 13; }
   .rmpf-table--lancamentos tbody tr > td.c-anexo { order: 14; }
   .rmpf-table--lancamentos tbody tr > td.c-os::before   { content: '🗂️'; }
+  /* Cartão do celular: o balão da Duração da Inspeção volta para o lado da OS. */
+  .rmpf-table--lancamentos tbody tr > td.c-os .duracao360 { display: inline-block; margin: 0 0 0 4px; }
   .rmpf-table--lancamentos tbody tr > td.c-cplx::before { content: '⚖️'; }
   .rmpf-table--lancamentos tbody tr > td.c-fisc::before { content: '👥'; }
   .rmpf-table--lancamentos tbody tr > td.c-anexo .celula-botoes { flex-wrap: nowrap; align-items: center; }

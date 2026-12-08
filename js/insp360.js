@@ -523,11 +523,33 @@
     for (const f of calc.porFiscal) {
       if (!f.geraLancamento) continue;
       for (const l of f.lancamentos) {
+        // Autorização do 3º fiscal na 1ª repetição (vigente para a equipe
+        // atual): as repetições 2..5 são o MESMO documento de origem, com a
+        // mesma equipe, e herdam a autorização em vez de voltar a aguardar.
+        let autorizacaoRep1 = null;
         for (let rep = 1; rep <= duracao; rep++) {
           const id = window.db_insp360DocId(numero, f.email, l.alvo.cnae, rep);
           alvosIds.add(id);
           const data = montarDocLancamento360(numero, insp, calc, f, l, rep);
           const atual = existente ? await window.db_getManualPorId(id) : null;
+          if (rep === 1) {
+            if (atual && atual.terceiro_autorizado === true &&
+                window.autorizacaoTerceiroVigente(atual, data.fiscais_participantes)) {
+              autorizacaoRep1 = { id, doc: atual };
+            }
+          } else if (autorizacaoRep1 && data.status === 'pendente' &&
+                     !(atual && atual.terceiro_autorizado === true)) {
+            const src = autorizacaoRep1.doc;
+            data.status = 'enviado';
+            data.motivo_pendencia = null;
+            data.terceiro_autorizado = true;
+            data.terceiro_autorizado_em = src.terceiro_autorizado_em || new Date().toISOString();
+            data.terceiro_autorizado_por = src.terceiro_autorizado_por || null;
+            data.terceiro_autorizado_equipe = src.terceiro_autorizado_equipe ||
+              (window.equipeChave ? window.equipeChave(data.fiscais_participantes) : null);
+            data.terceiro_autorizado_revogado_em = null;
+            data.terceiro_autorizado_herdado_de = autorizacaoRep1.id;
+          }
           if (!atual) criar.push({ id, data });
           else if (ehTravado(atual)) preservados.push(atual);
           else {
