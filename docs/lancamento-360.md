@@ -213,7 +213,13 @@ CVS grava (tipo, item, complexidade, pontos, `zerado_motivo`, `dispositivo_legal
 `prazo_os: null`, `fora_do_prazo: false`, `insp360_duracao` e `insp360_repeticao`
 (1..duração). Da 2ª repetição em diante o id ganha o sufixo **`_rN`**
 (`i360_{numero}_{cnae}_{email}_r2` … `_r5`) e a descrição termina com
-"(repetição N/X)"; reduzir a duração apaga as repetições que sobram. **Não** tem `visa_controle`: na
+"(repetição N/X)"; reduzir a duração apaga as repetições que sobram. **Uma repetição por
+dia útil:** a 1ª tem a data do documento e cada uma das seguintes cai no próximo dia útil
+(pula sábado, domingo, feriados nacionais e os de `data/feriados.csv` — `insp360DataRepeticao`).
+`data`, `mes` e `ano` são os da repetição (pode cair no mês seguinte; a inspeção ganha a
+`chave` de listagem dos dois meses) e `insp360_data_documento` guarda a data do documento.
+As regras do dia (plantão, relatório de alta, afastamento) valem para o dia de cada
+repetição na revalidação do mês. **Não** tem `visa_controle`: na
 Conferência cada lançamento 360 é decidido sozinho (grupo de um).
 
 ## 5. Regras do Firestore (VISA/firestore.rules — DEPLOY MANUAL)

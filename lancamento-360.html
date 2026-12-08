@@ -499,6 +499,16 @@
   function duracaoAtual() {
     return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
+  // Datas das repetições (1ª = data do documento; as demais, um por dia útil
+  // seguinte) no formato dd/mm — ex.: "04/12, 07/12 e 08/12".
+  function datasRepTexto(dataISO, n) {
+    if (!dataISO || !window.insp360DataRepeticao) return '';
+    const ds = Array.from({ length: n }, (_, i) => {
+      const [, m, d] = window.insp360DataRepeticao(dataISO, i + 1).split('-');
+      return `${d}/${m}`;
+    });
+    return ds.length > 1 ? ds.slice(0, -1).join(', ') + ' e ' + ds[ds.length - 1] : ds.join('');
+  }
   function atualizarDuracao() {
     const osOk = osValida($('f-os').value);
     const sel = $('f-duracao');
@@ -512,8 +522,11 @@
         ? 'Para escolher a duração da inspeção, o nº da OS precisa estar no formato OS-AAAA-00000 (ex.: OS-2026-00025).'
         : '';
     } else if (n > 1) {
-      nota.innerHTML = `🔁 <strong>Este documento se repetirá ${n} vezes.</strong> Cada lançamento desta inspeção ` +
-        `(de cada fiscal e de cada CNAE) será gravado ${n} vezes — você confirma ao salvar.`;
+      const datas = datasRepTexto($('f-data').value, n);
+      nota.innerHTML = `🔁 <strong>Este documento se repetirá ${n} vezes, um por dia útil</strong>` +
+        (datas ? ` — <strong>${datas}</strong>` : ' a partir da data do documento') +
+        ` (sábado, domingo e feriado são pulados). Cada lançamento desta inspeção (de cada fiscal e de cada CNAE) ` +
+        `é gravado uma vez em cada um desses dias — você confirma ao salvar.`;
     } else {
       nota.textContent = 'Duração 1: o documento é lançado uma vez.';
     }
@@ -664,8 +677,10 @@
       (dur > 1 ? `<strong>Duração:</strong> ${dur} · ` : '') +
       `<strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (dur > 1) {
+      const datas = datasRepTexto(insp.data, dur);
       html += alerta('info', `🔁 Duração da inspeção: <strong>${dur}</strong>. Os lançamentos abaixo se repetem ` +
-        `<strong>${dur} vezes</strong> cada um; o total de cada fiscal já considera as ${dur} repetições.`);
+        `<strong>${dur} vezes</strong> cada um, um por dia útil${datas ? ` (<strong>${datas}</strong>)` : ''}; ` +
+        `o total de cada fiscal já considera as ${dur} repetições.`);
     }
     if (calc.extrasDesconsiderados.length) {
       html += alerta('info', (calc.tipoInfo.tipo_codigo === 'VIS'
@@ -807,8 +822,9 @@
     const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
     if (dur > 1) {
       const doc = insp.documento + (insp.numeroDoc ? ' nº ' + insp.numeroDoc : '');
-      if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes — ` +
-          `cada lançamento desta inspeção, de cada fiscal e de cada CNAE, será gravado ${dur} vezes.\n\nConfirma?`)) {
+      if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
+          `um por dia útil: ${datasRepTexto(insp.data, dur)}.\n\nCada lançamento desta inspeção, de cada fiscal e de cada CNAE, ` +
+          `será gravado uma vez em cada um desses dias.\n\nConfirma?`)) {
         showAlert('info', `Nada foi salvo. Se a duração não é ${dur}, ajuste o campo "Duração da Inspeção" e salve de novo.`);
         return;
       }
@@ -822,7 +838,7 @@
       const r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
       let msg = `Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
-      if (dur > 1) msg += `<br>🔁 Duração ${dur}: cada lançamento foi gravado ${dur} vezes.`;
+      if (dur > 1) msg += `<br>🔁 Duração ${dur}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
           'já conferidos ficaram como estavam.';
@@ -1043,6 +1059,7 @@
     ['f-data', 'f-documento', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', () => { atualizarStatusPdf(); agendarCalculo(); }));
     $('f-numero-doc').addEventListener('input', agendarCalculo);
     $('f-os').addEventListener('input', () => { atualizarDuracao(); agendarCalculo(); });
+    $('f-data').addEventListener('change', atualizarDuracao);   // datas das repetições
     $('f-duracao').addEventListener('change', () => { atualizarDuracao(); agendarCalculo(); });
     $('f-cnae').addEventListener('change', agendarCalculo);
     $('f-cnae').addEventListener('input', agendarCalculo);

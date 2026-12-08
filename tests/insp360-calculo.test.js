@@ -841,6 +841,10 @@ test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a
   assert.deepEqual(manuais.filter(m => m.fiscal_email === A.email && m.visa_cnae === '1111-1/01')
     .map(m => [m.insp360_repeticao, m.insp360_duracao]).sort(), [[1, 3], [2, 3], [3, 3]]);
   assert.ok(manuais.every(m => / \(repetição [123]\/3\)$/.test(m.descricao)));
+  // Uma repetição por dia útil a partir da data do documento (qua 04/11).
+  assert.deepEqual(manuais.filter(m => m.fiscal_email === A.email && m.visa_cnae === '1111-1/01')
+    .sort((a, b) => a.insp360_repeticao - b.insp360_repeticao).map(m => [m.data, m.mes, m.insp360_data_documento]),
+    [['2026-11-04', 11, '2026-11-04'], ['2026-11-05', 11, '2026-11-04'], ['2026-11-06', 11, '2026-11-04']]);
   const gravada = await db_getInsp360(r.numero);
   assert.equal(gravada.duracao, 3);
   assert.equal(gravada.lancamentos.length, base * 3);
@@ -871,6 +875,32 @@ test('validação: duração acima de 1 exige OS no formato OS-AAAA-00000', asyn
   assert.deepEqual(campos({ ...base, osNumero: '', duracao: 1 }), []);
   assert.match(campos({ ...base, osNumero: 'OS-2026-25', duracao: 2 })[0], /OS-AAAA-00000/);
   assert.match(campos({ ...base, osNumero: 'OS-2026-00025', duracao: 6 })[0], /entre 1 e 5/);
+});
+
+test('Duração da Inspeção: repetições em dias úteis seguidos (pula fim de semana e feriado; vira o mês)', async () => {
+  await carregarFeriadosMunicipais();
+  const datas = (data, duracao) => insp360DatasRepeticoes({ data, osNumero: 'OS-2026-00025', duracao });
+  // Sexta 04/12: segue na segunda.
+  assert.deepEqual(datas('2026-12-04', 5), ['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+  // 24/12 (ponto facultativo, feriados.csv) e 25/12 (Natal) pulados.
+  assert.deepEqual(datas('2026-12-23', 4), ['2026-12-23', '2026-12-28', '2026-12-29', '2026-12-30']);
+  // Sem OS válida: só a data do documento.
+  assert.deepEqual(insp360DatasRepeticoes({ data: '2026-12-04', osNumero: '', duracao: 3 }), ['2026-12-04']);
+
+  // Virada do mês: a repetição de 01/12 vai para dezembro e a inspeção é listada nos dois meses.
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
+  const insp = { ...formulario(CASOS[0]), data: '2026-11-30', osNumero: 'OS-2026-00025', duracao: 2 };
+  const r = await salvarInspecao360({ insp, calc: await calcularInspecao360(insp, ctx), existente: null, usuario: A });
+  const ms = db.todos('manuais').sort((a, b) => a.insp360_repeticao - b.insp360_repeticao);
+  assert.deepEqual(ms.map(m => [m.data, m.mes, m.ano]), [['2026-11-30', 11, 2026], ['2026-12-01', 12, 2026]]);
+  const g = await db_getInsp360(r.numero);
+  assert.equal(g.data, '2026-11-30');
+  assert.ok(g.chaves.includes(db_insp360ChaveListagem(11, 2026, A.email)));
+  assert.ok(g.chaves.includes(db_insp360ChaveListagem(12, 2026, A.email)));
 });
 
 test('balão da Duração da Inspeção (Conferência e Meus Lançamentos)', () => {

@@ -66,6 +66,40 @@
     return n >= 1 && n <= DURACAO_MAX_360 ? n : 1;
   }
 
+  // Data de cada repetição: a 1ª é a data do documento; cada uma das seguintes
+  // cai no PRÓXIMO DIA ÚTIL (pula sábado, domingo, feriados nacionais fixos e
+  // móveis e os municipais de data/feriados.csv — `window.ehDiaUtil`). Uma por
+  // dia: duração 3 num documento de sexta 04/12 → 04/12, 07/12 e 08/12.
+  // Síncrona: usa o Set de feriados municipais já carregado (quem grava chama
+  // `carregarFeriadosMunicipais()` antes — ver salvarInspecao360).
+  function _diaSeguinteISO(iso) {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function _ehDiaUtil360(iso) {
+    if (typeof window.ehDiaUtil === 'function') {
+      return window.ehDiaUtil(iso, typeof window.feriadosEmCache === 'function' ? window.feriadosEmCache() : null);
+    }
+    const dw = new Date(iso + 'T12:00:00Z').getUTCDay();
+    return dw !== 0 && dw !== 6;
+  }
+  function dataRepeticao360(dataISO, repeticao) {
+    let iso = String(dataISO || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const rep = Math.trunc(Number(repeticao)) || 1;
+    for (let k = 1; k < rep; k++) {
+      // O limite só evita laço infinito com dado inválido (nunca há 30 dias seguidos sem expediente).
+      let n = 0;
+      do { iso = _diaSeguinteISO(iso); } while (!_ehDiaUtil360(iso) && ++n < 30);
+    }
+    return iso;
+  }
+  function datasRepeticoes360(insp) {
+    const dur = duracaoInspecao360(insp);
+    return Array.from({ length: dur }, (_, i) => dataRepeticao360(insp && insp.data, i + 1));
+  }
+
   // Status que travam o lançamento: o 360 nunca os altera nem apaga.
   const STATUS_TRAVADOS = ['aceito', 'homologado', 'fechado', 'recusado'];
   const ehTravado = (m) => !!m && STATUS_TRAVADOS.includes(m.status);
@@ -298,15 +332,19 @@
   // CVS grava, com a origem e a modalidade do 360. `repeticao` (1..duração):
   // qual das repetições da Duração da Inspeção este documento é.
   function montarDocLancamento360(numero, insp, calc, fiscal, lanc, repeticao) {
-    const [ano, mes] = String(insp.data).split('-').map(Number);
     const fiscais = calc.porFiscal;
     const duracao = duracaoInspecao360(insp);
     const rep = Math.min(Math.max(Math.trunc(Number(repeticao)) || 1, 1), duracao);
+    // Repetição N: N-ésimo dia útil a partir da data do documento (mês/ano
+    // seguem a data da repetição — pode cair no mês seguinte).
+    const dataRep = dataRepeticao360(insp.data, rep);
+    const [ano, mes] = String(dataRep).split('-').map(Number);
     return {
       controle: numero,
       fiscal_email: fiscal.email,
       fiscal_nome: fiscal.nome,
-      mes, ano, data: insp.data,
+      mes, ano, data: dataRep,
+      insp360_data_documento: duracao > 1 ? insp.data : null,
       tipo_id: lanc.tipoInfoA.tipo_id, tipo_codigo: lanc.tipoInfoA.tipo_codigo,
       tipo_nome: lanc.tipoInfoA.tipo_nome,
       item_pontuacao: lanc.tipoInfoA.item_pontuacao,
@@ -515,8 +553,12 @@
       throw new Error('Para salvar, o seu nome precisa estar entre os fiscais da inspeção.');
     }
 
+    // Feriados municipais prontos antes de calcular a data de cada repetição.
+    if (typeof window.carregarFeriadosMunicipais === 'function') await window.carregarFeriadosMunicipais();
     const criar = [], atualizar = [], remover = [], preservados = [];
     const alvosIds = new Set();
+    // Meses em que há lançamento (repetições podem cair no mês seguinte).
+    const mesesLanc = new Map([[`${ano}-${mes}`, { mes, ano }]]);
     // Duração da Inspeção: cada lançamento se repete `duracao` vezes (ids com
     // sufixo _r2.._r5). Reduzir a duração apaga as repetições que sobram.
     const duracao = duracaoInspecao360(insp);
@@ -531,6 +573,7 @@
           const id = window.db_insp360DocId(numero, f.email, l.alvo.cnae, rep);
           alvosIds.add(id);
           const data = montarDocLancamento360(numero, insp, calc, f, l, rep);
+          mesesLanc.set(`${data.ano}-${data.mes}`, { mes: data.mes, ano: data.ano });
           const atual = existente ? await window.db_getManualPorId(id) : null;
           if (rep === 1) {
             if (atual && atual.terceiro_autorizado === true &&
@@ -592,7 +635,7 @@
     const lancamentos = [...alvosIds].filter(id => !preservados.some(p => p.id === id))
       .concat(preservados.map(p => p.id));
     const chaves = [...new Set([
-      ...editores.map(e => window.db_insp360ChaveListagem(mes, ano, e)),
+      ...[...mesesLanc.values()].flatMap(m => editores.map(e => window.db_insp360ChaveListagem(m.mes, m.ano, e))),
       // Preserva a listagem para quem tinha lançamento travado nesta inspeção.
       ...preservados.map(p => window.db_insp360ChaveListagem(p.mes, p.ano, p.fiscal_email)),
     ])];
@@ -656,6 +699,8 @@
   window.DURACAO_MAX_360       = DURACAO_MAX_360;
   window.insp360OsValida       = osValida360;
   window.insp360Duracao        = duracaoInspecao360;
+  window.insp360DataRepeticao  = dataRepeticao360;
+  window.insp360DatasRepeticoes = datasRepeticoes360;
   window.validarInspecao360        = validarInspecao360;
   window.insp360Duplicada          = insp360Duplicada;
   window.insp360EhTravado      = ehTravado;
