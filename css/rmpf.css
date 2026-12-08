@@ -1136,13 +1136,13 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
    dividem a linha — o cartão caiu de ~800px para ~150–220px:
      controle ............................ 📅 data
      [tipo] [origem] ................ STATUS ícones
-     📄 documento
-     🏢 descrição
+     📄 documento   (some quando não há documento, p.ex. atividade)
+     🏢 regulado/CNAE  ou  📝 descrição da atividade
      ⭐ pts req ✅ pts hom   🗂️ OS  ⚖️ complexidade  👥 fiscais  📎 anexo
      ─────────────────────────────── ações (botões)
    Cada <td> traz a classe c-* da sua coluna; a ordem vem de `order`, e a
    quebra entre a 1ª e a 2ª linha é o tr::before (100% de largura, altura 0).
-   OS, Anexo e Ações vazios (classe .vazio) somem. Tablet e desktop seguem
+   Documento, OS, Anexo e Ações vazios (classe .vazio) somem. Tablet e desktop seguem
    com a tabela. */
 @media (max-width: 600px) {
   .rmpf-table--lancamentos tbody tr:not(.empty-row) {
@@ -1202,6 +1202,9 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   .rmpf-table--lancamentos tbody tr > td.c-desc { order: 8; }
   .rmpf-table--lancamentos tbody tr > td.c-doc::before  { content: '📄'; width: 18px; text-align: center; }
   .rmpf-table--lancamentos tbody tr > td.c-desc::before { content: '🏢'; width: 18px; text-align: center; }
+  /* Descrição da atividade (sem regulado): ícone próprio, para não se
+     confundir com o 🏢 do regulado/CNAE */
+  .rmpf-table--lancamentos tbody tr > td.c-desc.c-desc-ativ::before { content: '📝'; }
 
   /* 5ª linha: pontos primeiro (o par nunca se separa na quebra), depois os
      dados curtos com ícone */
