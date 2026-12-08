@@ -852,8 +852,19 @@
     const gravadoAntes = _pdfGravado && _pdfGravado.pdf360 ? _pdfGravado.pdf360 : null;
     const retirar = _pdfRetirar;
     try {
-      const r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
-      let msg = `Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
+      let r, semHeranca = false;
+      try {
+        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
+      } catch (e1) {
+        // Rules do Firestore sem a regra de herança da autorização do 3º
+        // fiscal (VISA/firestore.rules › lanc360AutorizacaoHerdada): regrava
+        // sem herdar — as repetições desse fiscal aguardam a chefia, que as
+        // autoriza junto com o documento.
+        if (!/permission/i.test(String(e1 && e1.message))) throw e1;
+        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false });
+        semHeranca = true;
+      }
+      let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
       if (dur > 1) msg += `<br>🔁 Duração ${dur}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
@@ -861,6 +872,11 @@
           'já conferidos ficaram como estavam.';
       }
       let tipoAlerta = 'ok';
+      if (semHeranca) {
+        tipoAlerta = 'warn';
+        msg += '<br>⏳ As repetições do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +
+          '(a autorização da 1ª não pôde ser copiada). Ao autorizar o documento na Conferência, todas são autorizadas juntas.';
+      }
       if (pdfEscolhido || retirar) {
         btn.textContent = '⏳ Enviando o PDF…';
         try {
@@ -883,10 +899,14 @@
       if (e.campo) {             // recusa de negócio (ex.: inspeção já lançada)
         elCampo(e.campo).classList.add('i360-invalido');
         showAlert('info', escHtml(e.message));
+        alert('A inspeção não foi salva.\n\n' + e.message);
         return;
       }
       showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
         (/permission/i.test(e.message) ? ' Pode ser falta de permissão no seu cadastro — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
+      // O aviso fica no topo da página, longe do botão Salvar: sem esta janela
+      // o fiscal achava que tinha salvo (a tela continua mostrando o cálculo).
+      alert('⚠️ A inspeção NÃO foi salva.\n\n' + (e && e.message ? e.message : String(e)));
     } finally {
       btn.textContent = '💾 Salvar inspeção';
       atualizarBotaoSalvar();

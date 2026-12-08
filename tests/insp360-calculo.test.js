@@ -957,6 +957,15 @@ test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização
   assert.deepEqual(dC().slice(1).map(m => [m.terceiro_autorizado_herdado_de, m.terceiro_autorizado_por]),
     Array(4).fill([idC1, 'gestor']));
 
+  // Sem herança (rules do Firestore sem lanc360AutorizacaoHerdada): repetições
+  // novas do 3º fiscal nascem pendentes, aguardando a chefia.
+  for (const m of dC().slice(1)) db._col('manuais').delete(m.id);
+  const rSem = await salvarInspecao360({ insp: insp5, calc: await calcularInspecao360(insp5, ctx),
+    existente: await db_getInsp360(r.numero), usuario: A, herdarAutorizacao: false });
+  assert.equal(rSem.herdados, 0);
+  assert.ok(dC().slice(1).every(m => m.status === 'pendente' && m.terceiro_autorizado !== true));
+  assert.equal(dC()[0].terceiro_autorizado, true, 'a 1ª continua autorizada');
+
   // Repetições já gravadas como pendentes (antes desta regra) herdam ao regravar.
   for (const m of dC().slice(1)) {
     db._col('manuais').set(m.id, { ...m, status: 'pendente', motivo_pendencia: MOTIVO_PENDENCIA_360,
