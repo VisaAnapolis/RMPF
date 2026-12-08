@@ -44,6 +44,19 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.54.4</span>
+            <span class="badge-date">08/12/2026</span>
+          </div>
+          <div class="changelog-title">Lan&ccedil;amento 360: regravar a inspe&ccedil;&atilde;o com 3&ordm; fiscal autorizado n&atilde;o falha mais</div>
+          <ul class="changelog-changes">
+            <li><strong>Causa</strong> &mdash; ao recriar as repeti&ccedil;&otilde;es da Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o, as do 3&ordm; fiscal em diante nasciam com a autoriza&ccedil;&atilde;o herdada da 1&ordf;. As regras do Firestore n&atilde;o deixam o fiscal criar lan&ccedil;amento j&aacute; autorizado, e o salvamento <strong>inteiro</strong> falhava. O aviso de erro sa&iacute;a no topo da p&aacute;gina, fora da vista, e parecia que tinha salvo.</li>
+            <li><strong>Corre&ccedil;&atilde;o</strong> &mdash; se o Firestore recusar a heran&ccedil;a, a tela salva mesmo assim. Essas repeti&ccedil;&otilde;es ficam aguardando a chefia, e autorizar o documento na Confer&ecirc;ncia autoriza todas juntas. Com a nova regra do Firestore publicada (VISA), a heran&ccedil;a volta a valer direto.</li>
+            <li><strong>Erro vis&iacute;vel</strong> &mdash; quando a inspe&ccedil;&atilde;o n&atilde;o &eacute; salva, al&eacute;m do aviso no topo, abre uma janela dizendo que <strong>n&atilde;o foi salva</strong> e por qu&ecirc;.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.54.3</span>
             <span class="badge-date">08/12/2026</span>
           </div>

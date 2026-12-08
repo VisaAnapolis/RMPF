@@ -238,6 +238,15 @@ Conferência cada lançamento 360 é decidido sozinho (grupo de um).
   altera/exclui.
 - `insp360_sequencia`: escrita só por `is360()`.
 
+- **Herança da autorização do 3º fiscal (Duração da Inspeção, dez/2026):** o
+  fiscal-360 não cria lançamento com `terceiro_autorizado` (`lanc360SemAutorizacaoPropria`),
+  exceto quando a marca é herdada (`lanc360AutorizacaoHerdada`). Nesse caso,
+  `terceiro_autorizado_herdado_de` aponta para o lançamento da mesma inspeção e do mesmo
+  fiscal que o gestor autorizou, com a mesma equipe. Sem essa regra publicada,
+  regravar uma inspeção cujas repetições do 3º fiscal precisam ser criadas falha com
+  *permission denied*. Para isso não travar o fiscal, a tela regrava com
+  `herdarAutorizacao: false`, e essas repetições aguardam a chefia.
+
 Sem a publicação manual no Console ▸ Firestore ▸ Rules, o salvamento falha com
 "permission denied".
 

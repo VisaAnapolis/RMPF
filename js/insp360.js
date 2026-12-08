@@ -534,7 +534,12 @@
       'mesmo regulado, data, documento e nº do documento. Para corrigir, use "Editar" nela em vez de lançar de novo.';
   }
 
-  async function salvarInspecao360({ insp, calc, existente, usuario }) {
+  // `herdarAutorizacao` (padrão true): as repetições 2..N do 3º fiscal herdam a
+  // autorização da 1ª. As rules do Firestore só aceitam lançamento NOVO com a
+  // marca se elas tiverem a regra de herança (VISA/firestore.rules,
+  // lanc360AutorizacaoHerdada); sem ela, a tela regrava com false e essas
+  // repetições aguardam a chefia (a decisão do documento as autoriza juntas).
+  async function salvarInspecao360({ insp, calc, existente, usuario, herdarAutorizacao = true }) {
     if (existente) {
       const decidido = await lancamentoDecidido360(existente);
       if (decidido) throw new Error(msgDecidida360(decidido));
@@ -580,7 +585,7 @@
                 window.autorizacaoTerceiroVigente(atual, data.fiscais_participantes)) {
               autorizacaoRep1 = { id, doc: atual };
             }
-          } else if (autorizacaoRep1 && data.status === 'pendente' &&
+          } else if (herdarAutorizacao && autorizacaoRep1 && data.status === 'pendente' &&
                      !(atual && atual.terceiro_autorizado === true)) {
             const src = autorizacaoRep1.doc;
             data.status = 'enviado';
@@ -664,6 +669,8 @@
     await window.db_gravarInsp360({ inspecao, novaInspecao: !existente, criar, atualizar, remover });
     return {
       numero, mes, ano, criados: criar.length, atualizados: atualizar.length, removidos: remover.length, preservados,
+      // Repetições que herdaram a autorização do 3º fiscal (ver herdarAutorizacao).
+      herdados: criar.concat(atualizar).filter(x => x.data.terceiro_autorizado_herdado_de).length,
       // Lançamentos gravados agora (recebem o endereço do PDF depois do envio).
       idsEditaveis: criar.map(c => c.id).concat(atualizar.map(u => u.id)),
     };
