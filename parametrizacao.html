@@ -261,10 +261,10 @@
       </div>
     </div>
 
-    <!-- ── Armazenamento de Anexos (Firebase Storage) ── -->
+    <!-- ── Anexos dos Lançamentos do RMPF (Firebase Storage) — só manuais.anexo_* ── -->
     <div class="card" id="card-storage">
       <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <span>🗂️ Armazenamento de Anexos (Firebase Storage)</span>
+        <span>🗂️ Anexos dos Lançamentos do RMPF (Firebase Storage)</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-outline btn-sm" id="btn-refresh-storage">🔄 Atualizar</button>
           <button class="btn btn-outline btn-sm" id="btn-excluir-periodo-storage"
@@ -273,6 +273,12 @@
             🗑️ Excluir por Período
           </button>
         </div>
+      </div>
+
+      <div class="form-hint" style="margin:-4px 0 12px">
+        Conta só os anexos dos lançamentos do RMPF. O mesmo armazenamento (5 GB) guarda também os anexos
+        do VISA (Auditoria e Atendimentos), os PDFs do Lançamento 360 e os dados do VISA — o uso total está no
+        Console do Firebase ▸ Storage ▸ Uso. Arquivo usado por mais de um lançamento conta uma vez para cada.
       </div>
 
       <!-- Barra de uso total -->
