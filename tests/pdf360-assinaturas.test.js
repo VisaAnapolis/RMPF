@@ -207,7 +207,16 @@ test('ícone ✍️: verde completo, amarelo com falta, cinza sem PDF (só docum
   assert.equal(sandbox.assinaturas360Estado(base), 'sem');
   assert.equal(sandbox.assinaturas360Estado({ ...base, origem: 'visa_csv' }), null, 'só Lançamento 360');
   assert.match(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /class="ass360 ass360-ok"/);
-  assert.match(sandbox.assinaturas360Html(base), /PDF do 360 não anexado/);
+  assert.match(sandbox.assinaturas360Html(base), /title="Check do documento — clique para ver"/);
+  assert.doesNotMatch(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /[Aa]ssina/);
+  // Janela ✍️: só ✅/❌, nomes e horários, sem explicações nem selo.
+  const falta = P.resumoAssinaturas(LEITURA, CTX);
+  const corpo = sandbox._ass360CorpoHtml({ ...base, assinaturas_360: { ...falta, confere: { numero: true, cnpj: false, data: true } } });
+  assert.doesNotMatch(corpo, /[Aa]ssina|não encontrada|conferir no PDF|Conferência automática|🔏|Também no PDF/);
+  assert.match(corpo, /CNPJ não confere/);
+  assert.doesNotMatch(corpo, /nº confere|data confere/);
+  assert.doesNotMatch(sandbox._ass360CorpoHtml({ ...base, assinaturas_360: { ...completo, confere: { numero: true, cnpj: true, data: true } } }), /confere/);
+  assert.match(sandbox._ass360CorpoHtml(base), /^<p[^>]*>PDF não anexado\.<\/p>$/);
   // Assinatura digital: tipo (gov.br / ICP-Brasil / outro) e motivo.
   assert.match(sandbox._certHtml360({ tipo: 'govbr', ac: 'AC Final Teste', aviso: 'raiz não confirmada pelo app' }, 'ok'),
     /🔏 gov\.br \(AC Final Teste\).*raiz não confirmada/);
