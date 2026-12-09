@@ -1,7 +1,8 @@
 // tests/anexo-preparo.test.js — preparo do anexo do lançamento manual
 // (js/anexo-preparo.js): tipo e tamanho conferidos na escolha, foto reduzida
-// a JPEG, PDF intacto e limites (PDF 10 MB, imagem 2 MB) aplicados ao arquivo
-// já preparado.
+// a JPEG, PDF escaneado comprimido (PdfEscaneado injetado), PDF com texto
+// intacto e limites (PDF 5 MB, escaneado 2 MB, imagem 2 MB, OPF/SRV/CUR 2 MB)
+// aplicados ao arquivo já preparado.
 //
 // Rodar: `node --test tests/` (Node ≥ 20, sem dependências). A regravação da
 // imagem (canvas) só existe no navegador: aqui ela é injetada.
@@ -45,9 +46,13 @@ test('nomeJpg troca a extensão (ou acrescenta)', () => {
   assert.equal(AP.nomeJpg('.oculto'), '.oculto.jpg');
 });
 
-test('limites estritamente menores: PDF 10 MB (= Storage rules), imagem 2 MB', () => {
-  assert.equal(AP.erroTamanho(10 * MB - 1, false), null);
-  assert.match(AP.erroTamanho(10 * MB, false), /limite para PDF é 10 MB/);
+test('limites estritamente menores: PDF 5 MB, escaneado 2 MB, imagem 2 MB (rules seguem em 10 MB)', () => {
+  assert.equal(AP.MAX_RULES, 10 * MB);
+  assert.equal(AP.erroTamanho(5 * MB - 1, false), null);
+  assert.match(AP.erroTamanho(5 * MB, false), /limite para PDF é 5 MB/);
+  assert.equal(AP.erroTamanho(2 * MB - 1, false, 'escaneado'), null);
+  assert.match(AP.erroTamanho(2 * MB, false, 'escaneado'), /limite para PDF escaneado é 2 MB/);
+  assert.match(AP.erroTamanho(2 * MB, false, 'escaneado'), /PDF gerado/);
   assert.equal(AP.erroTamanho(2 * MB - 1, true), null);
   assert.match(AP.erroTamanho(2 * MB, true), /limite para imagens é 2 MB/);
   assert.match(AP.erroTamanho(3 * MB, true, 'reduzida'), /mesmo depois de reduzida/);
@@ -64,22 +69,125 @@ test('sem arquivo, vazio ou tipo não aceito: recusa', async () => {
   assert.match(xls.erro, /PDF ou imagem/);
 });
 
-test('PDF segue intacto (sem regravar), com limite de 10 MB', async () => {
+test('PDF sem o leitor de PDF (sem rede) segue intacto, com limite de 5 MB', async () => {
   let chamou = false;
   const regravar = async () => { chamou = true; return null; };
   const pdf = arq('relatorio.pdf', 'application/pdf', 3 * MB);
-  const r = await AP.prepararAnexo(pdf, { regravar });
+  const r = await AP.prepararAnexo(pdf, { regravar, pdf: null });
   assert.equal(r.ok, true);
   assert.equal(r.arquivo, pdf);
   assert.equal(r.reduzido, false);
   assert.equal(chamou, false);
 
-  const grande = await AP.prepararAnexo(arq('grande.pdf', 'application/pdf', 11 * MB), { regravar });
+  const grande = await AP.prepararAnexo(arq('grande.pdf', 'application/pdf', 6 * MB), { regravar, pdf: null });
   assert.equal(grande.ok, false);
-  assert.match(grande.erro, /PDF tem 11 MB e o limite para PDF é 10 MB/);
+  assert.match(grande.erro, /PDF tem 6,0 MB e o limite para PDF é 5 MB/);
 
-  const quase = await AP.prepararAnexo(arq('ok.pdf', 'application/pdf', 9 * MB), { regravar });
+  const quase = await AP.prepararAnexo(arq('ok.pdf', 'application/pdf', 4.5 * MB), { regravar, pdf: null });
   assert.equal(quase.ok, true);   // PDF não cai no limite de imagem
+});
+
+// Dublê do PdfEscaneado: analisar() devolve `info`; comprimir() devolve
+// `saida` bytes (ou falha). decidir/vale são os de verdade.
+const PE = require('../js/pdf-escaneado.js');
+function pdfDuble(info, saida) {
+  const chamadas = { analisar: 0, comprimir: 0 };
+  return {
+    chamadas,
+    decidir: PE.decidir, vale: PE.vale,
+    analisar: async buf => { chamadas.analisar++; return Object.assign({ bytes: buf.byteLength }, info); },
+    comprimir: async () => {
+      chamadas.comprimir++;
+      if (saida == null) throw new Error('sem jsPDF');
+      return { blob: new Blob([new Uint8Array(saida)], { type: 'application/pdf' }), paginas: info.paginas };
+    },
+  };
+}
+
+test('PDF escaneado pesado: trocado pela cópia comprimida, com explicação didática', async () => {
+  const d = pdfDuble({ paginas: 2, escaneado: true, assinado: false }, 900 * 1024);
+  const r = await AP.prepararAnexo(arq('scan.pdf', 'application/pdf', 8.2 * MB), { pdf: d });
+  assert.equal(r.ok, true);
+  assert.equal(r.reduzido, true);
+  assert.equal(r.escaneado, true);
+  assert.equal(r.arquivo.name, 'scan.pdf');
+  assert.equal(r.arquivo.type, 'application/pdf');
+  assert.equal(r.arquivo.size, 900 * 1024);
+  assert.match(r.descricao, /foto do papel/);
+  assert.match(r.descricao, /compactou este PDF/);
+  assert.match(r.descricao, /perder um pouco da qualidade/);
+  assert.match(r.descricao, /compactou este PDF \(8,2 MB → 0,88 MB\) e as páginas/);
+  assert.match(r.descricao, /O ideal é sempre o PDF gerado/);
+});
+
+test('PDF escaneado: cópia ainda ≥ 2 MB é recusada, sugerindo o PDF gerado', async () => {
+  const d = pdfDuble({ paginas: 20, escaneado: true }, 3 * MB);
+  const r = await AP.prepararAnexo(arq('livro.pdf', 'application/pdf', 4.9 * MB), { pdf: d });
+  assert.equal(r.ok, false);
+  assert.match(r.erro, /mesmo compactado, ficou com 3,0 MB/);
+  assert.match(r.erro, /limite para PDF escaneado é 2 MB/);
+});
+
+test('PDF escaneado sem compressão possível: limite de 2 MB no original', async () => {
+  const semJsPdf = pdfDuble({ paginas: 3, escaneado: true }, null);
+  const grande = await AP.prepararAnexo(arq('s.pdf', 'application/pdf', 3 * MB), { pdf: semJsPdf });
+  assert.equal(grande.ok, false);
+  assert.match(grande.erro, /PDF escaneado/);
+  const pequeno = await AP.prepararAnexo(arq('s.pdf', 'application/pdf', 1.5 * MB), { pdf: semJsPdf });
+  assert.equal(pequeno.ok, true);
+  assert.equal(pequeno.reduzido, false);
+  assert.equal(pequeno.escaneado, true);
+  assert.match(pequeno.descricao, /PDF gerado/);
+
+  const semGanho = pdfDuble({ paginas: 3, escaneado: true }, 1.45 * MB);   // só 3% menor
+  const r = await AP.prepararAnexo(arq('s.pdf', 'application/pdf', 1.5 * MB), { pdf: semGanho });
+  assert.equal(r.reduzido, false);
+});
+
+test('PDF com texto ou assinado: nunca comprimido, limite de 5 MB', async () => {
+  const texto = pdfDuble({ paginas: 1, escaneado: false }, 10);
+  const r1 = await AP.prepararAnexo(arq('t.pdf', 'application/pdf', 4 * MB), { pdf: texto });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.reduzido, false);
+  assert.equal(texto.chamadas.comprimir, 0);
+
+  const assinado = pdfDuble({ paginas: 1, escaneado: true, assinado: true }, 10);
+  const r2 = await AP.prepararAnexo(arq('x_assinado.pdf', 'application/pdf', 4 * MB), { pdf: assinado });
+  assert.equal(r2.ok, true);                // assinado escaneado: vale o limite de 5 MB
+  assert.equal(r2.reduzido, false);
+  assert.equal(assinado.chamadas.comprimir, 0);
+});
+
+test('PDF leve (< 250 KB) nem é analisado; falha na análise = PDF comum', async () => {
+  const d = pdfDuble({ paginas: 1, escaneado: true }, 10);
+  await AP.prepararAnexo(arq('l.pdf', 'application/pdf', 200 * 1024), { pdf: d });
+  assert.equal(d.chamadas.analisar, 0);
+  const quebra = { analisar: async () => { throw new Error('sem rede'); }, decidir: PE.decidir, vale: PE.vale, comprimir: async () => null };
+  const r = await AP.prepararAnexo(arq('q.pdf', 'application/pdf', 3 * MB), { pdf: quebra });
+  assert.equal(r.ok, true);
+  assert.equal(r.escaneado, undefined);
+});
+
+test('erroLimiteTipo: OPF, SRV e CUR até 2 MB; PLT e outros sem limite próprio', () => {
+  assert.equal(AP.erroLimiteTipo(2 * MB - 1, 'OPF'), null);
+  assert.match(AP.erroLimiteTipo(2 * MB, 'OPF'), /Operações fiscais \(OPF\) o limite é 2 MB/);
+  assert.match(AP.erroLimiteTipo(3 * MB, 'srv'), /\(SRV\)/);
+  assert.match(AP.erroLimiteTipo(3 * MB, 'CUR'), /\(CUR\)/);
+  assert.equal(AP.erroLimiteTipo(4 * MB, 'PLT'), null);
+  assert.equal(AP.erroLimiteTipo(4 * MB, null), null);
+});
+
+test('prepararAnexo com tipo: aplica o limite do tipo ao arquivo já preparado', async () => {
+  const pdf = arq('r.pdf', 'application/pdf', 3 * MB);
+  const opf = await AP.prepararAnexo(pdf, { pdf: null, tipo: 'OPF' });
+  assert.equal(opf.ok, false);
+  assert.match(opf.erro, /OPF/);
+  const plt = await AP.prepararAnexo(pdf, { pdf: null, tipo: 'PLT' });
+  assert.equal(plt.ok, true);
+  // escaneado comprimido abaixo de 2 MB passa no OPF
+  const d = pdfDuble({ paginas: 2, escaneado: true }, 700 * 1024);
+  const ok = await AP.prepararAnexo(arq('s.pdf', 'application/pdf', 8 * MB), { pdf: d, tipo: 'OPF' });
+  assert.equal(ok.ok, true);
 });
 
 test('GIF segue intacto (animação não passa por canvas), com limite de imagem', async () => {

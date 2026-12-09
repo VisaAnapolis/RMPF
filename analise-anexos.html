@@ -105,9 +105,20 @@
         <div class="aa-grade" id="g-fotos-amostra"></div>
 
         <h2 class="aa-h">📄 PDFs — os maiores</h2>
-        <p class="aa-nota">PDF não é reduzido no envio (só limitado a 10 MB). A 1ª página é desenhada aqui (pdf.js);
+        <p class="aa-nota">Desde dez/2026 o PDF escaneado é comprimido no envio (até 2 MB) e o PDF com texto vai até 5 MB;
+          os anteriores seguem como foram enviados. A 1ª página é desenhada aqui (pdf.js);
           "escaneado" = página sem texto, só imagem (foto/scanner — o tipo que dá para comprimir). Clique para abrir.</p>
         <div class="aa-grade" id="g-pdfs"></div>
+
+        <h2 class="aa-h">🧾 PDFs escaneados × com texto, por tipo de atividade</h2>
+        <p class="aa-nota">Baixa e lê <strong>todos</strong> os PDFs da seleção (as 3 primeiras páginas de cada), 2 de cada vez —
+          pode levar alguns minutos. "Comprimível" = escaneado, não assinado, com 250 KB ou mais por página: é o que a
+          página de recompactação troca (o ganho exato aparece no "Simular" de lá).</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-outline" id="btn-classificar">🧾 Classificar os PDFs desta seleção</button>
+          <span id="classif-status" style="font-size:.85rem;color:var(--cinzaT)"></span>
+        </div>
+        <div class="aa-wrap"><table class="aa-tab" id="t-classe"></table></div>
 
         <h2 class="aa-h">👤 Por fiscal</h2>
         <div class="aa-wrap"><table class="aa-tab" id="t-fiscal"></table></div>
@@ -131,6 +142,7 @@
 <script src="js/firebase-config.js"></script>
 <script src="js/version.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/pdf-escaneado.js"></script>
 <script src="js/analise-anexos.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
@@ -191,8 +203,8 @@
         <div class="aa-sub">${t.pdf.count} arquivo(s) · média ${media(t.pdf)} · mediana ${fb(t.pdf.mediana)} · maior ${fb(t.pdf.max)}</div></div>
       <div class="aa-card"><div class="aa-num">${fb(t.foto.bytes)}</div><div class="aa-rot">🖼️ Fotos (${pct(t.foto.bytes, t.total.bytes)} do volume)</div>
         <div class="aa-sub">${t.foto.count} arquivo(s) · média ${media(t.foto)} · mediana ${fb(t.foto.mediana)} · maior ${fb(t.foto.max)}</div></div>
-      <div class="aa-card"><div class="aa-num" style="color:#2e7d32">${reduzidas}</div><div class="aa-rot">Fotos já recompactadas</div>
-        <div class="aa-sub">pela página de recompactação (…_reduzida.jpg)${t.outro.count ? ` · ${t.outro.count} de outro tipo (${fb(t.outro.bytes)})` : ''}</div></div>`;
+      <div class="aa-card"><div class="aa-num" style="color:#2e7d32">${reduzidas}</div><div class="aa-rot">Anexos já recompactados</div>
+        <div class="aa-sub">pela página de recompactação (…_reduzida.jpg / …_reduzido.pdf)${t.outro.count ? ` · ${t.outro.count} de outro tipo (${fb(t.outro.bytes)})` : ''}</div></div>`;
 
     const w = e => (t.total.bytes ? e.bytes / t.total.bytes * 100 : 0).toFixed(2);
     document.getElementById('pilha').innerHTML = `
@@ -237,6 +249,7 @@
     });
 
     desenharPdfs();
+    desenharClasses(itens);
 
     // Por fiscal / atividade.
     const tabGrupo = (campo, rot) =>
@@ -268,22 +281,62 @@
         <td>${AA.rotuloComp(i.comp)}</td><td>${escHtml(i.fiscal)}</td><td>${escHtml(i.atividade)}</td></tr>`).join('') + '</tbody>';
   }
 
-  // ── Miniatura da 1ª página dos PDFs (pdf.js, o mesmo do pdf360-assinaturas) ──
-  const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  let _pdfjs = null, _geracao = 0;
-  function carregarPdfjs() {
-    if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; return Promise.resolve(window.pdfjsLib); }
-    if (_pdfjs) return _pdfjs;
-    _pdfjs = new Promise((ok, falha) => {
-      const sc = document.createElement('script');
-      sc.src = PDFJS_URL;
-      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; ok(window.pdfjsLib); };
-      sc.onerror = () => { _pdfjs = null; falha(new Error('pdf.js não carregou')); };
-      document.head.appendChild(sc);
-    });
-    return _pdfjs;
+  // ── Miniatura da 1ª página dos PDFs (pdf.js, carregado por js/pdf-escaneado.js) ──
+  let _geracao = 0;
+  const carregarPdfjs = () => window.PdfEscaneado.carregarPdfJs();
+
+  // ── Classificação de todos os PDFs da seleção ──
+  const _classes = {};   // path → {classe, paginas}; sobrevive à troca de filtro
+  function desenharClasses(itens) {
+    const r = AA.porClassePdf(itens, _classes, window.PdfEscaneado.MIN_KB_POR_PAGINA);
+    const tab = document.getElementById('t-classe');
+    if (!r.total.total.count) { tab.innerHTML = ''; return; }
+    const linha = (l, forte) => `<tr${forte ? ' style="font-weight:700"' : ''}><td>${escHtml(l.chave)}</td>
+      <td class="num">${cel(l.escaneado)}</td><td class="num">${cel(l.texto)}</td><td class="num">${cel(l.assinado)}</td>
+      <td class="num">${l.erro.count || '—'}</td><td class="num">${pct(l.escaneado.bytes, l.total.bytes)}</td>
+      <td class="num" style="color:#c62828">${cel(l.comprimivel)}</td></tr>`;
+    tab.innerHTML = `<thead><tr><th>Tipo de atividade</th><th class="num">Escaneados</th><th class="num">Com texto</th>
+      <th class="num">Assinados</th><th class="num">Não lidos</th><th class="num">% escaneado (volume)</th><th class="num">Comprimível</th></tr></thead><tbody>` +
+      r.linhas.map(l => linha(l)).join('') + linha(r.total, true) + '</tbody>';
   }
+
+  document.getElementById('btn-classificar').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-classificar');
+    const st = document.getElementById('classif-status');
+    const comp = document.getElementById('f-comp').value;
+    const itens = comp ? _todos.filter(i => i.comp === comp) : _todos;
+    const porPath = new Map();
+    itens.filter(i => i.tipo === 'pdf' && i.url && !_classes[i.path]).forEach(i => porPath.set(i.path, i));
+    const fila = [...porPath.values()];
+    const vol = fila.reduce((s, i) => s + i.bytes, 0);
+    if (!fila.length) { desenharClasses(itens); st.textContent = 'Todos os PDFs desta seleção já foram classificados.'; return; }
+    if (!confirm(`Baixar e ler ${fila.length} PDF(s) (~${fb(vol)})?`)) return;
+    btn.disabled = true;
+    const total = fila.length;
+    let feitos = 0;
+    const trabalhador = async () => {
+      while (fila.length) {
+        const i = fila.shift();
+        try {
+          const r = await fetch(i.url);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const a = await window.PdfEscaneado.analisar(await r.arrayBuffer());
+          _classes[i.path] = { classe: a.assinado ? 'assinado' : a.escaneado ? 'escaneado' : 'texto', paginas: a.paginas };
+        } catch (e) {
+          _classes[i.path] = { classe: 'erro', paginas: 0 };
+        }
+        st.textContent = `Lendo… ${++feitos}/${total}`;
+        if (feitos % 10 === 0) desenharClasses(itens);
+      }
+    };
+    try {
+      await Promise.all([1, 2].map(trabalhador));
+      st.textContent = `${total} PDF(s) lidos.`;
+    } finally {
+      btn.disabled = false;
+      desenharClasses(itens);
+    }
+  });
 
   async function miniaturaPdf(el, ger) {
     const info = document.getElementById(el.dataset.info);

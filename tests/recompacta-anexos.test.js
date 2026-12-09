@@ -97,3 +97,30 @@ test('original que não apaga: trocado, com aviso; já inexistente conta como ok
   const r2 = await RA.trocarArquivo(grupo(['m1']), opsFake({ apagar: 'anexos/m1/IMG_1.jpeg', codigo: 'storage/object-not-found' }));
   assert.equal(r2.status, 'ok');
 });
+
+test('PDF escaneado: candidato pela extensão, caminho _reduzido.pdf', () => {
+  assert.equal(RA.ehPdfCandidato('Relatorio.PDF'), true);
+  assert.equal(RA.ehPdfCandidato('foto.jpg'), false);
+  assert.equal(RA.caminhoReduzido('anexos/abc/scan.pdf', 'pdf'), 'anexos/abc/scan_reduzido.pdf');
+  assert.equal(RA.caminhoReduzido('anexos/abc/scan.pdf'), 'anexos/abc/scan_reduzida.jpg');   // padrão = foto
+});
+
+test('agruparPorArquivo guarda o tamanho gravado (pré-filtro dos PDFs)', () => {
+  const g = RA.agruparPorArquivo([{ id: 'm1', data: { anexo_path: 'anexos/m1/a.pdf', anexo_url: 'u', anexo_bytes: 900000 } }]);
+  assert.equal(g[0].bytes, 900000);
+});
+
+test('troca de PDF: application/pdf, nome original mantido', async () => {
+  const metas = [], camposVistos = [];
+  const ops = {
+    enviar: async (path, blob, meta) => { metas.push([path, meta.contentType]); return 'url-nova'; },
+    atualizar: async (id, campos) => { camposVistos.push(campos); },
+    apagar: async () => {},
+  };
+  const r = await RA.trocarArquivo({ path: 'anexos/m1/scan.pdf', nome: 'scan.pdf', formato: 'pdf', docIds: ['m1'],
+    bytesOriginal: 8600000, blob: { size: 900000 } }, ops);
+  assert.equal(r.status, 'ok');
+  assert.deepEqual(metas, [['anexos/m1/scan_reduzido.pdf', 'application/pdf']]);
+  assert.equal(camposVistos[0].anexo_nome, 'scan.pdf');
+  assert.equal(camposVistos[0].anexo_bytes, 900000);
+});

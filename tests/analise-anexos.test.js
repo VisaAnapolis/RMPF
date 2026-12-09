@@ -82,3 +82,32 @@ test('fmtBytes e rotuloComp', () => {
   assert.equal(AA.fmtBytes(96.9 * MB), '96,9 MB');
   assert.equal(AA.rotuloComp('2026-11'), 'nov/26');
 });
+
+test('normalizar marca PDF recompactado (_reduzido.pdf) como reduzido', () => {
+  const its = AA.normalizar([{ id: 'p', data: { anexo_path: 'anexos/p/scan_reduzido.pdf', anexo_bytes: 1000, anexo_nome: 'scan.pdf' } }]);
+  assert.equal(its[0].reduzida, true);
+  assert.equal(its[0].tipo, 'pdf');
+});
+
+test('porClassePdf: escaneado × texto × assinado por atividade, com volume comprimível', () => {
+  const it = (path, bytes, atividade, tipo = 'pdf') => ({ path, bytes, atividade, tipo });
+  const itens = [
+    it('a.pdf', 8 * 1024 * 1024, 'OPF'), it('b.pdf', 300 * 1024, 'OPF'), it('c.pdf', 100 * 1024, 'SRV'),
+    it('d.pdf', 2 * 1024 * 1024, 'SRV'), it('e.jpg', 500 * 1024, 'SRV', 'foto'), it('f.pdf', 1024, 'CUR'),
+  ];
+  const classes = {
+    'a.pdf': { classe: 'escaneado', paginas: 2 },     // 4 MB/pág. → comprimível
+    'b.pdf': { classe: 'escaneado', paginas: 3 },     // 100 KB/pág. → não
+    'c.pdf': { classe: 'texto', paginas: 1 },
+    'd.pdf': { classe: 'assinado', paginas: 1 },
+  };                                                  // f.pdf sem classe: fica de fora
+  const r = AA.porClassePdf(itens, classes, 250);
+  assert.deepEqual(r.linhas.map(l => l.chave), ['OPF', 'SRV']);
+  assert.equal(r.linhas[0].escaneado.count, 2);
+  assert.equal(r.linhas[0].comprimivel.count, 1);
+  assert.equal(r.linhas[0].comprimivel.bytes, 8 * 1024 * 1024);
+  assert.equal(r.linhas[1].texto.count, 1);
+  assert.equal(r.linhas[1].assinado.count, 1);
+  assert.equal(r.total.total.count, 4);
+  assert.equal(r.total.comprimivel.count, 1);
+});
