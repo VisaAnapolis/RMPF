@@ -83,8 +83,52 @@ async function decidirManuais(itens) {
   });
 }
 
+// Apaga do Storage o arquivo de anexo de lançamentos JÁ EXCLUÍDOS, se nenhum
+// outro lançamento citar o mesmo caminho (a recompactação e a migração de
+// e-mail podem deixar dois lançamentos no mesmo arquivo). Best effort: falha
+// aqui nunca desfaz a exclusão — no máximo fica um órfão, que o workflow
+// "Conciliar anexos" do VISA encontra. Até dez/2026 a exclusão deixava SEMPRE
+// o arquivo (09/12/2026: ~130 MB a mais em anexos/ do que os cards somavam).
+// Páginas sem o SDK de Storage (Ocorrências, Dashboard…) o carregam na hora.
+let _storageSdk = null;
+function garantirStorageSdk() {
+  if (typeof firebase.storage === 'function') return Promise.resolve();
+  if (!_storageSdk) {
+    _storageSdk = new Promise((ok, falha) => {
+      const s = document.createElement('script');
+      s.src = 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js';
+      s.onload = () => ok();
+      s.onerror = () => { _storageSdk = null; falha(new Error('SDK do Storage não carregou')); };
+      document.head.appendChild(s);
+    });
+  }
+  return _storageSdk;
+}
+
+async function apagarAnexosSemUso(paths) {
+  let apagados = 0;
+  const lista = [...new Set((paths || []).filter(Boolean))];
+  if (!lista.length) return 0;
+  try { await garantirStorageSdk(); } catch (e) { console.warn('[anexo] arquivos ficam no Storage:', e && e.message); return 0; }
+  for (const p of lista) {
+    try {
+      const outros = await window.db.collection('manuais').where('anexo_path', '==', p).limit(1).get();
+      if (!outros.empty) continue;
+      await firebase.storage().ref(p).delete();
+      apagados++;
+    } catch (e) {
+      if (!(e && e.code === 'storage/object-not-found')) console.warn('[anexo] não removido do Storage:', p, e);
+    }
+  }
+  return apagados;
+}
+
 async function deleteManual(id) {
-  await window.db.collection('manuais').doc(id).delete();
+  const ref = window.db.collection('manuais').doc(id);
+  let path = null;
+  try { const s = await ref.get(); path = s.exists ? (s.data() || {}).anexo_path || null : null; } catch (_) { path = null; }
+  await ref.delete();
+  if (path) await apagarAnexosSemUso([path]);
 }
 
 // ── Ocorrências ──────────────────────────────────────────
@@ -1404,6 +1448,7 @@ async function deleteLancamentosDia(fiscalEmail, dataISO) {
     if (count % BATCH_SIZE === 0) { await batch.commit(); batch = window.db.batch(); }
   }
   if (count > 0) await batch.commit();
+  await apagarAnexosSemUso(docs.map(d => d.anexo_path));
   return count;
 }
 
