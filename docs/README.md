@@ -33,6 +33,11 @@ O `pages-corporativo.yml` roda **no repositório corporativo** com o
 `MIRROR_PAT` expirou em ago/2026 e congelou o site; corrigido na v1.36.0).
 Anexos (PDF/imagem) vão para o Firebase Storage; o CORS do bucket está em
 `cors.json` (instrução no `README.md` da raiz).
+O card de anexos da Parametrização compara os anexos do RMPF com uma **cota
+de 500 MB** (`COTA_ANEXOS_RMPF`), não com os 5 GB do bucket — o VISA tem outra
+cota de 500 MB para os anexos dele (decisão de 09/12/2026; detalhes no VISA,
+`docs/anexos-visa-armazenamento.md`). A linha "Armazenamento total do projeto"
+vem de `data/uso_storage.json`, medido 1×/dia pelo `sync-storage.yml` do VISA.
 
 ## 3. De onde vêm os pontos
 
