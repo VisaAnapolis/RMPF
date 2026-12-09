@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Recompactar Imagens Anexadas — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .log-box {
+      background: #0d1117; color: #c9d1d9;
+      font-family: monospace; font-size: .8rem;
+      border-radius: 8px; padding: 16px;
+      max-height: 420px; overflow-y: auto;
+      margin-top: 16px; white-space: pre-wrap;
+      line-height: 1.6; display: none;
+    }
+    .log-ok   { color: #3fb950; }
+    .log-skip { color: #d29922; }
+    .log-erro { color: #f85149; }
+    .log-info { color: #58a6ff; }
+    .resumo-card { background: var(--cinzaL); border-radius: 8px; padding: 18px 20px; margin: 16px 0; }
+    .resumo-grid { display: flex; gap: 32px; flex-wrap: wrap; }
+    .resumo-num { font-size: 1.6rem; font-weight: 700; color: var(--azul); }
+    .resumo-rot { font-size: .8rem; color: var(--cinzaT); }
+    .tab-wrap { max-height: 420px; overflow: auto; margin-top: 12px; }
+    .tab-wrap table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+    .tab-wrap th, .tab-wrap td { padding: 4px 8px; border-bottom: 1px solid var(--cinzaL); text-align: left; }
+    .tab-wrap td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .acao-trocar { color: #1a7f37; font-weight: 600; }
+    .acao-manter { color: #9a6700; }
+    .acao-erro   { color: var(--verm); }
+    .aviso { background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Recompactar imagens anexadas</div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">🗜️ Recompactar Imagens Já Anexadas</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        Aplica às imagens que <strong>já estão</strong> no Storage a mesma redução dos anexos novos (v1.56.0):
+        JPEG, lado maior até <strong>2000 px</strong>, qualidade 0,80 — só quando a cópia fica
+        <strong>ao menos 10% menor</strong>. <strong>PDF e GIF não entram.</strong>
+        Uso único (dez/2026). Ver <code>js/recompacta-anexos.js</code>.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="aviso">
+        ⚠️ <strong>Irreversível:</strong> depois de cada troca, o <strong>original é apagado</strong> do Storage
+        (decisão de 09/12/2026). Mexe em lançamentos de qualquer status, inclusive homologados e fechados —
+        só nos campos do anexo; pontos, status e <code>updated_at</code> não mudam.
+        Deixe esta aba aberta até o fim; se fechar no meio, rode de novo: o que já foi trocado não ganha 10% e é pulado.
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-outline" id="btn-simular">🔍 Simular (baixa e mede, sem gravar)</button>
+        <button class="btn btn-danger" id="btn-executar" style="display:none">🗜️ Executar e apagar originais</button>
+        <span id="progresso" style="font-size:.85rem;color:var(--cinzaT)"></span>
+      </div>
+
+      <div id="resumo" style="display:none" class="resumo-card">
+        <div class="resumo-grid">
+          <div><div class="resumo-num" id="r-imagens">0</div><div class="resumo-rot">Imagens anexadas</div></div>
+          <div><div class="resumo-num" id="r-trocar">0</div><div class="resumo-rot">Serão trocadas</div></div>
+          <div><div class="resumo-num" id="r-antes">0</div><div class="resumo-rot">Tamanho atual (das trocadas)</div></div>
+          <div><div class="resumo-num" id="r-depois">0</div><div class="resumo-rot">Depois</div></div>
+          <div><div class="resumo-num" id="r-libera">0</div><div class="resumo-rot">Espaço liberado</div></div>
+          <div><div class="resumo-num" id="r-manter" style="color:#9a6700">0</div><div class="resumo-rot">Ficam como estão</div></div>
+          <div><div class="resumo-num" id="r-erro" style="color:var(--verm)">0</div><div class="resumo-rot">Erros na leitura</div></div>
+        </div>
+      </div>
+
+      <div class="tab-wrap" id="tab-wrap" style="display:none">
+        <table>
+          <thead><tr><th>Arquivo</th><th>Comp.</th><th>Lanç.</th><th class="num">Atual</th><th class="num">Reduzida</th><th class="num">Ganho</th><th>Ação</th></tr></thead>
+          <tbody id="tab-corpo"></tbody>
+        </table>
+      </div>
+
+      <div class="log-box" id="log"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calculo.js"></script>
+<script src="js/firestore.js"></script>
+<script src="js/anexo-preparo.js"></script>
+<script src="js/recompacta-anexos.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/acesso-log.js"></script>
+<script src="js/guard.js"></script>
+<script>
+  const RA = window.RecompactaAnexos;
+  let _itens = null;   // resultado da última simulação (com a cópia reduzida em memória)
+
+  function buildSidebar(perfil) {
+    const links = perfil === 'Administrador' ? [
+      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
+      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
+      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
+      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
+    ] : [];
+    document.getElementById('sidebar').innerHTML = links.map(l =>
+      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  const logBox = document.getElementById('log');
+  function log(msg, cls = '') {
+    logBox.style.display = 'block';
+    const span = document.createElement('span');
+    if (cls) span.className = cls;
+    span.textContent = msg + '\n';
+    logBox.appendChild(span);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  const mb = b => window.AnexoPreparo.fmtMB(b || 0);
+  const progresso = t => { document.getElementById('progresso').textContent = t || ''; };
+
+  // Evita fechar a aba no meio da execução.
+  let _executando = false;
+  window.addEventListener('beforeunload', e => { if (_executando) { e.preventDefault(); e.returnValue = ''; } });
+
+  function desenharTabela(itens) {
+    const ordem = { trocar: 0, manter: 1, erro: 2 };
+    const linhas = [...itens].sort((a, b) => (ordem[a.acao] - ordem[b.acao]) || ((b.bytesOriginal || 0) - (a.bytesOriginal || 0)));
+    document.getElementById('tab-corpo').innerHTML = linhas.map(it => {
+      const ganho = it.blob && it.bytesOriginal ? ((1 - it.blob.size / it.bytesOriginal) * 100).toFixed(0) + '%' : '—';
+      const rot = it.acao === 'trocar' ? '<span class="acao-trocar">trocar</span>'
+        : it.acao === 'manter' ? `<span class="acao-manter">manter</span> <small>${escHtml(it.motivo || '')}</small>`
+        : `<span class="acao-erro">erro</span> <small>${escHtml(it.motivo || '')}</small>`;
+      return `<tr><td title="${escHtml(it.path)}">${escHtml(it.nome)}</td><td>${escHtml(it.competencias.join(', '))}</td>` +
+        `<td class="num">${it.docIds.length}</td><td class="num">${it.bytesOriginal ? mb(it.bytesOriginal) : '—'}</td>` +
+        `<td class="num">${it.blob ? mb(it.blob.size) : '—'}</td><td class="num">${ganho}</td><td>${rot}</td></tr>`;
+    }).join('');
+    document.getElementById('tab-wrap').style.display = '';
+  }
+
+  function desenharResumo(itens) {
+    const trocar = itens.filter(i => i.acao === 'trocar');
+    const antes = trocar.reduce((s, i) => s + i.bytesOriginal, 0);
+    const depois = trocar.reduce((s, i) => s + i.blob.size, 0);
+    document.getElementById('r-imagens').textContent = itens.length;
+    document.getElementById('r-trocar').textContent = trocar.length;
+    document.getElementById('r-antes').textContent = mb(antes);
+    document.getElementById('r-depois').textContent = mb(depois);
+    document.getElementById('r-libera').textContent = mb(antes - depois);
+    document.getElementById('r-manter').textContent = itens.filter(i => i.acao === 'manter').length;
+    document.getElementById('r-erro').textContent = itens.filter(i => i.acao === 'erro').length;
+    document.getElementById('resumo').style.display = '';
+    return { trocar: trocar.length, libera: antes - depois };
+  }
+
+  // ── Simulação: lista, baixa e regrava (em memória), sem gravar nada ──
+  async function medir(it) {
+    try {
+      const r = await fetch(it.url);
+      if (!r.ok) throw new Error(r.status === 404 ? 'arquivo não existe mais no Storage' : 'HTTP ' + r.status);
+      const original = await r.blob();
+      it.bytesOriginal = original.size;
+      if (!RA.imagemPeloTipo(original.type)) { it.acao = 'manter'; it.motivo = `não é foto (${original.type || 'tipo desconhecido'})`; return; }
+      const blob = await window.AnexoPreparo.regravarJpeg(original);
+      it.blob = blob;
+      if (RA.vale(original.size, blob.size)) it.acao = 'trocar';
+      else { it.acao = 'manter'; it.motivo = 'cópia não fica 10% menor'; it.blob = null; }
+    } catch (e) {
+      it.acao = 'erro'; it.motivo = (e && e.message) || String(e); it.blob = null;
+    }
+  }
+
+  document.getElementById('btn-simular').addEventListener('click', async () => {
+    const btnS = document.getElementById('btn-simular');
+    const btnE = document.getElementById('btn-executar');
+    btnS.disabled = true; btnE.style.display = 'none';
+    logBox.innerHTML = ''; _itens = null;
+    try {
+      log('[INFO] Lendo lançamentos com anexo…', 'log-info');
+      const snap = await db.collection('manuais').where('anexo_bytes', '>', 0).get({ source: 'server' });
+      const grupos = RA.agruparPorArquivo(snap.docs.map(d => ({ id: d.id, data: d.data() })));
+      const itens = grupos.filter(g => RA.ehImagemCandidata(g.nome) || RA.ehImagemCandidata(g.path));
+      log(`[INFO] ${snap.size} lançamento(s) com anexo · ${grupos.length} arquivo(s) · ${itens.length} imagem(ns) candidata(s).`, 'log-info');
+
+      let feitos = 0;
+      const fila = itens.slice();
+      const trabalhador = async () => {
+        while (fila.length) {
+          const it = fila.shift();
+          await medir(it);
+          progresso(`Medindo… ${++feitos}/${itens.length}`);
+        }
+      };
+      await Promise.all([1, 2, 3].map(trabalhador));
+      progresso('');
+
+      _itens = itens;
+      desenharTabela(itens);
+      const r = desenharResumo(itens);
+      log(`[INFO] Simulação concluída: ${r.trocar} imagem(ns) a trocar, liberando ${mb(r.libera)}. Nada foi gravado.`, 'log-info');
+      if (r.trocar) btnE.style.display = '';
+    } catch (e) {
+      log('[ERRO GERAL] ' + ((e && e.message) || e), 'log-erro');
+    } finally {
+      btnS.disabled = false;
+    }
+  });
+
+  // ── Execução: troca uma imagem por vez e apaga o original ──
+  document.getElementById('btn-executar').addEventListener('click', async () => {
+    const lista = (_itens || []).filter(i => i.acao === 'trocar' && i.blob);
+    if (!lista.length) return;
+    const libera = lista.reduce((s, i) => s + i.bytesOriginal - i.blob.size, 0);
+    if (!confirm(`Trocar ${lista.length} imagem(ns) pela versão reduzida e APAGAR os originais (libera ~${mb(libera)})?\n\nNão há como desfazer.`)) return;
+
+    const btnS = document.getElementById('btn-simular');
+    const btnE = document.getElementById('btn-executar');
+    btnS.disabled = true; btnE.disabled = true; _executando = true;
+    const ops = {
+      enviar: async (path, blob, meta) => {
+        const ref = firebase.storage().ref(path);
+        await ref.put(blob, meta);
+        return ref.getDownloadURL();
+      },
+      atualizar: (id, campos) => db.collection('manuais').doc(id).update(campos),
+      apagar: path => firebase.storage().ref(path).delete(),
+    };
+    const cont = { ok: 0, semApagar: 0, parcial: 0, erro: 0 };
+    let liberado = 0;
+    log(`\n[INFO] Executando ${lista.length} troca(s)…`, 'log-info');
+    try {
+      for (let k = 0; k < lista.length; k++) {
+        const it = lista[k];
+        progresso(`Trocando… ${k + 1}/${lista.length}`);
+        const r = await RA.trocarArquivo(it, ops);
+        const linha = `${it.path}  ${mb(it.bytesOriginal)} → ${mb(it.blob.size)}  (${it.docIds.length} lanç.)  ${r.msg}`;
+        if (r.status === 'ok') { cont.ok++; liberado += it.bytesOriginal - it.blob.size; log('[OK]    ' + linha, 'log-ok'); }
+        else if (r.status === 'ok-sem-apagar') { cont.semApagar++; log('[AVISO] ' + linha, 'log-skip'); }
+        else if (r.status === 'parcial') { cont.parcial++; log('[PARC.] ' + linha, 'log-skip'); }
+        else { cont.erro++; log('[ERRO]  ' + linha, 'log-erro'); }
+        if (r.status !== 'erro') { it.acao = 'feito'; it.blob = null; }
+      }
+      log(`\n[INFO] Concluído: ${cont.ok} trocada(s) com original apagado (${mb(liberado)} liberados), ` +
+          `${cont.semApagar} trocada(s) sem apagar o original, ${cont.parcial} parcial(is), ${cont.erro} erro(s).`, 'log-info');
+      if (cont.erro || cont.parcial) log('[INFO] Itens com erro ficaram como estavam. Rode a simulação de novo para tentar outra vez.', 'log-info');
+    } catch (e) {
+      log('[ERRO GERAL] ' + ((e && e.message) || e), 'log-erro');
+    } finally {
+      _executando = false;
+      progresso('');
+      btnS.disabled = false; btnE.disabled = false; btnE.style.display = 'none';
+    }
+  });
+
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (requireDev, js/guard.js)
+  requireDev(async user => {
+    buildSidebar(user.perfil);
+    document.getElementById('loading-overlay').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+  });
+</script>
+</body>
+</html>

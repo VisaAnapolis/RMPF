@@ -67,6 +67,7 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Só o desenvolvedor |
 | `corrige-opf-srv.html` | Correção pontual de nov/2026 (início do Lançamento manual do 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Só o desenvolvedor |
 | `diagnostico-360.html` | Diagnóstico do Lançamento manual do 360 (implantação da digitação, dez/2026): confere todas as regras de cada inspeção 360 do período e exporta relatório Markdown + JSON para script de correção — **somente leitura**, acesso só pela URL (`?de=AAAA-MM-DD&ate=…&c=360-…`) | Só o desenvolvedor |
+| `recompacta-anexos.html` | Recompactação **única** (dez/2026) das imagens já anexadas aos lançamentos: mesma redução dos anexos novos (JPEG ≤ 2000 px, q 0,80, só com ganho ≥ 10%; PDF/GIF fora). Simula sem gravar; ao executar, envia a cópia `…_reduzida.jpg`, reponta todos os lançamentos do arquivo e **apaga o original** (irreversível). Lógica em `js/recompacta-anexos.js` (acesso só pela URL) | Só o desenvolvedor |
 | `simula-ferias.html`, `migra-email.html`, `seed-produtividade.html` | Utilitários de manutenção/teste | Só o desenvolvedor |
 
 Desde dez/2026 as páginas fora do menu abrem **só para o usuário
