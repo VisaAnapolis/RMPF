@@ -622,7 +622,7 @@
     if (!window.db_limparPdfs360 || typeof firebase.storage !== 'function') return '';
     try {
       const r = await window.db_limparPdfs360(mes, ano);
-      return r.apagados ? `<div class="text-muted" style="font-size:.85em;margin-top:4px">📄 ${r.apagados} PDF(s) do 360 apagado(s) do armazenamento (as assinaturas conferidas ficam).</div>` : '';
+      return r.apagados ? `<div class="text-muted" style="font-size:.85em;margin-top:4px">📄 ${r.apagados} PDF(s) do 360 apagado(s) do armazenamento.</div>` : '';
     } catch (e) {
       console.warn('[Fechamento] PDFs do 360:', e && e.message);
       return '';
