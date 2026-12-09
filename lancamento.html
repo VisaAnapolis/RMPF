@@ -113,7 +113,8 @@
         <div class="form-group" id="grupo-anexo-pdf">
           <label class="form-label" for="f-pdf">Anexo (opcional, máx. 10 MB)</label>
           <input type="file" class="form-control" id="f-pdf" accept=".pdf,application/pdf,image/*">
-          <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). O upload ocorre após salvar o lançamento.</div>
+          <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos são reduzidas automaticamente. O envio ocorre após salvar o lançamento.</div>
+          <div id="anexo-status" style="display:none;margin-top:6px"></div>
           <div class="form-hint" id="anexo-atual" style="display:none"></div>
         </div>
 
@@ -154,6 +155,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/anexo-preparo.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -296,6 +298,7 @@
   // Lançamento 360: até a decisão, vale o último dado informado.
   let _redirecionando = false;   // edição salva: voltando para Meus Lançamentos
   let _edicao = null;   // documento original em edição (null = lançamento novo)
+  let _campoAnexo = null;   // AnexoPreparo.ligarCampo do #f-pdf (confere/reduz na escolha)
   const ORIGENS_NAO_MANUAIS = ['visa_csv', 'sim_csv', 'insp360', 'ocorrencia', 'ferias_visa'];
 
   // Motivo pelo qual o lançamento NÃO pode ser editado pelo fiscal, ou null.
@@ -339,6 +342,15 @@
     if (!data)    { showAlert('info', 'Falta informar a data da atividade.'); return; }
     if (!desc)    { showAlert('info', 'Falta uma breve descrição da atividade.'); return; }
     if (pontos === '') { showAlert('info', 'Falta informar os pontos.'); return; }
+
+    // Anexo: espera a conferência (e a redução da foto) do arquivo escolhido.
+    // Arquivo recusado não deixa salvar — o fiscal decide se troca o arquivo
+    // ou segue sem anexo (o campo já foi limpo).
+    const anexo = _campoAnexo ? await _campoAnexo.aguardar() : null;
+    if (anexo && !anexo.ok) {
+      showAlert('warn', `O anexo foi recusado: ${escHtml(anexo.erro)}. Escolha outro arquivo ou salve sem anexo.`);
+      return;
+    }
 
     const tabRow  = TABELA_PONTUACAO.find(r => r.item === itemNum);
     const user    = window.currentUser;
@@ -515,8 +527,10 @@
       }
 
       // ── Upload do anexo (opcional) ──────────────────────
-      const pdfInput = document.getElementById('f-pdf');
-      const pdfFile  = pdfInput && pdfInput.files[0];
+      // Na edição, o anexo anterior só sai depois que o novo subiu
+      // (uploadAnexoManual, opção `substituir`): falha no envio o preserva.
+      const pdfFile  = anexo && anexo.ok ? anexo.arquivo : null;
+      const anexoAnterior = _edicao && _edicao.anexo_path ? _edicao.anexo_path : null;
       let uploadFalhou = false;
       if (pdfFile) {
         const progressWrap  = document.getElementById('upload-pdf-progress');
@@ -525,20 +539,20 @@
         const progressLabel = document.getElementById('upload-pdf-label');
         progressWrap.style.display = '';
         try {
-          if (_edicao && _edicao.anexo_path) {
-            await db_removeAnexoManual(docId, _edicao.anexo_path);   // substitui o anterior
-          }
           await db_uploadAnexoManual(docId, pdfFile, pct => {
             progressFill.style.width = pct + '%';
             progressPct.textContent  = pct + '%';
             progressLabel.textContent = `Enviando arquivo… ${pct}%`;
-          });
+          }, { substituir: anexoAnterior, bytesOriginal: anexo.bytesOriginal });
           progressWrap.style.display = 'none';
+          _campoAnexo.limpar();
           showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}, com o anexo. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
         } catch (uploadErr) {
           progressWrap.style.display = 'none';
           uploadFalhou = true;
-          showAlert('warn', `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus Lançamentos.`);
+          showAlert('warn', anexoAnterior
+            ? `A atividade foi salva, mas o anexo novo não subiu (${escHtml(uploadErr.message)}). O anexo anterior foi mantido — tente trocá-lo de novo.`
+            : `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus Lançamentos.`);
         }
       } else {
         showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
@@ -553,6 +567,7 @@
         return;
       }
       document.getElementById('form-lancamento').reset();
+      _campoAnexo.limpar();
       document.getElementById('item-group').style.display = 'none';
       document.getElementById('f-data').value = data;
       document.getElementById('f-mes').value  = mes;
@@ -655,6 +670,8 @@
     });
     document.getElementById('btn-rascunho').addEventListener('click', () => salvar('rascunho'));
     document.getElementById('btn-enviar').addEventListener('click',   () => salvar('enviado'));
+    _campoAnexo = window.AnexoPreparo.ligarCampo(
+      document.getElementById('f-pdf'), document.getElementById('anexo-status'));
 
     const editarId = new URLSearchParams(window.location.search).get('editar');
     if (editarId) await carregarEdicao(editarId, user);
