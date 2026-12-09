@@ -74,6 +74,9 @@ async function registrarImportStateVisa(r, mes, ano, blobShas, opts) {
   }
   const runEntry = {
     tipo: opts.tipo || 'visa', ts: new Date().toISOString(),
+    // Quem rodou: 'navegador' (admin com a página aberta) ou 'github-actions'
+    // (workflow agendado auto-import-visa.yml, sem ninguém logado).
+    origem: opts.origem || 'navegador',
     dur_s: opts.dur_s != null ? opts.dur_s : null,
     leituras: opts.leituras != null ? opts.leituras : null,
     criados: (r && r.criados) || 0, atualizados: (r && r.atualizados) || 0,
@@ -227,7 +230,7 @@ async function _visaRevalidar360(user, mes, ano, state, rev360) {
     await registrarImportStateVisa(r, mes, ano, null, {
       tipo: 'revalida_360', dur_s: Math.round((Date.now() - _t0) / 1000),
       leituras: (typeof window.rmReadsSession === 'function') ? (window.rmReadsSession() - _r0) : null,
-      state, insp360Rev: rev360,
+      state, insp360Rev: rev360, origem: user.origem || 'navegador',
     });
     const reab = (r && r.reabertos_incompat) || 0;
     if (reab) {
@@ -276,11 +279,15 @@ async function _visaLiberarTerceiroAuto(comps) {
   return total;
 }
 
+// Devolve o desfecho da rodada (as páginas ignoram; o workflow agendado
+// .github/scripts/auto-import-visa.js usa para o log e o código de saída):
+//   'ocupado' | 'sem_permissao' | 'mes_fechado' | 'sem_shas' | 'sem_mudanca' |
+//   'importado' | 'em_andamento' | 'falha'
 async function verificarEImportarVISA(user) {
-  if (_visaAutoRodando) return;
-  if (!user || user.perfil !== 'Administrador') return;
+  if (_visaAutoRodando) return 'ocupado';
+  if (!user || user.perfil !== 'Administrador') return 'sem_permissao';
   if (typeof window.importarInspecoesVISA !== 'function' ||
-      typeof window.visaMesAberto !== 'function') return;
+      typeof window.visaMesAberto !== 'function') return 'sem_permissao';
 
   _visaAutoRodando = true;
   const _hoje = new Date();
@@ -295,7 +302,7 @@ async function verificarEImportarVISA(user) {
       mes = now.getMonth() + 1; ano = now.getFullYear();
     }
     _compsLiberar.unshift({ mes, ano });
-    if (!window.visaMesAberto(mes, ano)) return;
+    if (!window.visaMesAberto(mes, ano)) return 'mes_fechado';
 
     // 2. Estado salvo + marca do Lançamento 360 (1 leitura cada). Lidos ANTES
     //    dos SHAs do GitHub: a revalidação do 360 não depende dos CSVs, então
@@ -324,7 +331,7 @@ async function verificarEImportarVISA(user) {
       // Sem como saber se os CSVs mudaram: não reimporta, mas o 360 segue
       // sendo revalidado.
       if (mudou360) await _visaRevalidar360(user, mes, ano, state, rev360);
-      return;
+      return 'sem_shas';
     }
 
     // Estado no formato antigo (commit_sha / commit_sha_cnae) conta como
@@ -336,7 +343,7 @@ async function verificarEImportarVISA(user) {
       // operação fiscal, relatório técnico, ocorrência) que a importação do
       // CSV aplica na criação — sem reimportar nada.
       if (mudou360) await _visaRevalidar360(user, mes, ano, state, rev360);
-      return; // já importado para esta versão dos CSVs
+      return 'sem_mudanca'; // já importado para esta versão dos CSVs
     }
 
     // 4. Importar todos os fiscais
@@ -361,6 +368,7 @@ async function verificarEImportarVISA(user) {
         tipo: 'visa', dur_s: Math.round((Date.now() - _runT0) / 1000),
         leituras: (typeof window.rmReadsSession === 'function') ? (window.rmReadsSession() - _runR0) : null,
         state,
+        origem: (user && user.origem) || 'navegador',
         // A importação completa já inclui a revalidação do mês.
         insp360Rev: rev360,
       });
@@ -378,17 +386,19 @@ async function verificarEImportarVISA(user) {
           `lançamento do CNAE atual — confira a pontuação na Conferência.`, 'warn');
       }
       _visaAutoToastHide((reab || migr) ? 12000 : 6000);
+      return 'importado';
     } catch (e) {
       // Outro admin já está importando (lock) — sai em silêncio.
       const msg = String(e && e.message || '');
       if (/andamento/i.test(msg)) {
         _visaAutoToastHide(2000);
-        return;
+        return 'em_andamento';
       }
       console.warn('[VISA auto-import] Falha na importação automática:', msg);
       _visaAutoProgressHide();
       _visaAutoMsg('⚠️ Falha ao atualizar inspeções do VISA automaticamente.', 'warn');
       _visaAutoToastHide(8000);
+      return 'falha';
     }
   } finally {
     if (typeof window.rmSetReadContext === 'function') window.rmSetReadContext(null);

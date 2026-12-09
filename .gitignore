@@ -12,3 +12,6 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Node (dependências dos scripts dos workflows)
+node_modules/

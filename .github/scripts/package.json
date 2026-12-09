@@ -1,0 +1,12 @@
+{
+  "name": "rmpf-workflow-scripts",
+  "private": true,
+  "description": "Dependências dos scripts Node dos workflows (auto-import-visa.js).",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-admin": "14.6.0",
+    "papaparse": "5.7.1"
+  }
+}
