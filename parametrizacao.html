@@ -560,7 +560,8 @@
         <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
         <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
         <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
-          sessão do Administrador a cada ~10 min, na competência aberta e no mês corrente.</li>
+          verificação automática (8h, 12h e 17h nos dias úteis, e a cada ~1 hora com o Administrador
+          conectado), na competência aberta e no mês corrente.</li>
       </ul>
       <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
         Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
@@ -729,7 +730,7 @@ async function renderStatusImportAuto() {
     // Sexta 19h → segunda 7h são ~60 h sem rodada prevista.
     const atraso = horas > 72
       ? ' <strong style="color:var(--verm)">— há mais de 3 dias sem rodar; confira a aba Actions do GitHub</strong>' : '';
-    partes.push('🕒 <strong>Verificação automática</strong> (GitHub Actions, de hora em hora, 7h–19h, dias úteis): ' +
+    partes.push('🕒 <strong>Verificação automática</strong> (GitHub Actions, 8h, 12h e 17h, dias úteis): ' +
       `${fmt(v.ts)} — ${escHtml(STATUS[v.status] || v.status || '—')}${atraso}`);
   } else {
     partes.push('🕒 <strong>Verificação automática</strong>: o workflow agendado ainda não rodou.');

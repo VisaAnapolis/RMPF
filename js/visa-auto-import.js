@@ -2,14 +2,16 @@
 // Importação automática das inspeções do VISA para TODOS os fiscais.
 //
 // Substitui o clique manual no botão "Importar Inspeções do CVS": roda em
-// sessão de Administrador, ao carregar a página e a cada ~10 min enquanto o
+// sessão de Administrador, ao carregar a página e a cada ~1 hora enquanto o
 // admin estiver logado. Só dispara a importação pesada quando algum dos CSVs
 // mudou de fato — comparando o SHA do último commit que tocou
 // data/inspecoes.csv e data/inspecoes_cnae.csv (CNAEs extras informados pelo
 // fiscal) com o estado salvo em app_config/import_state. O lock distribuído
 // (visa_import_locks) evita execuções concorrentes entre vários admins.
 
-const VISA_AUTO_IMPORT_INTERVALO_MS = 10 * 60 * 1000; // 10 min
+// 1 hora (era 10 min até a v1.57.0). Sem ninguém logado, o workflow agendado
+// auto-import-visa.yml cobre o dia (8h, 12h e 17h, dias úteis).
+const VISA_AUTO_IMPORT_INTERVALO_MS = 60 * 60 * 1000; // 1 hora
 const VISA_AUTO_IMPORT_ARQUIVO      = 'data/inspecoes.csv';
 const VISA_AUTO_IMPORT_ARQUIVO_CNAE = 'data/inspecoes_cnae.csv';
 

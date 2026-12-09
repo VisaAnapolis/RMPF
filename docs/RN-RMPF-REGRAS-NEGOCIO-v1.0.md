@@ -120,7 +120,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-IMP-001** Fonte: CSVs do repositório **privado** `garrado/VISA`, lidos pela API do GitHub com o token salvo em `app_config/github_token`: `inspecoes.csv`, `inspecoes_cnae.csv`, `inspecoes_fiscais.csv`, `cnae.csv`, `regulados.csv`, `taxa.csv`, `requerimento.csv`, `oficio.csv`, `denuncia.csv`, `tramitacao.csv`, `feriados.csv`. *Evidência: `js/firestore.js` (`fetchGitHubCSV`), `js/visa-import.js`.*
 
-**RN-IMP-002** **Automática**, em sessão de Administrador (Conferência/Parametrização abertas), a cada ~10 min, só quando os CSVs mudam (SHA do último commit, `app_config/import_state`); protegida por **lock distribuído** com *heartbeat*. Desde a v1.57.0 roda **também sem ninguém logado**, pelo workflow agendado `.github/workflows/auto-import-visa.yml` (de hora em hora, 7h07–19h07 de Brasília, seg–sex), que executa o mesmo código no Node com a conta de serviço; cada rodada grava `app_config/import_state.visa_verificacao` (hora e desfecho) e as importações registram `origem` (`github-actions` ou `navegador`) em `runs[]`. Importação manual e **simulação** (só leitura, relatório de divergências) ficam em Parametrização. *Evidência: `js/visa-auto-import.js`.*
+**RN-IMP-002** **Automática**, em sessão de Administrador (Conferência/Parametrização abertas), a cada ~1 hora (10 min até a v1.57.0), só quando os CSVs mudam (SHA do último commit, `app_config/import_state`); protegida por **lock distribuído** com *heartbeat*. Desde a v1.57.0 roda **também sem ninguém logado**, pelo workflow agendado `.github/workflows/auto-import-visa.yml` (8h07, 12h07 e 17h07 de Brasília, seg–sex), que executa o mesmo código no Node com a conta de serviço; cada rodada grava `app_config/import_state.visa_verificacao` (hora e desfecho) e as importações registram `origem` (`github-actions` ou `navegador`) em `runs[]`. Importação manual e **simulação** (só leitura, relatório de divergências) ficam em Parametrização. *Evidência: `js/visa-auto-import.js`.*
 
 **RN-IMP-003** Período mínimo: **abril/2026**. Só a **competência aberta**; competência fechada é intocável. *Evidência: `js/visa-import.js` (`VISA_IMPORT_INICIO_*`, `visaMesAberto`).*
 
@@ -158,7 +158,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-SIM-003** Mesmas regras de não cumulatividade, ocorrência, competência fechada, recusa definitiva (comparando `data`, `pontos`, `item_pontuacao`, `prazo_os`) e órfãos da importação do WCVS; fora do prazo = `dataCumprimento` > `prazo` prorrogado. *Evidência: `js/sim-import.js` (`SIM_CAMPOS_ORIGEM`).*
 
-**RN-SIM-004** Automática (sessão de Administrador, ~10 min), com detecção de mudança por *watermark* de 1 leitura (maior `updatedAt`). *Evidência: `js/sim-auto-import.js`.*
+**RN-SIM-004** Automática (sessão de Administrador, ~1 hora; 10 min até a v1.57.0), com detecção de mudança por *watermark* de 1 leitura (maior `updatedAt`). *Evidência: `js/sim-auto-import.js`.*
 
 ---
 

@@ -1977,7 +1977,7 @@ window.MOTIVO_EQUIPE_ALTERADA      = MOTIVO_EQUIPE_ALTERADA;
 //   - Lançamento manual do 360 (js/insp360.js): o fiscal grava 'enviado' com
 //     `terceiro_liberacao: 'automatica'` (as rules não deixam o fiscal gravar
 //     `terceiro_autorizado`);
-//   - sessão do Administrador (js/visa-auto-import.js, a cada ~10 min): libera
+//   - sessão do Administrador (js/visa-auto-import.js, a cada ~1 hora) e o workflow agendado (8h, 12h e 17h): libera
 //     o que ainda estiver pendente na competência — rede de segurança.
 // A página libera-terceiro-fiscal.html usa a mesma função para liberar, num
 // clique, todos os pendentes de um mês (`terceiro_liberacao: 'lote'`).

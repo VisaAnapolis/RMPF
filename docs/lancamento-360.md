@@ -153,7 +153,7 @@ o que vem do `inspecoes.csv`, porque as regras reconhecem a origem `insp360`
 **Revalidação disparada pelo 360.** Todo salvamento/exclusão no 360 grava
 `insp360_sequencia/rev` (`{ em, por }`). A importação automática
 (`js/visa-auto-import.js`, Conferência/Parametrização abertas por administrador,
-~10 min) compara com `app_config/import_state.insp360_rev`: CSVs sem mudança e 360
+~1 hora, e o workflow agendado às 8h, 12h e 17h) compara com `app_config/import_state.insp360_rev`: CSVs sem mudança e 360
 mudou → roda só `revalidarMesVISA` (mesmo lock, sem reimportar). A importação
 completa também carimba a marca. No painel de execuções aparece como `revalida_360`.
 

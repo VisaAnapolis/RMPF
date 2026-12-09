@@ -1215,7 +1215,7 @@ async function fetchGitHubFileCommitSha(filePath) {
 /**
  * SHAs (blob) de todos os arquivos de um diretório do repositório VISA, em UMA
  * chamada. A importação consome ~10 CSVs; consultar o commit de cada um custaria
- * 10 requisições por verificação (a cada 10 min, por admin logado). Aqui o
+ * 10 requisições por verificação (a cada verificação, por admin logado). Aqui o
  * próprio listing do diretório já traz o sha de cada arquivo, e qualquer
  * alteração de conteúdo muda o blob sha.
  * @param {string} dirPath  ex.: 'data'
