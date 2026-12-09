@@ -44,6 +44,22 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.56.0</span>
+            <span class="badge-date">09/12/2026</span>
+          </div>
+          <div class="changelog-title">Anexos: conferidos na escolha, fotos reduzidas e troca sem perder o anterior</div>
+          <ul class="changelog-changes">
+            <li><strong>Anexo conferido na hora</strong> &#8212; no Lan&#231;ar Atividade e no &#128206; Anexar de Meus Lan&#231;amentos, o arquivo &#233; conferido assim que &#233; escolhido. Tipo errado ou tamanho acima do limite aparece logo abaixo do campo, que &#233; limpo; antes, a recusa s&#243; vinha depois de o lan&#231;amento estar salvo.</li>
+            <li><strong>Foto reduzida automaticamente</strong> &#8212; JPEG, PNG e WebP (e HEIC do iPhone, quando o navegador abre) s&#227;o regravados em JPEG com at&#233; 2000 px no lado maior antes do envio; uma foto de celular de 6 MB vira cerca de 0,5 MB. Se a c&#243;pia n&#227;o ficar ao menos 10% menor, segue o original. PDF e GIF v&#227;o intactos (mexer no PDF invalidaria a assinatura digital).</li>
+            <li><strong>Limites</strong> &#8212; PDF at&#233; 10 MB e imagem at&#233; 2 MB, contados depois da redu&#231;&#227;o. Na medi&#231;&#227;o dos 900 anexos guardados, todas as imagens reduzidas ficaram abaixo de 0,6 MB (de 247,6 MB para 37,9 MB no total).</li>
+            <li><strong>Corre&#231;&#227;o: troca de anexo n&#227;o perde mais o anterior</strong> &#8212; na edi&#231;&#227;o, o anexo antigo era apagado antes de o novo ser conferido; se o novo fosse recusado, o lan&#231;amento ficava sem anexo. Agora o anterior s&#243; sai depois que o novo subiu.</li>
+            <li>Nada muda na pontua&#231;&#227;o. As Storage rules seguem em 10 MB (a pasta <code>anexos/</code> &#233; compartilhada com as OS do VISA) &#8212; sem deploy manual.</li>
+            <li><strong>Arquivos</strong> &#8212; <code>js/anexo-preparo.js</code> (novo), <code>js/firestore.js</code> (<code>uploadAnexoManual</code>, op&#231;&#227;o <code>substituir</code>), <code>lancamento.html</code>, <code>meus-lancamentos.html</code>, <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (RN-MAN-005a), <code>tests/anexo-preparo.test.js</code>; <code>js/version.js</code> &#8212; 1.56.0; <code>service-worker.js</code> &#8212; <code>rmpf-v1.56.0</code>; <code>changelog.html</code> &#8212; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.55.0</span>
             <span class="badge-date">09/12/2026</span>
           </div>

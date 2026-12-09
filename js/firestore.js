@@ -1256,26 +1256,41 @@ const ANEXO_EXTENSOES_ACEITAS = {
  * Faz upload de um PDF ou imagem para o Firebase Storage e atualiza os campos
  * de anexo no documento da coleção `manuais`.
  *
+ * O arquivo chega já preparado por js/anexo-preparo.js (foto reduzida, tipo e
+ * tamanho conferidos na escolha); a conferência daqui é a última barreira e
+ * repete o limite das Storage rules (`size < 10 MB`, estritamente menor).
+ *
+ * Substituição (opts.substituir = caminho do anexo atual): o anexo anterior só
+ * é apagado DEPOIS que o novo subiu e o lançamento passou a apontar para ele —
+ * uma falha no envio mantém o anexo antigo. Mesmo caminho (mesmo nome de
+ * arquivo): o envio já sobrescreveu, não há o que apagar.
+ *
  * @param {string}   docId      - ID do documento na coleção manuais
- * @param {File}     file       - arquivo PDF ou imagem (máx 10 MB)
+ * @param {File}     file       - arquivo PDF ou imagem (< 10 MB)
  * @param {function(number):void} [onProgress] - callback com % de 0–100
+ * @param {{substituir?: string, bytesOriginal?: number}} [opts]
  * @returns {Promise<{url: string, path: string}>}
  */
-async function uploadAnexoManual(docId, file, onProgress) {
+async function uploadAnexoManual(docId, file, onProgress, opts) {
   const MAX_BYTES = 10 * 1024 * 1024;
+  const o = opts || {};
   if (!file) throw new Error('Nenhum arquivo selecionado.');
   const ext = '.' + file.name.toLowerCase().split('.').pop();
   if (!ANEXO_TIPOS_ACEITOS[file.type] && !ANEXO_EXTENSOES_ACEITAS[ext]) {
     throw new Error('o anexo precisa ser PDF ou imagem (JPEG, PNG, WebP ou GIF)');
   }
-  if (file.size > MAX_BYTES) {
+  if (file.size >= MAX_BYTES) {
     throw new Error(`o arquivo tem ${(file.size / 1024 / 1024).toFixed(1)} MB e o limite é 10 MB — tente uma versão menor`);
   }
 
   const path = `anexos/${docId}/${file.name}`;
   const storageRef = firebase.storage().ref(path);
-  const contentType = file.type || ANEXO_EXTENSOES_ACEITAS[ext] || 'application/octet-stream';
-  const uploadTask = storageRef.put(file, { contentType });
+  const contentType = ANEXO_TIPOS_ACEITOS[file.type] ? file.type : (ANEXO_EXTENSOES_ACEITAS[ext] || 'application/octet-stream');
+  const metadata = { contentType };
+  if (o.bytesOriginal && o.bytesOriginal !== file.size) {
+    metadata.customMetadata = { original_bytes: String(o.bytesOriginal), reduzido: '1' };
+  }
+  const uploadTask = storageRef.put(file, metadata);
 
   return new Promise((resolve, reject) => {
     uploadTask.on(
@@ -1295,6 +1310,12 @@ async function uploadAnexoManual(docId, file, onProgress) {
             anexo_bytes: file.size,
             updated_at:  firebase.firestore.FieldValue.serverTimestamp(),
           });
+          if (o.substituir && o.substituir !== path) {
+            // O lançamento já aponta para o novo; falhar aqui só deixa um
+            // arquivo órfão no Storage — não desfaz a troca.
+            try { await firebase.storage().ref(o.substituir).delete(); }
+            catch (err) { if (err.code !== 'storage/object-not-found') console.warn('[anexo] anterior não apagado:', o.substituir, err); }
+          }
           resolve({ url, path });
         } catch (e) {
           reject(e);

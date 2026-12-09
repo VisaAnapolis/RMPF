@@ -130,9 +130,10 @@
     <div class="modal-body">
       <input type="hidden" id="anexo-doc-id">
       <div class="form-group">
-        <label class="form-label required" for="anexo-file">Arquivo (máx. 10 MB)</label>
+        <label class="form-label required" for="anexo-file">Arquivo (PDF até 10 MB, imagem até 2 MB)</label>
         <input type="file" class="form-control" id="anexo-file" accept=".pdf,application/pdf,image/*">
-        <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF).</div>
+        <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos são reduzidas automaticamente.</div>
+        <div id="anexo-status" style="display:none;margin-top:6px"></div>
       </div>
       <div id="anexo-progress-wrap" class="progress-wrap" style="display:none">
         <div class="progress-header">
@@ -185,6 +186,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/anexo-preparo.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
@@ -423,9 +425,14 @@
 
   // ── Anexo ────────────────────────────────────────────
 
+  // Confere tipo/tamanho e reduz a foto assim que o arquivo é escolhido
+  // (js/anexo-preparo.js); arquivo recusado limpa o campo.
+  const _campoAnexo = window.AnexoPreparo.ligarCampo(
+    document.getElementById('anexo-file'), document.getElementById('anexo-status'));
+
   function abrirUploadAnexo(docId) {
     document.getElementById('anexo-doc-id').value = docId;
-    document.getElementById('anexo-file').value   = '';
+    _campoAnexo.limpar();
     document.getElementById('anexo-alert').innerHTML = '';
     document.getElementById('anexo-progress-wrap').style.display = 'none';
     document.getElementById('anexo-progress-fill').style.width   = '0%';
@@ -446,17 +453,21 @@
 
   document.getElementById('btn-confirmar-anexo').addEventListener('click', async () => {
     const docId = document.getElementById('anexo-doc-id').value;
-    const file  = document.getElementById('anexo-file').files[0];
-    if (!file) {
-      document.getElementById('anexo-alert').innerHTML = alerta('info', 'Escolha o arquivo que deseja anexar.');
+    const btnConfirmar  = document.getElementById('btn-confirmar-anexo');
+    btnConfirmar.disabled = true;
+    const prep = await _campoAnexo.aguardar();
+    if (!prep || !prep.ok) {
+      document.getElementById('anexo-alert').innerHTML = prep
+        ? ''   // a recusa já aparece em #anexo-status, logo abaixo do campo
+        : alerta('info', 'Escolha o arquivo que deseja anexar.');
+      btnConfirmar.disabled = false;
       return;
     }
+    const file = prep.arquivo;
     const progressWrap  = document.getElementById('anexo-progress-wrap');
     const progressFill  = document.getElementById('anexo-progress-fill');
     const progressPct   = document.getElementById('anexo-progress-pct');
     const progressLabel = document.getElementById('anexo-progress-label');
-    const btnConfirmar  = document.getElementById('btn-confirmar-anexo');
-    btnConfirmar.disabled = true;
     progressWrap.style.display = '';
     document.getElementById('anexo-alert').innerHTML = '';
     try {
@@ -464,7 +475,7 @@
         progressFill.style.width  = pct + '%';
         progressPct.textContent   = pct + '%';
         progressLabel.textContent = `Enviando arquivo… ${pct}%`;
-      });
+      }, { bytesOriginal: prep.bytesOriginal });
       document.getElementById('modal-anexo').style.display = 'none';
       showAlert('ok', `Arquivo <strong>${escHtml(file.name)}</strong> anexado com sucesso.`);
       loadManuais();
