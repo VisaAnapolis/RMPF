@@ -11,9 +11,14 @@
 //    exemplo, já vêm compactadas e cresciam ao regravar).
 // 3. PDF e GIF seguem intactos: o gzip rendia só 12,7% nos PDFs e mexer no
 //    conteúdo de um PDF invalidaria a assinatura digital dos "_assinado".
-// 4. O limite de 10 MB vale para o arquivo JÁ PREPARADO (uma foto de 12 MB
-//    passa, reduzida). É o mesmo das Storage rules (VISA/storage.rules:
-//    `request.resource.size < 10 MB` — estritamente menor).
+// 4. Limites, aplicados ao arquivo JÁ PREPARADO (uma foto de 12 MB passa,
+//    reduzida), sempre "estritamente menor", como as Storage rules:
+//      - PDF: 10 MB — o mesmo das rules (VISA/storage.rules); 19 dos 730 PDFs
+//        medidos passam de 2 MB (relatórios digitalizados legítimos);
+//      - imagem: 2 MB — reduzidas, as 170 imagens medidas ficaram todas abaixo
+//        de 0,6 MB; o limite só pesa quando a redução falha (navegador antigo)
+//        ou num GIF grande. Fica SÓ na tela: as rules seguem em 10 MB porque o
+//        caminho anexos/ é compartilhado com os anexos de OS do VISA (aud-os).
 //
 // Funciona no navegador (window.AnexoPreparo) e no Node (testes:
 // tests/anexo-preparo.test.js), onde a regravação é injetada.
@@ -21,7 +26,8 @@
 (function (raiz) {
   'use strict';
 
-  const MAX_BYTES   = 10 * 1024 * 1024;
+  const MAX_BYTES   = 10 * 1024 * 1024;   // PDF (= Storage rules)
+  const MAX_IMAGEM  = 2 * 1024 * 1024;    // imagem, depois de preparada
   const LADO_MAX    = 2000;
   const QUALIDADE   = 0.8;
   const GANHO_MIN   = 0.10;   // a cópia precisa ser ≥10% menor para substituir
@@ -70,10 +76,25 @@
     return (mb >= 10 ? mb.toFixed(0) : mb >= 1 ? mb.toFixed(1) : mb.toFixed(2)).replace('.', ',') + ' MB';
   }
 
-  function erroTamanho(bytes, reduzido) {
-    if (bytes < MAX_BYTES) return null;
-    return `o arquivo tem ${fmtMB(bytes)}${reduzido ? ' mesmo depois de reduzido' : ''} e o limite é 10 MB` +
-      ' — envie uma versão menor (por exemplo, um PDF com menos páginas ou digitalizado em resolução menor)';
+  // Motivo da recusa por tamanho, ou null. `situacao` (só imagem):
+  // 'reduzida' (a cópia ainda passou), 'sem-reducao' (o navegador não
+  // conseguiu regravar) ou ausente (GIF / original mantido).
+  function erroTamanho(bytes, imagem, situacao) {
+    if (!imagem) {
+      if (bytes < MAX_BYTES) return null;
+      return `o PDF tem ${fmtMB(bytes)} e o limite para PDF é 10 MB` +
+        ' — envie uma versão menor (com menos páginas ou digitalizada em resolução menor)';
+    }
+    if (bytes < MAX_IMAGEM) return null;
+    if (situacao === 'reduzida') {
+      return `a imagem ficou com ${fmtMB(bytes)} mesmo depois de reduzida e o limite para imagens é 2 MB` +
+        ' — recorte a imagem ou envie-a dentro de um PDF';
+    }
+    if (situacao === 'sem-reducao') {
+      return `este navegador não conseguiu reduzir a imagem (${fmtMB(bytes)}) e o limite para imagens é 2 MB` +
+        ' — atualize o navegador ou envie a imagem dentro de um PDF';
+    }
+    return `a imagem tem ${fmtMB(bytes)} e o limite para imagens é 2 MB — envie uma versão menor ou dentro de um PDF`;
   }
 
   // ── Regravação em JPEG (só navegador) ───────────────────────────────────
@@ -144,7 +165,7 @@
     if (!bytesOriginal) return { ok: false, erro: 'o arquivo está vazio' };
 
     if (categoria === 'pdf' || categoria === 'gif') {
-      const e = erroTamanho(bytesOriginal, false);
+      const e = erroTamanho(bytesOriginal, categoria === 'gif');
       return e ? { ok: false, erro: e } : { ok: true, arquivo, reduzido: false, bytesOriginal, descricao: `Arquivo pronto (${fmtMB(bytesOriginal)}).` };
     }
 
@@ -157,20 +178,23 @@
         return { ok: false, erro: 'este navegador não abre fotos HEIC (formato do iPhone). Envie a foto em JPEG — no iPhone: ' +
           'Ajustes ▸ Câmera ▸ Formatos ▸ "Mais Compatível" — ou tire um print da foto e anexe o print' };
       }
-      const e = erroTamanho(blob.size, true);
+      const e = erroTamanho(blob.size, true, 'reduzida');
       if (e) return { ok: false, erro: e };
       return { ok: true, arquivo: comoArquivo(blob, nomeJpg(arquivo.name)), reduzido: true, bytesOriginal,
         descricao: `Imagem convertida para JPEG: ${fmtMB(bytesOriginal)} → ${fmtMB(blob.size)}.` };
     }
 
-    if (blob && blob.size <= bytesOriginal * (1 - GANHO_MIN)) {
-      const e = erroTamanho(blob.size, true);
+    // A cópia entra se ficar ≥10% menor — ou, com o original acima do limite
+    // de imagem, se for menor em qualquer medida (melhor que recusar).
+    if (blob && (blob.size <= bytesOriginal * (1 - GANHO_MIN) ||
+                 (bytesOriginal >= MAX_IMAGEM && blob.size < bytesOriginal))) {
+      const e = erroTamanho(blob.size, true, 'reduzida');
       if (e) return { ok: false, erro: e };
       return { ok: true, arquivo: comoArquivo(blob, nomeJpg(arquivo.name)), reduzido: true, bytesOriginal,
         descricao: `Imagem reduzida para envio: ${fmtMB(bytesOriginal)} → ${fmtMB(blob.size)}.` };
     }
 
-    const e = erroTamanho(bytesOriginal, false);
+    const e = erroTamanho(bytesOriginal, true, blob ? null : 'sem-reducao');
     return e ? { ok: false, erro: e } : { ok: true, arquivo, reduzido: false, bytesOriginal, descricao: `Arquivo pronto (${fmtMB(bytesOriginal)}).` };
   }
 
@@ -219,7 +243,7 @@
   }
 
   const api = {
-    MAX_BYTES, LADO_MAX, QUALIDADE, GANHO_MIN,
+    MAX_BYTES, MAX_IMAGEM, LADO_MAX, QUALIDADE, GANHO_MIN,
     extensao, classificar, dimensoesReduzidas, nomeJpg, fmtMB, erroTamanho,
     regravarJpeg, prepararAnexo, ligarCampo,
   };
