@@ -143,6 +143,10 @@ async function importarAuditoriasSIM({ fiscalEmail, fiscalNome, mes, ano, allFis
   await window.db_acquireSimImportLock(mes, ano, fiscalEmail, fiscalNome || fiscalEmail);
 
   try {
+    // OPF × inspeção (flag da Parametrização, js/visa-import.js): desligada,
+    // a OPF manual volta a zerar a vistoria do dia (item 18).
+    const _opfZeraSim = typeof window.carregarRegraOpfVistoria === 'function'
+      ? !(await window.carregarRegraOpfVistoria(true)) : false;
     // Feriados municipais — usados para prorrogar prazo vencido em dia não
     // útil (ver window.cumpridoForaDoPrazo em js/utils.js).
     const feriadosSet = await window.carregarFeriadosMunicipais();
@@ -251,9 +255,21 @@ async function importarAuditoriasSIM({ fiscalEmail, fiscalNome, mes, ano, allFis
               `fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala VISA).`,
               'warn'
             );
+          } else if (_opfZeraSim && estado.opfDatas && estado.opfDatas.has(dataISO)) {
+            // Flag da Parametrização desligada: volta o item 18 (OPF manual
+            // zera a vistoria do dia).
+            pontosOs = 0;
+            itemDecretoZerado = 18;
+            zeradoMotivo = `Operação fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 18).`;
+            onProgress(
+              `⚠️ OS ${osNum} — ${nomeFiscalOs}: vistoria zerada — ` +
+              `operação fiscal (OPF) manual em ${fmtData(dataISO)}.`,
+              'warn'
+            );
           }
           // OPF manual no mesmo dia NÃO zera mais a vistoria do SIM (dez/2026,
-          // RN-NCU-010): OPF e inspeção acumulam, como no CVS e no 360.
+          // RN-NCU-010): OPF e inspeção acumulam, como no CVS e no 360 — salvo
+          // com a flag da Parametrização desligada (ramo acima).
         }
 
         // ── Dia coberto por ocorrência aceita → importação ignorada ─

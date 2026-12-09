@@ -1079,3 +1079,38 @@ test('liberarPendentesTerceiroFiscal: libera só pendência de 3º fiscal, fora 
   assert.equal(g('fech').status, 'pendente');
   assert.equal(g('dez').status, 'pendente', 'outro mês não é tocado');
 });
+
+test('flag "OPF e inspeção acumulam" desligada: volta o item 18 (OPF zera a vistoria do dia)', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  db.semear('app_config', 'opf_vistoria_acumula', { ativo: false });
+  db.semear('manuais', 'opf', { fiscal_email: A.email, mes: MES, ano: ANO, data: '2026-11-16',
+    tipo_codigo: 'OPF', item_pontuacao: 15, status: 'enviado', pontos: 48 });
+  try {
+    assert.equal(await carregarRegraOpfVistoria(true), false);
+    const cnaeMap = await insp360CarregarCnaeMap();
+    const docs = await db_getManuais(A.email, MES, ANO);
+    const estado = await _getEstadoPontosVisa(new Map(), A.email, MES, ANO, A.nome, docs);
+    const insp = { ...formulario(CASOS[1]), data: '2026-11-16',
+      fiscais: [{ ...A, eh360: true }, { ...B, eh360: true }] };
+    const calc = await calcularInspecao360(insp, { cnaeMap, usuarioEmail: A.email, estadoPontosUsuario: estado });
+    const [fa, fb] = calc.porFiscal;
+    assert.ok(fa.lancamentos.every(l => l.pontos === 0 && /Operação fiscal manual em 16\/11\/2026/.test(l.zeradoMotivo)));
+    assert.ok(fb.lancamentos.some(l => l.pontos > 0), 'colega pontua normalmente');
+    assert.match(await motivoNaoCumulatividadeVistoria(A.email, '2026-11-16'), /item 18/);
+    // Ligada de novo: acumulam.
+    db.semear('app_config', 'opf_vistoria_acumula', { ativo: true });
+    assert.equal(await carregarRegraOpfVistoria(true), true);
+    assert.equal(await motivoNaoCumulatividadeVistoria(A.email, '2026-11-16'), null);
+  } finally {
+    db.semear('app_config', 'opf_vistoria_acumula', { ativo: true });
+    await carregarRegraOpfVistoria(true);
+  }
+});
+
+test('flag OPF × inspeção sem configuração gravada: padrão é acumular', async () => {
+  window.db = new fake.FakeFirestore();
+  assert.equal(await carregarRegraOpfVistoria(true), true);
+  assert.equal(opfAcumulaVistoria(), true);
+});

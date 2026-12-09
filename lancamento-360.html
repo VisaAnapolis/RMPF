@@ -1117,6 +1117,8 @@
         insp360CarregarIndiceRegulados(),
         db_getTodosFiscais(),
         db_getVisaAreaAlimentacaoConfig().catch(() => ({ ativo: true })),
+        // OPF × inspeção (flag da Parametrização): usada no cálculo do dia.
+        window.carregarRegraOpfVistoria ? window.carregarRegraOpfVistoria(true) : true,
       ]);
       cnaeMap = cm; regIndex = ri;
       fiscais = fs.filter(f => f.ativo !== false && f.email);
