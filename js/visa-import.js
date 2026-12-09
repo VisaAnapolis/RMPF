@@ -1186,6 +1186,24 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
   // sessão — e agora essa informação decide reabertura de lançamento homologado.
   _visaOcorrCache.clear();
 
+  // Inspeção com mais de dois fiscais — liberação automática (Parametrização,
+  // app_config/terceiro_fiscal_auto). Ligada, o 3º fiscal em diante sem
+  // autorização no OS/Ofício entra 'enviado', já autorizado, em vez de pendente.
+  let _terceiroAuto = false;
+  try {
+    if (typeof window.db_getTerceiroFiscalAutoConfig === 'function') {
+      _terceiroAuto = (await window.db_getTerceiroFiscalAutoConfig()).ativo === true;
+    }
+  } catch (_) { _terceiroAuto = false; }
+  const _marcaTerceiroAuto = (nomes) => ({
+    terceiro_autorizado: true,
+    terceiro_autorizado_em: new Date().toISOString(),
+    terceiro_autorizado_por: window.TERCEIRO_AUTO_POR || 'liberação automática (Parametrização)',
+    terceiro_autorizado_equipe: window.equipeChave ? window.equipeChave(nomes) : null,
+    terceiro_autorizado_revogado_em: null,
+    terceiro_liberacao: 'automatica',
+  });
+
   const relatorio = [];
   const anota = (acao, dados) => relatorio.push({ acao, ...dados });
   const _escreverBase = simulacao
@@ -2166,13 +2184,17 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                     { ...existing, terceiro_autorizado: true }, nomesParticipantes);
                 const autorizadoGestor = !_equipeMudou &&
                   (existing.terceiro_autorizado === true || _homologado);
-                const autorizado = autorizadoGestor ||
-                  isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap);
+                const autorizadoCsv = isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap);
+                // Liberação automática (Parametrização): vale também para a
+                // equipe alterada — a nova equipe já entra autorizada.
+                const liberadoAuto = _terceiroAuto && !autorizadoGestor && !autorizadoCsv;
+                const autorizado = autorizadoGestor || autorizadoCsv || liberadoAuto;
                 if (_equipeMudou && existing.terceiro_autorizado === true) {
                   updateData.terceiro_autorizado = false;
                   updateData.terceiro_autorizado_equipe = null;
                   updateData.terceiro_autorizado_revogado_em = new Date().toISOString();
                 }
+                if (liberadoAuto) Object.assign(updateData, _marcaTerceiroAuto(nomesParticipantes));
                 if (autorizadoGestor && existing.terceiro_autorizado !== true) {
                   updateData.terceiro_autorizado = true;
                   updateData.terceiro_autorizado_em = new Date().toISOString();
@@ -2190,7 +2212,9 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 } else if (existing.status === 'pendente') {
                   updateData.status = 'enviado';
                   updateData.motivo_pendencia = null;
-                  onProgress(`✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
+                  onProgress(liberadoAuto
+                    ? `🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: 3º fiscal liberado automaticamente (Parametrização), restaurado para enviado.`
+                    : `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
                 }
               } else if (existing.status === 'pendente') {
                 // Fiscal1 e Fiscal2 nunca dependem de autorização. Se o
@@ -2222,7 +2246,12 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               // Determinar status inicial considerando autorização de mais de dois fiscais
               let statusInicial = 'enviado';
               let motivoPendencia = null;
-              if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
+              let marcaAutoNovo = {};
+              if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap) && _terceiroAuto) {
+                // Liberação automática (Parametrização): entra enviado, já autorizado.
+                marcaAutoNovo = _marcaTerceiroAuto(nomesParticipantes);
+                onProgress(`🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais, liberado automaticamente (Parametrização).`, 'info');
+              } else if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
                 statusInicial = 'pendente';
                 motivoPendencia = 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
                 onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
@@ -2267,6 +2296,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 dispositivo_legal: window.dispositivoLegal
                   ? window.dispositivoLegal(tipoInfoA.item_pontuacao, pontosFiscal, _duplaReducaoVisCreate, itemDecretoZerado || itemDecretoAlimentacao || undefined)
                   : null,
+                ...marcaAutoNovo,
               };
               const _novoId = await escrever.upsert(controleVisa, emailFiscal, _novoDoc, null, true, alvo.cnae);
               lancamentosDaRodada.set(

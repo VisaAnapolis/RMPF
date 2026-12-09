@@ -44,6 +44,23 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.55.0</span>
+            <span class="badge-date">09/12/2026</span>
+          </div>
+          <div class="changelog-title">Inspe&ccedil;&atilde;o com mais de dois fiscais: libera&ccedil;&atilde;o autom&aacute;tica e em lote</div>
+          <ul class="changelog-changes">
+            <li><strong>Nova flag na Parametriza&ccedil;&atilde;o</strong> &mdash; card <em>&#128101; Inspe&ccedil;&atilde;o com Mais de Dois Fiscais &mdash; Libera&ccedil;&atilde;o Autom&aacute;tica</em> (desligada por padr&atilde;o). Ligada, o 3&ordm; fiscal em diante n&atilde;o aguarda mais o <em>&#128276; Autorizar</em>: segue como <em>enviado</em> para a confer&ecirc;ncia normal.</li>
+            <li><strong>Importa&ccedil;&atilde;o do CVS</strong> &mdash; o 3&ordm; fiscal sem autoriza&ccedil;&atilde;o na OS/Of&iacute;cio j&aacute; entra enviado e autorizado (para a equipe da inspe&ccedil;&atilde;o); os pendentes antigos s&atilde;o liberados na pr&oacute;xima importa&ccedil;&atilde;o.</li>
+            <li><strong>Lan&ccedil;amento manual do 360</strong> &mdash; ao salvar, o 3&ordm; fiscal em diante (e as repeti&ccedil;&otilde;es da Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o) &eacute; gravado como enviado; a pr&eacute;via mostra &ldquo;3&ordm; fiscal &middot; liberado automaticamente&rdquo;.</li>
+            <li><strong>Rede de seguran&ccedil;a</strong> &mdash; a sess&atilde;o do Administrador (Confer&ecirc;ncia/Parametriza&ccedil;&atilde;o, a cada ~10 min) libera o que ainda estiver pendente na compet&ecirc;ncia aberta e no m&ecirc;s corrente. Ao ligar a flag, os pendentes s&atilde;o liberados na hora.</li>
+            <li><strong>Libera&ccedil;&atilde;o em lote</strong> &mdash; nova p&aacute;gina <code>libera-terceiro-fiscal.html</code> (link no card): simula e libera, de uma vez, todos os pendentes do 3&ordm; fiscal do m&ecirc;s escolhido (padr&atilde;o: m&ecirc;s corrente). Compet&ecirc;ncia fechada &eacute; ignorada.</li>
+            <li>A pontua&ccedil;&atilde;o n&atilde;o muda. Desligar a flag n&atilde;o desfaz o que j&aacute; foi liberado.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code> (<code>liberarPendentesTerceiroFiscal</code>), <code>js/firestore.js</code>, <code>js/visa-import.js</code>, <code>js/visa-auto-import.js</code>, <code>js/insp360.js</code>, <code>js/diagnostico-360.js</code>, <code>lancamento-360.html</code>, <code>parametrizacao.html</code>, <code>libera-terceiro-fiscal.html</code> (nova), <code>docs/</code>, <code>tests/insp360-calculo.test.js</code>; <code>js/version.js</code> &mdash; 1.55.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.55.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.54.6</span>
             <span class="badge-date">09/12/2026</span>
           </div>

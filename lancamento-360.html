@@ -177,6 +177,10 @@
   const $ = (id) => document.getElementById(id);
 
   let user = null;
+  // Inspeção com mais de dois fiscais — liberação automática (Parametrização,
+  // app_config/terceiro_fiscal_auto): o 3º fiscal em diante é gravado
+  // 'enviado' em vez de aguardar o "🔔 Autorizar" da chefia.
+  let _terceiroAuto = false;
   let podeSalvar = false;
   let cnaeMap = new Map();
   let regIndex = [];
@@ -710,7 +714,9 @@
       if (f.ignoradoMotivo) nota = `ℹ️ Sem lançamento: ${escHtml(f.ignoradoMotivo)}.`;
       else if (!f.regrasDoDia) nota = 'As regras do dia deste colega (plantão, operação, relatório, ocorrência) são conferidas automaticamente depois.';
       html += `<div style="margin-top:12px"><strong>${escHtml(f.nome)}</strong>` +
-        `${f.isTerceiro ? ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>' : ''}` +
+        `${f.isTerceiro ? (_terceiroAuto
+          ? ' <span class="badge badge-pendente-fiscal" title="Parametrização › Inspeção com mais de dois fiscais: liberação automática ligada">3º fiscal · liberado automaticamente</span>'
+          : ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>') : ''}` +
         `<span style="float:right" class="i360-total">${dur > 1
           ? `${dur} × ${formatPontos(f.totalPontos)} = ${formatPontos(window.round2 ? window.round2(f.totalPontos * dur) : f.totalPontos * dur)} pts`
           : `${formatPontos(f.totalPontos)} pts`}</span>` +
@@ -855,17 +861,27 @@
     const gravadoAntes = _pdfGravado && _pdfGravado.pdf360 ? _pdfGravado.pdf360 : null;
     const retirar = _pdfRetirar;
     try {
-      let r, semHeranca = false;
+      let r, semHeranca = false, semLiberacao = false;
+      const temTerceiro = calc.porFiscal.some(f => f.isTerceiro && f.geraLancamento);
       try {
-        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
+        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, liberarTerceiro: _terceiroAuto });
       } catch (e1) {
         // Rules do Firestore sem a regra de herança da autorização do 3º
         // fiscal (VISA/firestore.rules › lanc360AutorizacaoHerdada): regrava
         // sem herdar — as repetições desse fiscal aguardam a chefia, que as
         // autoriza junto com o documento.
         if (!/permission/i.test(String(e1 && e1.message))) throw e1;
-        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false });
-        semHeranca = true;
+        try {
+          r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: _terceiroAuto });
+          semHeranca = true;
+        } catch (e2) {
+          // Rules que não aceitam o 3º fiscal gravado 'enviado' pelo próprio
+          // fiscal: grava pendente, como antes; com a liberação automática
+          // ligada, a sessão do Administrador libera em até ~10 min.
+          if (!_terceiroAuto || !/permission/i.test(String(e2 && e2.message))) throw e2;
+          r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: false });
+          semHeranca = true; semLiberacao = true;
+        }
       }
       let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
@@ -875,7 +891,13 @@
           'já conferidos ficaram como estavam.';
       }
       let tipoAlerta = 'ok';
-      if (semHeranca) {
+      if (_terceiroAuto && temTerceiro && !semLiberacao) {
+        msg += '<br>🔓 Inspeção com mais de dois fiscais: o 3º fiscal em diante foi <strong>liberado automaticamente</strong> ' +
+          '(não precisa aguardar a autorização da chefia).';
+      } else if (semLiberacao && temTerceiro) {
+        msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
+          'pela chefia em até ~10 minutos, sem você precisar fazer nada.';
+      } else if (semHeranca) {
         tipoAlerta = 'warn';
         msg += '<br>⏳ As repetições do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +
           '(a autorização da 1ª não pôde ser copiada). Ao autorizar o documento na Conferência, todas são autorizadas juntas.';
@@ -1069,6 +1091,9 @@
     $('btn-logout').addEventListener('click', () => window.sharedLogout());
     $('hamburger').addEventListener('click', () => $('sidebar').classList.toggle('open'));
 
+    try {
+      if (window.db_getTerceiroFiscalAutoConfig) _terceiroAuto = (await window.db_getTerceiroFiscalAutoConfig()).ativo === true;
+    } catch (_) { _terceiroAuto = false; }
     podeSalvar = u.perfil === 'Fiscal' && ehParticipante360(u);
     $('faixa-acesso').innerHTML = podeSalvar
       ? alerta('ok', 'As inspeções salvas aqui geram lançamentos de produção ' +

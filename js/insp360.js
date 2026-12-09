@@ -539,7 +539,12 @@
   // marca se elas tiverem a regra de herança (VISA/firestore.rules,
   // lanc360AutorizacaoHerdada); sem ela, a tela regrava com false e essas
   // repetições aguardam a chefia (a decisão do documento as autoriza juntas).
-  async function salvarInspecao360({ insp, calc, existente, usuario, herdarAutorizacao = true }) {
+  // `liberarTerceiro` (flag da Parametrização, app_config/terceiro_fiscal_auto):
+  // o 3º fiscal em diante é gravado 'enviado' com `terceiro_liberacao:
+  // 'automatica'` em vez de aguardar o "🔔 Autorizar". Sem `terceiro_autorizado`
+  // — as rules não deixam o fiscal gravá-lo; a sessão do Administrador completa
+  // a marca só dos que ficarem pendentes (liberarPendentesTerceiroFiscal).
+  async function salvarInspecao360({ insp, calc, existente, usuario, herdarAutorizacao = true, liberarTerceiro = false }) {
     if (existente) {
       const decidido = await lancamentoDecidido360(existente);
       if (decidido) throw new Error(msgDecidida360(decidido));
@@ -567,6 +572,15 @@
     // Duração da Inspeção: cada lançamento se repete `duracao` vezes (ids com
     // sufixo _r2.._r5). Reduzir a duração apaga as repetições que sobram.
     const duracao = duracaoInspecao360(insp);
+    const liberacaoAuto = (data, atual) => {
+      if (liberarTerceiro && data.status === 'pendente') {
+        data.status = 'enviado';
+        data.motivo_pendencia = null;
+        data.terceiro_liberacao = 'automatica';
+      } else if (data.status === 'pendente' && atual && atual.terceiro_liberacao === 'automatica') {
+        data.terceiro_liberacao = null;          // flag desligada: volta a aguardar
+      }
+    };
     for (const f of calc.porFiscal) {
       if (!f.geraLancamento) continue;
       for (const l of f.lancamentos) {
@@ -598,7 +612,7 @@
             data.terceiro_autorizado_revogado_em = null;
             data.terceiro_autorizado_herdado_de = autorizacaoRep1.id;
           }
-          if (!atual) criar.push({ id, data });
+          if (!atual) { liberacaoAuto(data, null); criar.push({ id, data }); }
           else if (ehTravado(atual)) preservados.push(atual);
           else {
             // 3º fiscal em diante já autorizado pelo gestor: regravar a inspeção
@@ -621,6 +635,7 @@
             // Edição depois do envio: a Conferência confere esta revisão ao
             // decidir, para não homologar a versão que o gestor tinha na tela
             // antes da alteração do fiscal.
+            liberacaoAuto(data, atual);
             data.revisao_fiscal = (Number(atual.revisao_fiscal) || 0) + 1;
             data.alterado_fiscal_em = new Date().toISOString();
             data.alterado_fiscal_por = usuario.email;

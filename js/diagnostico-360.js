@@ -389,12 +389,14 @@
           { ...docLanc(l), correcao: 'excluir_lancamento' });
         continue;
       }
-      const autorizado = l.terceiro_autorizado === true &&
-        (window.autorizacaoTerceiroVigente ? window.autorizacaoTerceiroVigente(l, nomesAtuais) : true);
+      // Liberação automática do 3º fiscal (Parametrização) vale como autorização.
+      const autorizado = (l.terceiro_autorizado === true &&
+        (window.autorizacaoTerceiroVigente ? window.autorizacaoTerceiroVigente(l, nomesAtuais) : true)) ||
+        (l.terceiro_liberacao === 'automatica' && l.status === 'enviado');
       const st = idx >= 2 && !autorizado ? 'pendente' : 'enviado';
       if (l.status !== st) {
         achar('LAN-05', 'erro', `${_nomeL(l)} (${idx + 1}º fiscal) · CNAE ${l.visa_cnae}: status "${l.status}", esperado "${st}"` +
-          (idx >= 2 ? (autorizado ? ' (3º autorizado pela chefia)' : ' (3º em diante aguarda "🔔 Autorizar")') : '') + '.',
+          (idx >= 2 ? (autorizado ? (l.terceiro_liberacao ? ' (3º liberado automaticamente)' : ' (3º autorizado pela chefia)') : ' (3º em diante aguarda "🔔 Autorizar")') : '') + '.',
           { ...docLanc(l), campo: 'status', gravado: l.status ?? null, esperado: st, correcao: 'atualizar_campo' });
       }
       if (st === 'pendente' && !l.motivo_pendencia) {
@@ -415,6 +417,8 @@
         achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): ${pend.length} lançamento(s), ${soma.toFixed(2)} pts aguardando ` +
           '"🔔 Autorizar" na Conferência — os pontos estão corretos, mas não somam em "Enviados" até a autorização ' +
           '(vale para todos os pendentes desta inspeção).');
+      } else if (dele.some(l => l.terceiro_liberacao)) {
+        achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): liberado automaticamente (Parametrização › inspeção com mais de dois fiscais).`);
       } else if (dele.some(l => l.terceiro_autorizado === true)) {
         achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): já autorizado pela chefia.`);
       }

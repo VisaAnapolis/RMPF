@@ -242,6 +242,40 @@ async function _visaRevalidar360(user, mes, ano, state, rev360) {
   }
 }
 
+// Inspeção com mais de dois fiscais — liberação automática (Parametrização,
+// app_config/terceiro_fiscal_auto). Rede de segurança da sessão do
+// Administrador: libera o 3º fiscal em diante que ainda estiver pendente na
+// competência aberta e no mês corrente — lançamentos do 360 gravados
+// pendentes, os de antes de a flag ser ligada, equipe alterada. Só lê os
+// pendentes (consulta por status), então custa poucas leituras por rodada.
+async function _visaLiberarTerceiroAuto(comps) {
+  if (typeof window.liberarPendentesTerceiroFiscal !== 'function' ||
+      typeof window.db_getTerceiroFiscalAutoConfig !== 'function') return 0;
+  let ativo = false;
+  try { ativo = (await window.db_getTerceiroFiscalAutoConfig()).ativo === true; } catch (_) { ativo = false; }
+  if (!ativo) return 0;
+  let total = 0;
+  const vistos = new Set();
+  for (const c of comps) {
+    const k = `${c.ano}-${c.mes}`;
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    try {
+      const r = await window.liberarPendentesTerceiroFiscal({
+        mes: c.mes, ano: c.ano, modo: 'automatica', por: window.TERCEIRO_AUTO_POR,
+      });
+      total += r.liberados.length;
+    } catch (e) {
+      console.warn('[VISA auto-import] Falha na liberação automática do 3º fiscal:', e && e.message);
+    }
+  }
+  if (total) {
+    _visaAutoMsg(`🔓 ${total} lançamento(s) de 3º fiscal liberado(s) automaticamente (inspeção com mais de dois fiscais).`, 'ok');
+    _visaAutoToastHide(6000);
+  }
+  return total;
+}
+
 async function verificarEImportarVISA(user) {
   if (_visaAutoRodando) return;
   if (!user || user.perfil !== 'Administrador') return;
@@ -249,6 +283,8 @@ async function verificarEImportarVISA(user) {
       typeof window.visaMesAberto !== 'function') return;
 
   _visaAutoRodando = true;
+  const _hoje = new Date();
+  const _compsLiberar = [{ mes: _hoje.getMonth() + 1, ano: _hoje.getFullYear() }];
   try {
     // 1. Competência aberta
     let mes, ano;
@@ -258,6 +294,7 @@ async function verificarEImportarVISA(user) {
       const now = new Date();
       mes = now.getMonth() + 1; ano = now.getFullYear();
     }
+    _compsLiberar.unshift({ mes, ano });
     if (!window.visaMesAberto(mes, ano)) return;
 
     // 2. Estado salvo + marca do Lançamento 360 (1 leitura cada). Lidos ANTES
@@ -355,6 +392,8 @@ async function verificarEImportarVISA(user) {
     }
   } finally {
     if (typeof window.rmSetReadContext === 'function') window.rmSetReadContext(null);
+    // Depois da importação (que já libera o que cria/atualiza), o resto.
+    try { await _visaLiberarTerceiroAuto(_compsLiberar); } catch (_) {}
     _visaAutoRodando = false;
   }
 }
@@ -370,6 +409,7 @@ function iniciarAutoImportVISA(user) {
 }
 
 window.verificarEImportarVISA = verificarEImportarVISA;
+window.visaLiberarTerceiroAuto = _visaLiberarTerceiroAuto;
 window.iniciarAutoImportVISA  = iniciarAutoImportVISA;
 window.visaBlobShasAtuais       = visaBlobShasAtuais;
 window.registrarImportStateVisa = registrarImportStateVisa;

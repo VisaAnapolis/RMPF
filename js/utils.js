@@ -1970,6 +1970,100 @@ window.equipeChave                 = equipeChave;
 window.autorizacaoTerceiroVigente  = autorizacaoTerceiroVigente;
 window.MOTIVO_EQUIPE_ALTERADA      = MOTIVO_EQUIPE_ALTERADA;
 
+// ── Inspeção com mais de dois fiscais — liberação automática / em lote ──
+// Flag da Parametrização (app_config/terceiro_fiscal_auto). Ligada, o 3º
+// fiscal em diante não aguarda o "🔔 Autorizar":
+//   - importação do CVS (js/visa-import.js): grava 'enviado' já autorizado;
+//   - Lançamento manual do 360 (js/insp360.js): o fiscal grava 'enviado' com
+//     `terceiro_liberacao: 'automatica'` (as rules não deixam o fiscal gravar
+//     `terceiro_autorizado`);
+//   - sessão do Administrador (js/visa-auto-import.js, a cada ~10 min): libera
+//     o que ainda estiver pendente na competência — rede de segurança.
+// A página libera-terceiro-fiscal.html usa a mesma função para liberar, num
+// clique, todos os pendentes de um mês (`terceiro_liberacao: 'lote'`).
+const TERCEIRO_AUTO_POR = 'liberação automática (Parametrização)';
+
+// Pendência do 3º fiscal em diante (CVS, 360 ou equipe alterada)? Outras
+// pendências, se um dia existirem, não são tocadas.
+function ehPendenteTerceiroFiscal(m) {
+  if (!m || m.status !== 'pendente') return false;
+  const t = String(m.motivo_pendencia || '');
+  return /mais de dois fiscais/i.test(t) || (/equipe/i.test(t) && /mudou|alterad/i.test(t));
+}
+
+// Campos gravados ao liberar: os mesmos do "🔔 Autorizar" da Conferência
+// (autorização persistente para ESTA equipe — RN-CNF-008), mais a origem.
+function patchLiberacaoTerceiro(m, { por, modo, agoraISO } = {}) {
+  return {
+    status: 'enviado',
+    motivo_pendencia: null,
+    terceiro_autorizado: true,
+    terceiro_autorizado_em: agoraISO || new Date().toISOString(),
+    terceiro_autorizado_por: por || TERCEIRO_AUTO_POR,
+    terceiro_autorizado_equipe: equipeChave(m && m.fiscais_participantes) || null,
+    terceiro_autorizado_revogado_em: null,
+    terceiro_liberacao: modo === 'lote' ? 'lote' : 'automatica',
+  };
+}
+
+// Libera os pendentes do 3º fiscal em diante da competência mes/ano.
+// Cada lançamento numa transação que só grava se ele ainda estiver pendente e
+// na mesma revisão do fiscal (db_decidirManuais) — dois administradores ao
+// mesmo tempo não se atropelam. Competência fechada do fiscal: não mexe.
+//   modo: 'automatica' (flag) | 'lote' (página libera-terceiro-fiscal.html)
+//   simulacao: só lista, não grava.
+async function liberarPendentesTerceiroFiscal({ mes, ano, por, modo = 'lote', simulacao = false, onLog } = {}) {
+  const log = typeof onLog === 'function' ? onLog : () => {};
+  const res = { liberados: [], ignorados: [], erros: [], total: 0 };
+  const pendentes = await window.db_getManuaisPendentes(mes, ano);
+  res.total = pendentes.length;
+  const fechado = new Map();
+  const agoraISO = new Date().toISOString();
+  for (const m of pendentes.sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')))) {
+    if (!ehPendenteTerceiroFiscal(m)) {
+      res.ignorados.push({ m, motivo: 'pendência que não é de 3º fiscal' });
+      log('skip', m, 'pendência que não é de 3º fiscal');
+      continue;
+    }
+    const email = String(m.fiscal_email || '').toLowerCase();
+    if (!fechado.has(email)) {
+      let f = null;
+      try { f = typeof window.db_getFechamento === 'function' ? await window.db_getFechamento(m.fiscal_email, mes, ano) : null; } catch (_) { f = null; }
+      fechado.set(email, !!f);
+    }
+    if (fechado.get(email)) {
+      res.ignorados.push({ m, motivo: 'competência fechada do fiscal' });
+      log('skip', m, 'competência fechada do fiscal');
+      continue;
+    }
+    if (simulacao) { res.liberados.push(m); log('ok', m, 'será liberado'); continue; }
+    try {
+      await window.db_decidirManuais([{
+        id: m.id,
+        esperado: { status: 'pendente', revisao_fiscal: m.revisao_fiscal || 0 },
+        patch: patchLiberacaoTerceiro(m, { por, modo, agoraISO }),
+      }]);
+      res.liberados.push(m);
+      log('ok', m, 'liberado');
+    } catch (e) {
+      if (e && e.code === 'LANCAMENTO_ALTERADO') {
+        // Outro admin (ou o fiscal) mexeu antes: a próxima rodada confere de novo.
+        res.ignorados.push({ m, motivo: 'alterado durante a liberação' });
+        log('skip', m, 'alterado durante a liberação — tente de novo');
+      } else {
+        res.erros.push({ m, erro: e });
+        log('erro', m, (e && e.message) || String(e));
+      }
+    }
+  }
+  return res;
+}
+
+window.TERCEIRO_AUTO_POR              = TERCEIRO_AUTO_POR;
+window.ehPendenteTerceiroFiscal       = ehPendenteTerceiroFiscal;
+window.patchLiberacaoTerceiro         = patchLiberacaoTerceiro;
+window.liberarPendentesTerceiroFiscal = liberarPendentesTerceiroFiscal;
+
 // Selo "✏️" na Conferência: o fiscal alterou o lançamento DEPOIS de enviá-lo
 // (manual em lancamento.html?editar=ID; 360 na regravação da inspeção). Só
 // enquanto aguarda decisão — decidido, a informação deixa de importar.
