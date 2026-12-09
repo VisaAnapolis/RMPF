@@ -979,6 +979,58 @@ async function db_updateCnaeAltaAlertaConfig(ativo) {
   });
 }
 
+// ── App Config / Operação Fiscal (OPF) × Inspeção no mesmo dia ──
+// Ligada (padrão — decisão da gerência, dez/2026, RN-NCU-010): OPF e inspeção
+// ACUMULAM no mesmo dia. Desligada: volta a regra do item 18 do Anexo VII — a
+// OPF manual zera a vistoria do dia e não se lança OPF em dia de vistoria
+// (opfAcumulaVistoria, js/visa-import.js).
+
+async function db_getOpfVistoriaAcumulaConfig() {
+  const doc = await window.db.collection('app_config').doc('opf_vistoria_acumula').get();
+  if (!doc.exists) return { ativo: true };
+  const d = doc.data();
+  return { ativo: d.ativo !== false };
+}
+
+async function db_updateOpfVistoriaAcumulaConfig(ativo, por) {
+  await window.db.collection('app_config').doc('opf_vistoria_acumula').set({
+    ativo: Boolean(ativo),
+    alterado_por: por || null,
+    last_updated: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+}
+
+// ── App Config / Inspeção com mais de dois fiscais — Liberação automática ──
+// Ligada, o 3º fiscal em diante deixa de aguardar o "🔔 Autorizar" da
+// Conferência: a importação do CVS e o Lançamento manual do 360 já gravam
+// 'enviado', e a sessão do Administrador libera o que ainda estiver pendente
+// (js/terceiro-fiscal.js). Desligada por padrão (regra original: aguarda a chefia).
+
+async function db_getTerceiroFiscalAutoConfig() {
+  const doc = await window.db.collection('app_config').doc('terceiro_fiscal_auto').get();
+  if (!doc.exists) return { ativo: false };
+  const d = doc.data();
+  return { ativo: d.ativo === true };
+}
+
+async function db_updateTerceiroFiscalAutoConfig(ativo, por) {
+  await window.db.collection('app_config').doc('terceiro_fiscal_auto').set({
+    ativo: Boolean(ativo),
+    alterado_por: por || null,
+    last_updated: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+}
+
+// Lançamentos 'pendente' da competência (só igualdades: dispensa índice composto).
+async function getManuaisPendentes(mes, ano) {
+  const snap = await window.db.collection('manuais')
+    .where('mes', '==', Number(mes))
+    .where('ano', '==', Number(ano))
+    .where('status', '==', 'pendente')
+    .get();
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
 // ── App Config / Notificações Push ─────────────────────────
 // Configuração das notificações push, persistida em app_config/notif_config.
 // Lida por initFCM (js/firebase-config.js):
@@ -1711,6 +1763,11 @@ window.db_getVisaAreaAlimentacaoConfig    = db_getVisaAreaAlimentacaoConfig;
 window.db_updateVisaAreaAlimentacaoConfig = db_updateVisaAreaAlimentacaoConfig;
 window.db_getCnaeAltaAlertaConfig    = db_getCnaeAltaAlertaConfig;
 window.db_updateCnaeAltaAlertaConfig = db_updateCnaeAltaAlertaConfig;
+window.db_getOpfVistoriaAcumulaConfig    = db_getOpfVistoriaAcumulaConfig;
+window.db_updateOpfVistoriaAcumulaConfig = db_updateOpfVistoriaAcumulaConfig;
+window.db_getTerceiroFiscalAutoConfig    = db_getTerceiroFiscalAutoConfig;
+window.db_updateTerceiroFiscalAutoConfig = db_updateTerceiroFiscalAutoConfig;
+window.db_getManuaisPendentes            = getManuaisPendentes;
 window.db_getNotifConfig        = db_getNotifConfig;
 window.db_updateNotifConfig     = db_updateNotifConfig;
 window.db_insp360DocId               = insp360DocId;

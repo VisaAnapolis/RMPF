@@ -505,6 +505,70 @@
       <div id="cnae-alta-alerta-log" style="margin-top:12px"></div>
     </div>
 
+    <!-- ── Operação Fiscal × Inspeção no mesmo dia (RN-NCU-010) ── -->
+    <div class="card" id="card-opf-vistoria">
+      <div class="card-title">🚓 Produtividade — Operação Fiscal e Inspeção no Mesmo Dia</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Quando <strong>ativo</strong> (padrão — decisão da gerência de dez/2026, RN-NCU-010), a
+        <strong>operação fiscal (OPF)</strong> e a <strong>inspeção</strong> do mesmo dia <strong>acumulam</strong>:
+        a OPF não zera a vistoria e a vistoria não impede lançar OPF. Quando <strong>inativo</strong>, volta a
+        regra do <strong>item 18 do Anexo VII</strong>: a OPF manual zera as vistorias do dia e não se lança
+        OPF em dia que já tem vistoria.
+      </p>
+      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
+        Vale para a importação do CVS e do SIM, o Lançamento manual do 360, a revalidação do mês, a
+        homologação (Conferência) e o Lançar Atividade. Lançamentos não homologados se ajustam na próxima
+        importação/revalidação; os <strong>já homologados não mudam sozinhos</strong>. Plantão fiscal e
+        relatório técnico de alta seguem zerando a vistoria do dia, como sempre.
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="opf-vistoria-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo (acumulam)
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-opf-vistoria" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="opf-vistoria-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Inspeção com mais de dois fiscais — Liberação automática ── -->
+    <div class="card" id="card-terceiro-fiscal-auto">
+      <div class="card-title">👥 Inspeção com Mais de Dois Fiscais — Liberação Automática</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Pela regra original, o <strong>3º fiscal em diante</strong> entra <strong>pendente</strong> quando a
+        OS/Ofício não consta como autorizado e aguarda o <em>🔔 Autorizar</em> na Conferência.
+        Quando <strong>ativo</strong>, esses lançamentos são <strong>liberados automaticamente</strong>
+        (seguem como <em>enviado</em> para a conferência normal):
+      </p>
+      <ul style="font-size:.85rem;color:var(--cinzaT);margin:-6px 0 14px 18px">
+        <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
+        <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
+        <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
+          sessão do Administrador a cada ~10 min, na competência aberta e no mês corrente.</li>
+      </ul>
+      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
+        Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
+        inspeção; competência já fechada não é alterada. <strong>Não afeta a pontuação.</strong>
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="terceiro-fiscal-auto-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-terceiro-fiscal-auto" type="button">💾 Salvar Configuração</button>
+        <a class="btn btn-outline" href="libera-terceiro-fiscal.html">🔓 Liberar pendentes do mês…</a>
+      </div>
+      <div id="terceiro-fiscal-auto-log" style="margin-top:12px"></div>
+    </div>
+
     <!-- ── Notificações Push ── -->
     <div class="card" id="card-notif-config">
       <div class="card-title">🔔 Notificações Push</div>
@@ -1398,6 +1462,80 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>. ` +
             'Vale a partir da próxima importação do CSV de inspeções.'
           );
+        } catch(e) {
+          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+        } finally {
+          btnSalvar.disabled = false;
+        }
+      });
+    })();
+
+    // ── Operação Fiscal × Inspeção no mesmo dia (RN-NCU-010) ──
+    (async () => {
+      const chkAtivo  = document.getElementById('opf-vistoria-ativo');
+      const btnSalvar = document.getElementById('btn-save-opf-vistoria');
+      const logEl     = document.getElementById('opf-vistoria-log');
+      try {
+        chkAtivo.checked = (await window.db_getOpfVistoriaAcumulaConfig()).ativo;
+      } catch(e) {
+        chkAtivo.checked = true;
+        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+      }
+      btnSalvar.addEventListener('click', async () => {
+        const ativo = chkAtivo.checked;
+        if (!ativo && !confirm('Desligar volta a regra do item 18: a operação fiscal manual passa a ZERAR as ' +
+            'vistorias não homologadas do mesmo dia (na próxima importação/revalidação) e não se lança OPF em dia ' +
+            'de vistoria. Confirma?')) return;
+        btnSalvar.disabled = true;
+        logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
+        try {
+          await window.db_updateOpfVistoriaAcumulaConfig(ativo, _currentUserEmail || null);
+          if (window.carregarRegraOpfVistoria) await window.carregarRegraOpfVistoria(true);
+          logEl.innerHTML = alerta('ok',
+            `✅ Configuração salva. OPF e inspeção no mesmo dia: <strong>${ativo ? 'acumulam' : 'não acumulam (item 18)'}</strong>. ` +
+            'Vale a partir da próxima importação/revalidação e para os próximos lançamentos; homologados não mudam.');
+        } catch(e) {
+          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+        } finally {
+          btnSalvar.disabled = false;
+        }
+      });
+    })();
+
+    // ── Inspeção com mais de dois fiscais — Liberação automática ──
+    (async () => {
+      const chkAtivo  = document.getElementById('terceiro-fiscal-auto-ativo');
+      const btnSalvar = document.getElementById('btn-save-terceiro-fiscal-auto');
+      const logEl     = document.getElementById('terceiro-fiscal-auto-log');
+
+      try {
+        const config = await window.db_getTerceiroFiscalAutoConfig();
+        chkAtivo.checked = config.ativo;
+      } catch(e) {
+        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+      }
+
+      btnSalvar.addEventListener('click', async () => {
+        const ativo = chkAtivo.checked;
+        btnSalvar.disabled = true;
+        logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
+        try {
+          await window.db_updateTerceiroFiscalAutoConfig(ativo, _currentUserEmail || null);
+          let msg = `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`;
+          if (ativo) {
+            // Libera já o que estiver pendente, sem esperar a próxima rodada.
+            logEl.innerHTML = alerta('info', '⏳ Configuração salva. Liberando os pendentes da competência…');
+            const n = typeof window.visaLiberarTerceiroAuto === 'function'
+              ? await window.visaLiberarTerceiroAuto([
+                  await window.db_getProximaCompetencia().catch(() => null),
+                  { mes: new Date().getMonth() + 1, ano: new Date().getFullYear() },
+                ].filter(Boolean))
+              : 0;
+            msg += ` ${n} lançamento(s) de 3º fiscal liberado(s) agora.`;
+          } else {
+            msg += ' Os próximos lançamentos do 3º fiscal em diante voltam a aguardar o 🔔 Autorizar.';
+          }
+          logEl.innerHTML = alerta('ok', msg);
         } catch(e) {
           logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
         } finally {

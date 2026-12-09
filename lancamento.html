@@ -430,6 +430,20 @@
 
     // Operação fiscal (OPF) em dia de vistoria: LIBERADA desde dez/2026
     // (RN-NCU-010) — OPF e inspeção acumulam no mesmo dia, nos dois sentidos.
+    // Flag da Parametrização desligada: volta o item 18 (não lança OPF em dia
+    // de vistoria).
+    if (tipo.codigo === 'OPF' && window.carregarRegraOpfVistoria &&
+        !(await window.carregarRegraOpfVistoria(true))) {
+      const vistorias = await window.vistoriasNoDia(user.email, data, editId);
+      if (vistorias.length) {
+        showAlert('info',
+          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
+          `vistoria(s) (CVS, SIM ou Lançamento manual do 360). A operação fiscal não soma com vistorias no ` +
+          `mesmo dia, por isso não dá para lançá-la nesta data.`);
+        btns.forEach(b => { b.disabled = false; });
+        return;
+      }
+    }
 
     // ── Atividades de dia inteiro (48 pts) não cumulativas entre si ──────────
     // Plantão fiscal (PLT), Operação fiscal (OPF) e Serviços técnicos (SRV)

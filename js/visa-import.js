@@ -128,6 +128,24 @@ async function vistoriasImportadasNoDia(fiscalEmail, dataISO, excluirId = null) 
 // decisão da gerência (RN-NCU-010), OPF e inspeção ACUMULAM no mesmo dia, nos
 // dois sentidos (CVS, SIM e Lançamento 360). `ehOpfManual`/`datasComOpfManual`
 // seguem existindo para a regra 48×48 (PLT × OPF) e para corrige-opf-srv.
+//
+// Flag da Parametrização (app_config/opf_vistoria_acumula, padrão LIGADA):
+// desligada, volta a regra do item 18 em todos os pontos — importação do CVS e
+// do SIM, Lançamento 360, revalidação do mês, homologação e Lançar Atividade.
+// Lida no início de cada importação/revalidação; nas telas, ao abrir.
+let _opfAcumulaVistoria = true;
+let _opfAcumulaLidoEm = 0;
+function opfAcumulaVistoria() { return _opfAcumulaVistoria !== false; }
+async function carregarRegraOpfVistoria(forcar = false) {
+  if (!forcar && _opfAcumulaLidoEm && Date.now() - _opfAcumulaLidoEm < 5 * 60 * 1000) return opfAcumulaVistoria();
+  try {
+    if (typeof window.db_getOpfVistoriaAcumulaConfig === 'function') {
+      _opfAcumulaVistoria = (await window.db_getOpfVistoriaAcumulaConfig()).ativo !== false;
+      _opfAcumulaLidoEm = Date.now();
+    }
+  } catch (_) { /* falha de leitura: mantém a última regra conhecida (padrão: acumula) */ }
+  return opfAcumulaVistoria();
+}
 function ehOpfManual(m) {
   return !!m && m.tipo_codigo === 'OPF' && !ehOrigemImportada(m) && m.status !== 'recusado';
 }
@@ -236,10 +254,13 @@ async function motivoNaoCumulatividadeVistoria(fiscalEmail, dataISO, excluirId =
   const mes = Number(parts[1]);
   if (!ano || !mes) return null;
   const manuais = await window.db_getManuais(fiscalEmail, mes, ano);
+  const opfAcumula = await carregarRegraOpfVistoria();
   for (const m of manuais) {
     if (m.id === excluirId || m.data !== dataISO) continue;
     if (ehPlantaoManual(m))    return 'plantão fiscal manual no mesmo dia (Anexo VII, item 9)';
-    // OPF acumula com vistoria (dez/2026, RN-NCU-010): não é mais conflito.
+    // OPF acumula com vistoria (dez/2026, RN-NCU-010) — salvo com a flag da
+    // Parametrização desligada (volta o item 18).
+    if (!opfAcumula && ehOpfManual(m)) return 'operação fiscal manual no mesmo dia (Anexo VII, item 18)';
     if (ehRelAltaImportada(m)) return 'relatório técnico de inspeção (alta complexidade) no mesmo dia (Anexo VII, item 13)';
   }
   // Fiscal escalado pela gerência para plantão na data (escala do VISA) também
@@ -789,6 +810,7 @@ function _jaSinalizado(m) {
 
 async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onProgress, marcarReabertura, docsPreCarregados }) {
   let reabertos_incompat = 0, zerados_incompat = 0;
+  const opfAcumula = await carregarRegraOpfVistoria(true);
   // Lançamento 360 (docs/lancamento-360.md): o fiscal não lê os lançamentos,
   // as ocorrências nem a escala dos colegas, então o lançamento do colega nasce
   // com a pontuação nominal. Esta revalidação (sessão de administrador) aplica
@@ -899,7 +921,9 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
 
         // OPF não entra: acumula com vistoria (dez/2026, RN-NCU-010). Vistoria
         // 360 zerada antes por OPF volta a pontuar no ramo D (conflito sumiu).
+        // Flag da Parametrização desligada: volta o item 18.
         const plt      = doDia.filter(ehPlantaoManual);
+        const opf      = opfAcumula ? [] : doDia.filter(ehOpfManual);
         const relAlta  = doDia.filter(ehRelAltaImportada);
         const diaInt   = doDia.filter(ehAtividadeDiaInteiroManual);
         const vistorias = doDia.filter(ehVistoriaQualquer);
@@ -911,6 +935,8 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
           causa = 'plantão fiscal manual no mesmo dia (Anexo VII, item 9)'; }
         else if (escalado)       { itemDecreto = 9;
           causa = 'fiscal escalado pela gerência para plantão fiscal no mesmo dia — escala de plantão do VISA (Anexo VII, item 9)'; }
+        else if (opf.length)     { itemDecreto = 18; culpado = opf[0];
+          causa = 'operação fiscal manual no mesmo dia (Anexo VII, item 18)'; }
         else if (relAlta.length) { itemDecreto = 13; culpado = relAlta[0];
           causa = 'relatório técnico de inspeção (alta complexidade) no mesmo dia (Anexo VII, item 13)'; }
 
@@ -1143,7 +1169,13 @@ function regraDiaVistoriaVisa({ tipoInfoA, dataISO, pontosFinalA, pontosBaseA, p
       avisa(`fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala VISA)`);
     // Operação fiscal (OPF) NÃO zera mais a vistoria (dez/2026, decisão da
     // gerência — RN-NCU-010): OPF e inspeção acumulam no mesmo dia, nos dois
-    // sentidos, no CVS, no SIM e no Lançamento 360.
+    // sentidos, no CVS, no SIM e no Lançamento 360. Com a flag da
+    // Parametrização desligada, volta o item 18.
+    } else if (!opfAcumulaVistoria() && estadoPontos.opfDatas && estadoPontos.opfDatas.has(dataISO)) {
+      pontosFiscal = 0;
+      itemDecretoZerado = 18;
+      zeradoMotivo = `Operação fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 18).`;
+      avisa(`operação fiscal (OPF) manual em ${fmtData(dataISO)}`);
     } else if (estadoPontos.relAltaDatas.has(dataISO)) {
       pontosFiscal = 0;
       itemDecretoZerado = 13;
@@ -1185,6 +1217,26 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
   // afastamento aceito nesse intervalo continuaria invisível pelo resto da
   // sessão — e agora essa informação decide reabertura de lançamento homologado.
   _visaOcorrCache.clear();
+  // OPF × inspeção (flag da Parametrização): regra lida a cada rodada.
+  await carregarRegraOpfVistoria(true);
+
+  // Inspeção com mais de dois fiscais — liberação automática (Parametrização,
+  // app_config/terceiro_fiscal_auto). Ligada, o 3º fiscal em diante sem
+  // autorização no OS/Ofício entra 'enviado', já autorizado, em vez de pendente.
+  let _terceiroAuto = false;
+  try {
+    if (typeof window.db_getTerceiroFiscalAutoConfig === 'function') {
+      _terceiroAuto = (await window.db_getTerceiroFiscalAutoConfig()).ativo === true;
+    }
+  } catch (_) { _terceiroAuto = false; }
+  const _marcaTerceiroAuto = (nomes) => ({
+    terceiro_autorizado: true,
+    terceiro_autorizado_em: new Date().toISOString(),
+    terceiro_autorizado_por: window.TERCEIRO_AUTO_POR || 'liberação automática (Parametrização)',
+    terceiro_autorizado_equipe: window.equipeChave ? window.equipeChave(nomes) : null,
+    terceiro_autorizado_revogado_em: null,
+    terceiro_liberacao: 'automatica',
+  });
 
   const relatorio = [];
   const anota = (acao, dados) => relatorio.push({ acao, ...dados });
@@ -2166,13 +2218,17 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                     { ...existing, terceiro_autorizado: true }, nomesParticipantes);
                 const autorizadoGestor = !_equipeMudou &&
                   (existing.terceiro_autorizado === true || _homologado);
-                const autorizado = autorizadoGestor ||
-                  isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap);
+                const autorizadoCsv = isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap);
+                // Liberação automática (Parametrização): vale também para a
+                // equipe alterada — a nova equipe já entra autorizada.
+                const liberadoAuto = _terceiroAuto && !autorizadoGestor && !autorizadoCsv;
+                const autorizado = autorizadoGestor || autorizadoCsv || liberadoAuto;
                 if (_equipeMudou && existing.terceiro_autorizado === true) {
                   updateData.terceiro_autorizado = false;
                   updateData.terceiro_autorizado_equipe = null;
                   updateData.terceiro_autorizado_revogado_em = new Date().toISOString();
                 }
+                if (liberadoAuto) Object.assign(updateData, _marcaTerceiroAuto(nomesParticipantes));
                 if (autorizadoGestor && existing.terceiro_autorizado !== true) {
                   updateData.terceiro_autorizado = true;
                   updateData.terceiro_autorizado_em = new Date().toISOString();
@@ -2190,7 +2246,9 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 } else if (existing.status === 'pendente') {
                   updateData.status = 'enviado';
                   updateData.motivo_pendencia = null;
-                  onProgress(`✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
+                  onProgress(liberadoAuto
+                    ? `🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: 3º fiscal liberado automaticamente (Parametrização), restaurado para enviado.`
+                    : `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
                 }
               } else if (existing.status === 'pendente') {
                 // Fiscal1 e Fiscal2 nunca dependem de autorização. Se o
@@ -2222,7 +2280,12 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               // Determinar status inicial considerando autorização de mais de dois fiscais
               let statusInicial = 'enviado';
               let motivoPendencia = null;
-              if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
+              let marcaAutoNovo = {};
+              if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap) && _terceiroAuto) {
+                // Liberação automática (Parametrização): entra enviado, já autorizado.
+                marcaAutoNovo = _marcaTerceiroAuto(nomesParticipantes);
+                onProgress(`🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais, liberado automaticamente (Parametrização).`, 'info');
+              } else if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
                 statusInicial = 'pendente';
                 motivoPendencia = 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
                 onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
@@ -2267,6 +2330,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 dispositivo_legal: window.dispositivoLegal
                   ? window.dispositivoLegal(tipoInfoA.item_pontuacao, pontosFiscal, _duplaReducaoVisCreate, itemDecretoZerado || itemDecretoAlimentacao || undefined)
                   : null,
+                ...marcaAutoNovo,
               };
               const _novoId = await escrever.upsert(controleVisa, emailFiscal, _novoDoc, null, true, alvo.cnae);
               lancamentosDaRodada.set(
@@ -2605,6 +2669,8 @@ window.datasComPlantaoManual    = datasComPlantaoManual;
 window.vistoriasImportadasNoDia = vistoriasImportadasNoDia;
 window.datasComOpfManual        = datasComOpfManual;
 window.vistoriasNoDia           = vistoriasNoDia;
+window.opfAcumulaVistoria       = opfAcumulaVistoria;
+window.carregarRegraOpfVistoria = carregarRegraOpfVistoria;
 window.ehRelAltaImportada          = ehRelAltaImportada;
 window.datasComRelAltaImportada    = datasComRelAltaImportada;
 window.ehAtividadeDiaInteiroManual = ehAtividadeDiaInteiroManual;

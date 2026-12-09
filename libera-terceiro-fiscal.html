@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liberar Pendentes do 3º Fiscal — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .log-box {
+      background: #0d1117; color: #c9d1d9;
+      font-family: monospace; font-size: .8rem;
+      border-radius: 8px; padding: 16px;
+      max-height: 420px; overflow-y: auto;
+      margin-top: 16px; white-space: pre-wrap;
+      line-height: 1.6;
+    }
+    .log-ok    { color: #3fb950; }
+    .log-skip  { color: #d29922; }
+    .log-erro  { color: #f85149; }
+    .log-info  { color: #58a6ff; }
+    .resumo-card {
+      background: var(--cinzaL); border-radius: 8px;
+      padding: 18px 20px; margin: 16px 0;
+    }
+    .resumo-num  { font-size: 1.8rem; font-weight: 700; color: var(--azul); }
+    .resumo-skip { color: #d29922; }
+    .resumo-erro { color: var(--verm); }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Inspeção com mais de dois fiscais</div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">🔓 Liberar Pendentes do 3º Fiscal em Diante</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        Libera, de uma vez, <strong>todos os lançamentos pendentes</strong> do 3º fiscal em diante
+        (inspeção com mais de dois fiscais) do mês escolhido — os <strong>importados do CVS</strong>
+        e os do <strong>Lançamento manual do 360</strong>. É o mesmo que clicar em
+        <em>🔔 Autorizar</em> em cada um na Conferência: o lançamento passa a <em>enviado</em> e segue
+        para a conferência normal. Por padrão, o <strong>mês corrente</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Competência</div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;max-width:420px">
+        <div class="form-group">
+          <label class="form-label" for="f-mes">Mês</label>
+          <select class="form-control" id="f-mes"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-ano">Ano</label>
+          <select class="form-control" id="f-ano"></select>
+        </div>
+      </div>
+
+      <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
+        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Só são tocados lançamentos com status
+        <code>pendente</code> <strong>por causa do 3º fiscal</strong> (OS/Ofício sem autorização, Lançamento 360 ou
+        equipe alterada). Competência <strong>fechada</strong> do fiscal é ignorada e reportada no log. A autorização
+        fica gravada para a <strong>equipe</strong> atual da inspeção (como no 🔔 Autorizar). A pontuação não muda.
+        Para liberar sempre, sem este passo, ligue a <a href="parametrizacao.html#card-terceiro-fiscal-auto">liberação
+        automática na Parametrização</a>.
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantos serão liberados)</button>
+        <button class="btn btn-primary" id="btn-executar" style="display:none">🔓 Liberar todos</button>
+      </div>
+
+      <div id="resumo" style="display:none" class="resumo-card">
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div>
+            <div class="resumo-num" id="cnt-ok">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)" id="lbl-ok">Serão liberados</div>
+          </div>
+          <div>
+            <div class="resumo-num resumo-skip" id="cnt-skip">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Ignorados</div>
+          </div>
+          <div>
+            <div class="resumo-num resumo-erro" id="cnt-erro">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Erros</div>
+          </div>
+          <div>
+            <div class="resumo-num" id="cnt-total">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Pendentes no mês</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="log" class="log-box" style="display:none"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calculo.js"></script>
+<script src="js/firestore.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/acesso-log.js"></script>
+<script src="js/guard.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let _user = null;
+  const MESES_NOME = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho',
+    'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+  function buildSidebar(perfil) {
+    const links = perfil === 'Administrador' ? [
+      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'      },
+      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência'    },
+      { href: 'ocorrencias.html',    icon: '📌', label: 'Ocorrências'    },
+      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'     },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'          },
+      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
+    ] : [];
+    $('sidebar').innerHTML = links.map(l =>
+      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  $('hamburger').addEventListener('click', () => {
+    const open = $('sidebar').classList.toggle('sidebar--open');
+    $('hamburger').setAttribute('aria-expanded', open);
+  });
+
+  // ── Log ─────────────────────────────────────────────────────────────
+  const logBox = $('log');
+  function log(msg, cls = '') {
+    logBox.style.display = 'block';
+    const span = document.createElement('span');
+    if (cls) span.className = cls;
+    span.textContent = msg + '\n';
+    logBox.appendChild(span);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+  function linhaLanc(m) {
+    const origem = m.origem === 'insp360' ? `360 ${m.insp360_numero || ''}` : (m.controle || m.visa_controle || '');
+    return `${fmtData(m.data)}  ${nomeCurto(m.fiscal_nome || m.fiscal_email || '—')}  ${origem}  ` +
+      `CNAE ${m.visa_cnae || '—'}  ${m.pontos != null ? formatPontos(m.pontos) + ' pts' : ''}`;
+  }
+  const comp = () => ({ mes: Number($('f-mes').value), ano: Number($('f-ano').value) });
+
+  async function rodar(simulacao) {
+    const { mes, ano } = comp();
+    const btnDr = $('btn-dryrun'), btnEx = $('btn-executar');
+    btnDr.disabled = true; btnEx.disabled = true;
+    (simulacao ? btnDr : btnEx).textContent = simulacao ? '⏳ Buscando…' : '⏳ Liberando…';
+    logBox.innerHTML = '';
+    $('resumo').style.display = 'none';
+    if (simulacao) btnEx.style.display = 'none';
+    try {
+      log(`[INFO] ${simulacao ? 'Simulação' : 'Liberação'} — pendentes de ${MESES_NOME[mes - 1]}/${ano}…`, 'log-info');
+      const r = await window.liberarPendentesTerceiroFiscal({
+        mes, ano, simulacao, modo: 'lote', por: _user.email,
+        onLog: (tipo, m, motivo) => {
+          if (tipo === 'ok')   log(`[${simulacao ? 'LIBERAR' : 'OK'}]  ${linhaLanc(m)}`, 'log-ok');
+          if (tipo === 'skip') log(`[SKIP]  ${linhaLanc(m)}  → ${motivo}`, 'log-skip');
+          if (tipo === 'erro') log(`[ERRO]  ${linhaLanc(m)}  → ${motivo}`, 'log-erro');
+        },
+      });
+      $('cnt-ok').textContent    = r.liberados.length;
+      $('lbl-ok').textContent    = simulacao ? 'Serão liberados' : 'Liberados';
+      $('cnt-skip').textContent  = r.ignorados.length;
+      $('cnt-erro').textContent  = r.erros.length;
+      $('cnt-total').textContent = r.total;
+      $('resumo').style.display  = 'block';
+      if (simulacao) {
+        if (r.liberados.length) {
+          btnEx.style.display = 'inline-flex';
+          log(`\n[INFO] ${r.liberados.length} lançamento(s) serão liberados. Clique em "Liberar todos" para confirmar.`, 'log-info');
+        } else {
+          log('\n[INFO] Nenhum pendente de 3º fiscal a liberar neste mês.', 'log-info');
+        }
+      } else {
+        btnEx.style.display = 'none';
+        log(`\n[INFO] Concluído: ${r.liberados.length} liberado(s), ${r.ignorados.length} ignorado(s), ${r.erros.length} erro(s).`, 'log-info');
+      }
+    } catch (e) {
+      log(`[ERRO GERAL] ${e.message}`, 'log-erro');
+    } finally {
+      btnDr.disabled = false; btnEx.disabled = false;
+      btnDr.textContent = '🔍 Simular (ver quantos serão liberados)';
+      btnEx.textContent = '🔓 Liberar todos';
+    }
+  }
+
+  $('btn-dryrun').addEventListener('click', () => rodar(true));
+  $('btn-executar').addEventListener('click', () => {
+    const { mes, ano } = comp();
+    if (!confirm(`Liberar todos os pendentes do 3º fiscal em diante de ${MESES_NOME[mes - 1]}/${ano}?`)) return;
+    rodar(false);
+  });
+  // Trocar a competência exige nova simulação antes de liberar.
+  ['f-mes', 'f-ano'].forEach(id => $(id).addEventListener('change', () => {
+    $('btn-executar').style.display = 'none';
+    $('resumo').style.display = 'none';
+  }));
+
+  // ── Guard / Auth ─────────────────────────────────────────────────────
+  requireAuth(async user => {
+    if (user.perfil !== 'Administrador') { location.href = 'dashboard.html'; return; }
+    _user = user;
+    buildSidebar(user.perfil);
+    const agora = new Date();
+    $('f-mes').innerHTML = MESES_NOME.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+    const anos = []; for (let a = 2026; a <= agora.getFullYear() + 1; a++) anos.push(a);
+    $('f-ano').innerHTML = anos.map(a => `<option value="${a}">${a}</option>`).join('');
+    // Mês corrente por padrão (?mes=M&ano=AAAA escolhe outro).
+    const q = new URLSearchParams(location.search);
+    $('f-mes').value = Number(q.get('mes')) || (agora.getMonth() + 1);
+    $('f-ano').value = Number(q.get('ano')) || agora.getFullYear();
+    $('loading-overlay').style.display = 'none';
+    $('app').style.display = 'flex';
+  });
+</script>
+</body>
+</html>

@@ -980,3 +980,137 @@ test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização
   assert.ok(dC().every(m => m.status === 'pendente' && m.terceiro_autorizado === false),
     JSON.stringify(dC().map(m => [m.insp360_repeticao, m.status, m.terceiro_autorizado])));
 });
+
+// ── Inspeção com mais de dois fiscais — liberação automática (Parametrização) ──
+test('liberação automática ligada: a importação do CVS grava o 3º fiscal enviado e autorizado', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  db.semear('app_config', 'terceiro_fiscal_auto', { ativo: true });
+  const trio = CASOS.find(c => c.ctrl === 2005);
+  servir([CAB, linhaCsv(trio)].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  await importarInspecoesVISA({ fiscalEmail: null, mes: MES, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso });
+  const c = db.todos('manuais').find(d => d.fiscal_email === C.email);
+  assert.equal(c.status, 'enviado');
+  assert.equal(c.motivo_pendencia, null);
+  assert.equal(c.terceiro_autorizado, true);
+  assert.equal(c.terceiro_liberacao, 'automatica');
+  assert.equal(c.terceiro_autorizado_por, TERCEIRO_AUTO_POR);
+  assert.equal(c.terceiro_autorizado_equipe, equipeChave(c.fiscais_participantes));
+
+  // Desligada: o pendente gravado antes continua liberado (autorização persistente).
+  db.semear('app_config', 'terceiro_fiscal_auto', { ativo: false });
+  await importarInspecoesVISA({ fiscalEmail: null, mes: MES, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso });
+  assert.equal(db.todos('manuais').find(d => d.fiscal_email === C.email).status, 'enviado');
+});
+
+test('liberação automática ligada: pendente antigo do CVS é liberado na reimportação', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  const trio = CASOS.find(c => c.ctrl === 2005);
+  servir([CAB, linhaCsv(trio)].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const imp = () => importarInspecoesVISA({ fiscalEmail: null, mes: MES, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso });
+  await imp();
+  assert.equal(db.todos('manuais').find(d => d.fiscal_email === C.email).status, 'pendente');
+  db.semear('app_config', 'terceiro_fiscal_auto', { ativo: true });
+  await imp();
+  const c = db.todos('manuais').find(d => d.fiscal_email === C.email);
+  assert.equal(c.status, 'enviado');
+  assert.equal(c.terceiro_liberacao, 'automatica');
+  assert.equal(c.terceiro_autorizado, true);
+});
+
+test('liberação automática no Lançamento 360: o 3º fiscal é gravado enviado (sem terceiro_autorizado)', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  const cnaeMap = await insp360CarregarCnaeMap();
+  const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
+  const insp = { ...formulario(CASOS.find(c => c.ctrl === 2005)), osNumero: 'OS-2026-00025', duracao: 2 };
+  const calc = await calcularInspecao360(insp, ctx);
+  const r = await salvarInspecao360({ insp, calc, existente: null, usuario: A, liberarTerceiro: true });
+  const dC = () => db.todos('manuais').filter(m => m.fiscal_email === C.email);
+  assert.equal(dC().length, 2);                                    // 2 repetições
+  assert.ok(dC().every(m => m.status === 'enviado' && m.motivo_pendencia === null &&
+    m.terceiro_liberacao === 'automatica' && m.terceiro_autorizado !== true));
+  // Flag desligada depois: regravar devolve a pendente e limpa a marca.
+  const existente = await db_getInsp360(r.numero);
+  await salvarInspecao360({ insp, calc, existente, usuario: A, liberarTerceiro: false });
+  assert.ok(dC().every(m => m.status === 'pendente' && m.terceiro_liberacao === null));
+});
+
+test('liberarPendentesTerceiroFiscal: libera só pendência de 3º fiscal, fora de competência fechada', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  const base = { mes: MES, ano: ANO, data: '2026-11-07', fiscais_participantes: [A.nome, B.nome, C.nome] };
+  db.semear('manuais', 'csv', { ...base, fiscal_email: C.email, status: 'pendente', origem: 'visa_csv',
+    motivo_pendencia: 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)' });
+  db.semear('manuais', 'i360', { ...base, fiscal_email: C.email, status: 'pendente', origem: 'insp360',
+    motivo_pendencia: MOTIVO_PENDENCIA_360, revisao_fiscal: 2 });
+  db.semear('manuais', 'equipe', { ...base, fiscal_email: C.email, status: 'pendente', motivo_pendencia: MOTIVO_EQUIPE_ALTERADA });
+  db.semear('manuais', 'outro', { ...base, fiscal_email: C.email, status: 'pendente', motivo_pendencia: 'outra coisa' });
+  db.semear('manuais', 'env', { ...base, fiscal_email: C.email, status: 'enviado' });
+  db.semear('manuais', 'dez', { ...base, mes: 12, data: '2026-12-01', fiscal_email: C.email, status: 'pendente',
+    motivo_pendencia: MOTIVO_PENDENCIA_360 });
+  db.semear('manuais', 'fech', { ...base, fiscal_email: 'd@teste', status: 'pendente', motivo_pendencia: MOTIVO_PENDENCIA_360 });
+  await db_saveFechamento('d@teste', MES, ANO, { total: 0 });
+
+  const sim = await liberarPendentesTerceiroFiscal({ mes: MES, ano: ANO, simulacao: true, por: 'adm@teste' });
+  assert.deepEqual(sim.liberados.map(m => m.id).sort(), ['csv', 'equipe', 'i360']);
+  assert.equal(db._col('manuais').get('csv').status, 'pendente', 'simulação não grava');
+
+  const r = await liberarPendentesTerceiroFiscal({ mes: MES, ano: ANO, por: 'adm@teste', modo: 'lote' });
+  assert.deepEqual(r.liberados.map(m => m.id).sort(), ['csv', 'equipe', 'i360']);
+  assert.deepEqual(r.ignorados.map(x => x.m.id).sort(), ['fech', 'outro']);
+  assert.equal(r.erros.length, 0);
+  const g = (id) => db._col('manuais').get(id);
+  for (const id of ['csv', 'equipe', 'i360']) {
+    assert.equal(g(id).status, 'enviado');
+    assert.equal(g(id).motivo_pendencia, null);
+    assert.equal(g(id).terceiro_autorizado, true);
+    assert.equal(g(id).terceiro_autorizado_por, 'adm@teste');
+    assert.equal(g(id).terceiro_liberacao, 'lote');
+    assert.equal(g(id).terceiro_autorizado_equipe, equipeChave(base.fiscais_participantes));
+  }
+  assert.equal(g('i360').revisao_fiscal, 2, 'revisão do fiscal preservada');
+  assert.equal(g('outro').status, 'pendente');
+  assert.equal(g('fech').status, 'pendente');
+  assert.equal(g('dez').status, 'pendente', 'outro mês não é tocado');
+});
+
+test('flag "OPF e inspeção acumulam" desligada: volta o item 18 (OPF zera a vistoria do dia)', async () => {
+  const db = new fake.FakeFirestore();
+  window.db = db;
+  servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
+  db.semear('app_config', 'opf_vistoria_acumula', { ativo: false });
+  db.semear('manuais', 'opf', { fiscal_email: A.email, mes: MES, ano: ANO, data: '2026-11-16',
+    tipo_codigo: 'OPF', item_pontuacao: 15, status: 'enviado', pontos: 48 });
+  try {
+    assert.equal(await carregarRegraOpfVistoria(true), false);
+    const cnaeMap = await insp360CarregarCnaeMap();
+    const docs = await db_getManuais(A.email, MES, ANO);
+    const estado = await _getEstadoPontosVisa(new Map(), A.email, MES, ANO, A.nome, docs);
+    const insp = { ...formulario(CASOS[1]), data: '2026-11-16',
+      fiscais: [{ ...A, eh360: true }, { ...B, eh360: true }] };
+    const calc = await calcularInspecao360(insp, { cnaeMap, usuarioEmail: A.email, estadoPontosUsuario: estado });
+    const [fa, fb] = calc.porFiscal;
+    assert.ok(fa.lancamentos.every(l => l.pontos === 0 && /Operação fiscal manual em 16\/11\/2026/.test(l.zeradoMotivo)));
+    assert.ok(fb.lancamentos.some(l => l.pontos > 0), 'colega pontua normalmente');
+    assert.match(await motivoNaoCumulatividadeVistoria(A.email, '2026-11-16'), /item 18/);
+    // Ligada de novo: acumulam.
+    db.semear('app_config', 'opf_vistoria_acumula', { ativo: true });
+    assert.equal(await carregarRegraOpfVistoria(true), true);
+    assert.equal(await motivoNaoCumulatividadeVistoria(A.email, '2026-11-16'), null);
+  } finally {
+    db.semear('app_config', 'opf_vistoria_acumula', { ativo: true });
+    await carregarRegraOpfVistoria(true);
+  }
+});
+
+test('flag OPF × inspeção sem configuração gravada: padrão é acumular', async () => {
+  window.db = new fake.FakeFirestore();
+  assert.equal(await carregarRegraOpfVistoria(true), true);
+  assert.equal(opfAcumulaVistoria(), true);
+});

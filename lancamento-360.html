@@ -68,10 +68,10 @@
           <!-- Duração da Inspeção: liberada só com OS válida (OS-AAAA-00000).
                De 1 a 5; cada lançamento da inspeção se repete esse nº de vezes
                (js/insp360.js › duracaoInspecao360). -->
-          <label class="form-label" for="f-duracao">Duração da Inspeção</label>
+          <label class="form-label" for="f-duracao">Duração da Inspeção <span class="text-muted" style="font-weight:400">(em dias)</span></label>
           <select class="form-control" id="f-duracao" disabled>
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-            <option value="4">4</option><option value="5">5</option>
+            <option value="1">1 dia</option><option value="2">2 dias</option><option value="3">3 dias</option>
+            <option value="4">4 dias</option><option value="5">5 dias</option>
           </select>
         </div>
       </div>
@@ -177,6 +177,10 @@
   const $ = (id) => document.getElementById(id);
 
   let user = null;
+  // Inspeção com mais de dois fiscais — liberação automática (Parametrização,
+  // app_config/terceiro_fiscal_auto): o 3º fiscal em diante é gravado
+  // 'enviado' em vez de aguardar o "🔔 Autorizar" da chefia.
+  let _terceiroAuto = false;
   let podeSalvar = false;
   let cnaeMap = new Map();
   let regIndex = [];
@@ -497,6 +501,9 @@
   const osValida = (v) => window.insp360OsValida
     ? window.insp360OsValida(v) : /^OS-\d{4}-\d{5}$/.test(String(v || '').trim().toUpperCase());
   let _duracaoEscolhida = 1;
+  // "1 dia" / "N dias": a Duração da Inspeção é contada em dias.
+  const diasTxt = (n) => window.duracaoDiasTxt ? window.duracaoDiasTxt(n)
+    : `${Math.trunc(Number(n)) || 1} dia${Number(n) > 1 ? 's' : ''}`;
   function duracaoAtual() {
     return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
@@ -528,12 +535,12 @@
         : '';
     } else if (n > 1) {
       const datas = datasRepTexto($('f-data').value, n);
-      nota.innerHTML = `🔁 <strong>Este documento se repetirá ${n} vezes, um por dia útil</strong>` +
+      nota.innerHTML = `🔁 <strong>Inspeção de ${diasTxt(n)}: este documento se repetirá ${n} vezes, um por dia útil</strong>` +
         (datas ? ` — <strong>${datas}</strong>` : ' a partir da data do documento') +
         ` (sábado, domingo e feriado são pulados). Cada lançamento desta inspeção (de cada fiscal e de cada CNAE) ` +
         `é gravado uma vez em cada um desses dias — você confirma ao salvar.`;
     } else {
-      nota.textContent = 'Duração 1: o documento é lançado uma vez.';
+      nota.textContent = 'Duração de 1 dia: o documento é lançado uma vez.';
     }
   }
 
@@ -679,11 +686,11 @@
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       (insp.osNumero ? `<strong>OS:</strong> ${escHtml(insp.osNumero)} · ` : '') +
-      (dur > 1 ? `<strong>Duração:</strong> ${dur} · ` : '') +
+      (dur > 1 ? `<strong>Duração:</strong> ${diasTxt(dur)} · ` : '') +
       `<strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (dur > 1) {
       const datas = datasRepTexto(insp.data, dur);
-      html += alerta('info', `🔁 Duração da inspeção: <strong>${dur}</strong>. Os lançamentos abaixo se repetem ` +
+      html += alerta('info', `🔁 Duração da inspeção: <strong>${diasTxt(dur)}</strong>. Os lançamentos abaixo se repetem ` +
         `<strong>${dur} vezes</strong> cada um, um por dia útil${datas ? ` (<strong>${datas}</strong>)` : ''}; ` +
         `o total de cada fiscal já considera as ${dur} repetições.`);
     }
@@ -707,7 +714,9 @@
       if (f.ignoradoMotivo) nota = `ℹ️ Sem lançamento: ${escHtml(f.ignoradoMotivo)}.`;
       else if (!f.regrasDoDia) nota = 'As regras do dia deste colega (plantão, operação, relatório, ocorrência) são conferidas automaticamente depois.';
       html += `<div style="margin-top:12px"><strong>${escHtml(f.nome)}</strong>` +
-        `${f.isTerceiro ? ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>' : ''}` +
+        `${f.isTerceiro ? (_terceiroAuto
+          ? ' <span class="badge badge-pendente-fiscal" title="Parametrização › Inspeção com mais de dois fiscais: liberação automática ligada">3º fiscal · liberado automaticamente</span>'
+          : ' <span class="badge badge-pendente-fiscal">3º fiscal · aguarda autorização</span>') : ''}` +
         `<span style="float:right" class="i360-total">${dur > 1
           ? `${dur} × ${formatPontos(f.totalPontos)} = ${formatPontos(window.round2 ? window.round2(f.totalPontos * dur) : f.totalPontos * dur)} pts`
           : `${formatPontos(f.totalPontos)} pts`}</span>` +
@@ -830,19 +839,19 @@
     if (dur < durAntes) {
       const motivo = osValida(insp.osNumero) ? ''
         : '\n\n(A duração só vale com o nº da OS no formato OS-AAAA-00000 — confira o campo OS.)';
-      if (!confirm(`A duração desta inspeção vai de ${durAntes} para ${dur}: ` +
+      if (!confirm(`A duração desta inspeção vai de ${diasTxt(durAntes)} para ${diasTxt(dur)}: ` +
           `${durAntes - dur === 1 ? 'a última repetição será apagada' : `as repetições ${dur + 1} a ${durAntes} serão apagadas`}, ` +
           `de todos os fiscais.${motivo}\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. A duração continua ${durAntes}.`);
+        showAlert('info', `Nada foi salvo. A duração continua ${diasTxt(durAntes)}.`);
         return;
       }
     }
     if (dur > 1) {
       const doc = insp.documento + (insp.numeroDoc ? ' nº ' + insp.numeroDoc : '');
-      if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
+      if (!confirm(`Duração da Inspeção: ${diasTxt(dur)}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
           `um por dia útil: ${datasRepTexto(insp.data, dur)}.\n\nCada lançamento desta inspeção, de cada fiscal e de cada CNAE, ` +
           `será gravado uma vez em cada um desses dias.\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. Se a duração não é ${dur}, ajuste o campo "Duração da Inspeção" e salve de novo.`);
+        showAlert('info', `Nada foi salvo. Se a duração não é ${diasTxt(dur)}, ajuste o campo "Duração da Inspeção" e salve de novo.`);
         return;
       }
     }
@@ -852,27 +861,43 @@
     const gravadoAntes = _pdfGravado && _pdfGravado.pdf360 ? _pdfGravado.pdf360 : null;
     const retirar = _pdfRetirar;
     try {
-      let r, semHeranca = false;
+      let r, semHeranca = false, semLiberacao = false;
+      const temTerceiro = calc.porFiscal.some(f => f.isTerceiro && f.geraLancamento);
       try {
-        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user });
+        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, liberarTerceiro: _terceiroAuto });
       } catch (e1) {
         // Rules do Firestore sem a regra de herança da autorização do 3º
         // fiscal (VISA/firestore.rules › lanc360AutorizacaoHerdada): regrava
         // sem herdar — as repetições desse fiscal aguardam a chefia, que as
         // autoriza junto com o documento.
         if (!/permission/i.test(String(e1 && e1.message))) throw e1;
-        r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false });
-        semHeranca = true;
+        try {
+          r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: _terceiroAuto });
+          semHeranca = true;
+        } catch (e2) {
+          // Rules que não aceitam o 3º fiscal gravado 'enviado' pelo próprio
+          // fiscal: grava pendente, como antes; com a liberação automática
+          // ligada, a sessão do Administrador libera em até ~10 min.
+          if (!_terceiroAuto || !/permission/i.test(String(e2 && e2.message))) throw e2;
+          r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: false });
+          semHeranca = true; semLiberacao = true;
+        }
       }
       let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
-      if (dur > 1) msg += `<br>🔁 Duração ${dur}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
+      if (dur > 1) msg += `<br>🔁 Duração de ${diasTxt(dur)}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
           'já conferidos ficaram como estavam.';
       }
       let tipoAlerta = 'ok';
-      if (semHeranca) {
+      if (_terceiroAuto && temTerceiro && !semLiberacao) {
+        msg += '<br>🔓 Inspeção com mais de dois fiscais: o 3º fiscal em diante foi <strong>liberado automaticamente</strong> ' +
+          '(não precisa aguardar a autorização da chefia).';
+      } else if (semLiberacao && temTerceiro) {
+        msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
+          'pela chefia em até ~10 minutos, sem você precisar fazer nada.';
+      } else if (semHeranca) {
         tipoAlerta = 'warn';
         msg += '<br>⏳ As repetições do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +
           '(a autorização da 1ª não pôde ser copiada). Ao autorizar o documento na Conferência, todas são autorizadas juntas.';
@@ -976,7 +1001,7 @@
         <td data-label="Nº 360">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}${datasRep(i)}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
-        <td data-label="OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? ` <span class="text-muted" title="Duração da Inspeção: cada lançamento repetido ${Number(i.duracao)} vezes">×${Number(i.duracao)}</span>` : ''}</td>
+        <td data-label="OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? ` <span class="text-muted" title="Duração da Inspeção: ${diasTxt(i.duracao)} — cada lançamento repetido ${Number(i.duracao)} vezes, um por dia útil">×${Number(i.duracao)}</span>` : ''}</td>
         <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
         <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
@@ -1043,7 +1068,7 @@
     if (!i) return;
     const durEx = Number(i.duracao) || 1;
     if (!confirm(`Retirar a inspeção ${numero} e os lançamentos dela` +
-        (durEx > 1 ? `, inclusive as ${durEx - 1} repetição(ões) da Duração da Inspeção` : '') +
+        (durEx > 1 ? `, inclusive as ${durEx - 1} repetição(ões) da Duração da Inspeção (${diasTxt(durEx)})` : '') +
         `? Depois de retirada, ela não volta.`)) return;
     try {
       const n = await excluirInspecao360(i);
@@ -1066,6 +1091,9 @@
     $('btn-logout').addEventListener('click', () => window.sharedLogout());
     $('hamburger').addEventListener('click', () => $('sidebar').classList.toggle('open'));
 
+    try {
+      if (window.db_getTerceiroFiscalAutoConfig) _terceiroAuto = (await window.db_getTerceiroFiscalAutoConfig()).ativo === true;
+    } catch (_) { _terceiroAuto = false; }
     podeSalvar = u.perfil === 'Fiscal' && ehParticipante360(u);
     $('faixa-acesso').innerHTML = podeSalvar
       ? alerta('ok', 'As inspeções salvas aqui geram lançamentos de produção ' +
@@ -1089,6 +1117,8 @@
         insp360CarregarIndiceRegulados(),
         db_getTodosFiscais(),
         db_getVisaAreaAlimentacaoConfig().catch(() => ({ ativo: true })),
+        // OPF × inspeção (flag da Parametrização): usada no cálculo do dia.
+        window.carregarRegraOpfVistoria ? window.carregarRegraOpfVistoria(true) : true,
       ]);
       cnaeMap = cm; regIndex = ri;
       fiscais = fs.filter(f => f.ativo !== false && f.email);
