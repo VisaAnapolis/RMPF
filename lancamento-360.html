@@ -877,7 +877,8 @@
         } catch (e2) {
           // Rules que não aceitam o 3º fiscal gravado 'enviado' pelo próprio
           // fiscal: grava pendente, como antes; com a liberação automática
-          // ligada, a sessão do Administrador libera em até ~10 min.
+          // ligada, a próxima verificação automática libera (até ~1 h com a chefia
+          // conectada, ou no horário agendado: 8h, 12h ou 17h).
           if (!_terceiroAuto || !/permission/i.test(String(e2 && e2.message))) throw e2;
           r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: false });
           semHeranca = true; semLiberacao = true;
@@ -896,7 +897,8 @@
           '(não precisa aguardar a autorização da chefia).';
       } else if (semLiberacao && temTerceiro) {
         msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
-          'pela chefia em até ~10 minutos, sem você precisar fazer nada.';
+          'na próxima verificação automática (8h, 12h ou 17h nos dias úteis, ou em até 1 hora se a chefia ' +
+          'estiver conectada), sem você precisar fazer nada.';
       } else if (semHeranca) {
         tipoAlerta = 'warn';
         msg += '<br>⏳ As repetições do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +

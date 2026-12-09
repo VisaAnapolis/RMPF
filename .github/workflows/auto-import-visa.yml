@@ -1,0 +1,61 @@
+name: Importação automática — Inspeções do VISA
+
+# Roda a importação dos CSVs do WCVS (garrado/VISA/data/*.csv) para o Firestore
+# SEM depender de um Administrador com a Parametrização ou a Conferência aberta.
+# Executa o MESMO código do app (js/visa-import.js etc.) no Node — ver
+# .github/scripts/auto-import-visa.js.
+#
+# Só reimporta quando algum CSV mudou (impressões digitais em
+# app_config/import_state); senão termina em segundos. A trava
+# visa_import_locks evita corrida com um administrador logado.
+#
+# Horário: 3 vezes por dia útil — 8h07, 12h07 e 17h07 (Brasília, UTC−3), seg–sex.
+# Espaçado de propósito: cada mudança nos CSVs dispara uma importação completa
+# (relê os lançamentos do mês); verificar menos vezes junta várias mudanças
+# numa importação só. O cron do GitHub é em UTC e pode atrasar alguns minutos.
+
+on:
+  schedule:
+    - cron: '7 11,15,20 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Simular sem gravar (recomendado na primeira execução)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: auto-import-visa
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Importar inspeções do VISA
+    runs-on: ubuntu-latest
+    # O espelho VisaAnapolis/RMPF recebe este arquivo e não deve rodar.
+    if: github.repository == 'garrado/RMPF'
+    timeout-minutes: 15
+    permissions:
+      contents: read   # só o checkout; o token do GitHub para o VISA vem do Firestore
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: .github/scripts/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: .github/scripts
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Executar importação
+        env:
+          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          # Agendado: grava. Manual: segue a opção escolhida (padrão: simular).
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: node .github/scripts/auto-import-visa.js

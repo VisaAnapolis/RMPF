@@ -44,6 +44,23 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.57.0</span>
+            <span class="badge-date">09/12/2026</span>
+          </div>
+          <div class="changelog-title">Importa&#231;&#227;o do VISA roda sozinha, sem administrador logado</div>
+          <ul class="changelog-changes">
+            <li><strong>Workflow agendado</strong> &#8212; at&#233; aqui a importa&#231;&#227;o dos CSVs do WCVS s&#243; rodava no navegador de um Administrador com a Parametriza&#231;&#227;o ou a Confer&#234;ncia aberta. Se ningu&#233;m abrisse essas p&#225;ginas no dia, os lan&#231;amentos dos fiscais ficavam desatualizados. Agora o GitHub Actions (<code>auto-import-visa.yml</code>) roda a verifica&#231;&#227;o <strong>3 vezes por dia &#250;til: 8h07, 12h07 e 17h07</strong>, sem ningu&#233;m logado.</li>
+            <li><strong>Verifica&#231;&#245;es mais espa&#231;adas</strong> &#8212; com o Administrador conectado, a verifica&#231;&#227;o do VISA e do SIM passa de <strong>10 minutos para 1 hora</strong>. Cada mudan&#231;a nos CSVs dispara uma importa&#231;&#227;o completa, que rel&#234; os lan&#231;amentos do m&#234;s; verificar menos vezes junta v&#225;rias mudan&#231;as numa importa&#231;&#227;o s&#243; e economiza leituras do Firestore. A libera&#231;&#227;o autom&#225;tica do 3&#186; fiscal pendente segue o mesmo ritmo, e a mensagem ao fiscal no Lan&#231;amento 360 foi ajustada.</li>
+            <li><strong>Mesma regra, mesmo c&#243;digo</strong> &#8212; o workflow executa no Node os pr&#243;prios arquivos do app (<code>js/visa-import.js</code>, <code>js/visa-auto-import.js</code>&#8230;) com a conta de servi&#231;o do Firebase; nada da regra de importa&#231;&#227;o foi reescrito. S&#243; reimporta quando algum CSV mudou; a trava de importa&#231;&#227;o evita corrida com um administrador que esteja com a p&#225;gina aberta, cuja verifica&#231;&#227;o continua valendo.</li>
+            <li><strong>Situa&#231;&#227;o vis&#237;vel na Parametriza&#231;&#227;o</strong> &#8212; o cart&#227;o &#8220;Importa&#231;&#227;o VISA e SIM&#8221; mostra a hora e o desfecho da &#250;ltima verifica&#231;&#227;o autom&#225;tica e a &#250;ltima importa&#231;&#227;o, com a origem (GitHub Actions ou navegador). Passados mais de 3 dias sem rodada, aparece um alerta.</li>
+            <li><strong>Primeiro uso</strong> &#8212; na aba Actions do GitHub, &#8220;Importa&#231;&#227;o autom&#225;tica &#8212; Inspe&#231;&#245;es do VISA&#8221; &#8594; <em>Run workflow</em> com &#8220;Simular&#8221; marcado (padr&#227;o) mostra o que mudaria sem gravar. Nenhum segredo novo: usa <code>FIREBASE_SERVICE_ACCOUNT_JSON</code> e o token do GitHub j&#225; salvo na Parametriza&#231;&#227;o.</li>
+            <li>SIM e f&#233;rias continuam rodando s&#243; em sess&#227;o de Administrador.</li>
+            <li><strong>Arquivos</strong> &#8212; <code>.github/workflows/auto-import-visa.yml</code>, <code>.github/scripts/auto-import-visa.js</code>, <code>.github/scripts/package.json</code> e <code>package-lock.json</code> (novos); <code>js/visa-auto-import.js</code> (desfecho da rodada, <code>origem</code> em <code>runs[]</code>, intervalo de 1 hora); <code>js/sim-auto-import.js</code> (intervalo de 1 hora); <code>parametrizacao.html</code>; <code>lancamento-360.html</code> (texto do 3&#186; fiscal); <code>docs/lancamento-360.md</code>; <code>docs/README.md</code>; <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (RN-IMP-002); <code>tests/auto-import-runner.test.js</code>; <code>js/version.js</code> &#8212; 1.57.0; <code>service-worker.js</code> &#8212; <code>rmpf-v1.57.0</code>; <code>changelog.html</code> &#8212; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.56.0</span>
             <span class="badge-date">09/12/2026</span>
           </div>

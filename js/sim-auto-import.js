@@ -3,7 +3,7 @@
 //
 // Substitui o clique manual no botão "Importar Auditorias do SIM" (antes nas
 // telas do fiscal): roda em sessão de Administrador, ao carregar a página e a
-// cada ~10 min enquanto o admin estiver logado. Como a fonte é o Firestore
+// cada ~1 hora enquanto o admin estiver logado. Como a fonte é o Firestore
 // (coleção `ordens_servico`) e não há SHA de commit como no VISA, a detecção de
 // mudança usa um "watermark" de 1 leitura: o maior `updatedAt` da coleção
 // (`db_getMaxUpdatedOrdemServico`), comparado com o valor salvo em
@@ -11,7 +11,7 @@
 // importação do mês é executada — evitando reler todas as OS a cada ciclo. O
 // lock distribuído (sim_import_locks) evita execuções concorrentes entre admins.
 
-const SIM_AUTO_IMPORT_INTERVALO_MS = 10 * 60 * 1000; // 10 min
+const SIM_AUTO_IMPORT_INTERVALO_MS = 60 * 60 * 1000; // 1 hora (era 10 min até a v1.57.0)
 
 let _simAutoRodando = false;
 let _simAutoTimer   = null;

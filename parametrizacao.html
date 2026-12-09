@@ -238,6 +238,9 @@
           🗑️ Apagar Lançamentos Importados (VISA e SIM)
         </button>
       </div>
+      <!-- Situação da importação automática (app_config/import_state): última
+           verificação do workflow agendado auto-import-visa.yml e última importação. -->
+      <div id="param-import-auto-status" class="form-hint" style="margin-top:12px"></div>
       <div id="param-auditoria-visa" style="margin-top:12px"></div>
       <div id="param-import-visa-log" style="margin-top:12px"></div>
       <div id="param-import-progress-wrap" class="progress-wrap" style="display:none">
@@ -557,7 +560,8 @@
         <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
         <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
         <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
-          sessão do Administrador a cada ~10 min, na competência aberta e no mês corrente.</li>
+          verificação automática (8h, 12h e 17h nos dias úteis, e a cada ~1 hora com o Administrador
+          conectado), na competência aberta e no mês corrente.</li>
       </ul>
       <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
         Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
@@ -700,6 +704,46 @@
 <script src="js/sim-auto-import.js"></script>
 <script src="js/ferias-auto-sync.js"></script>
 <script>
+// ── Situação da importação automática do VISA ──
+// O workflow agendado (.github/workflows/auto-import-visa.yml) grava em
+// app_config/import_state o batimento `visa_verificacao` a cada rodada, mesmo
+// sem mudança nos CSVs; `runs[]` guarda as importações de fato (com `origem`).
+async function renderStatusImportAuto() {
+  const box = document.getElementById('param-import-auto-status');
+  if (!box || typeof window.db_getImportState !== 'function') return;
+  let st = {};
+  try { st = await window.db_getImportState(); } catch (_) { return; }
+  const fmt = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? '—' : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  };
+  const ORIGEM = { 'github-actions': 'GitHub Actions (agendado)', 'navegador': 'navegador de administrador' };
+  const STATUS = {
+    importado: 'CSVs alterados — importados', sem_mudanca: 'sem mudança nos CSVs',
+    mes_fechado: 'competência fechada', em_andamento: 'outra importação em andamento',
+    sem_shas: '⚠️ não conseguiu ler os CSVs do VISA (token do GitHub?)', falha: '⚠️ falhou',
+  };
+  const partes = [];
+  const v = st.visa_verificacao;
+  if (v && v.ts) {
+    const horas = (Date.now() - new Date(v.ts).getTime()) / 36e5;
+    // Sexta 19h → segunda 7h são ~60 h sem rodada prevista.
+    const atraso = horas > 72
+      ? ' <strong style="color:var(--verm)">— há mais de 3 dias sem rodar; confira a aba Actions do GitHub</strong>' : '';
+    partes.push('🕒 <strong>Verificação automática</strong> (GitHub Actions, 8h, 12h e 17h, dias úteis): ' +
+      `${fmt(v.ts)} — ${escHtml(STATUS[v.status] || v.status || '—')}${atraso}`);
+  } else {
+    partes.push('🕒 <strong>Verificação automática</strong>: o workflow agendado ainda não rodou.');
+  }
+  const ultima = (Array.isArray(st.runs) ? st.runs : []).filter(r => r && r.tipo === 'visa').at(-1);
+  if (ultima) {
+    const afet = (ultima.criados || 0) + (ultima.atualizados || 0);
+    partes.push(`📥 <strong>Última importação do VISA</strong>: ${fmt(ultima.ts)} — ` +
+      `${escHtml(ORIGEM[ultima.origem] || ORIGEM.navegador)}, ${afet} lançamento(s) afetado(s)`);
+  }
+  box.innerHTML = partes.join('<br>');
+}
+
   let _currentUserEmail = '';
 
   // ── Sidebar ──────────────────────────────────────────────────
@@ -759,6 +803,7 @@
     if (typeof window.iniciarAutoSyncFerias === 'function') {
       window.iniciarAutoSyncFerias(user);
     }
+    renderStatusImportAuto();
 
     document.getElementById('btn-logout').addEventListener('click', () => {
       window.sharedLogout();
