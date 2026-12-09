@@ -111,9 +111,9 @@
         </div>
 
         <div class="form-group" id="grupo-anexo-pdf">
-          <label class="form-label" for="f-pdf">Anexo (opcional — PDF até 10 MB, imagem até 2 MB)</label>
+          <label class="form-label" for="f-pdf">Anexo (opcional — PDF até 5 MB, escaneado até 2 MB, imagem até 2 MB)</label>
           <input type="file" class="form-control" id="f-pdf" accept=".pdf,application/pdf,image/*">
-          <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos são reduzidas automaticamente. O envio ocorre após salvar o lançamento.</div>
+          <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos e PDFs escaneados são reduzidos automaticamente — prefira o PDF gerado pelo sistema/Word/navegador ao escaneado. Em OPF, SRV e CUR o anexo vai até 2 MB. O envio ocorre após salvar o lançamento.</div>
           <div id="anexo-status" style="display:none;margin-top:6px"></div>
           <div class="form-hint" id="anexo-atual" style="display:none"></div>
         </div>
@@ -155,6 +155,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/pdf-escaneado.js"></script>
 <script src="js/anexo-preparo.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
@@ -671,7 +672,10 @@
     document.getElementById('btn-rascunho').addEventListener('click', () => salvar('rascunho'));
     document.getElementById('btn-enviar').addEventListener('click',   () => salvar('enviado'));
     _campoAnexo = window.AnexoPreparo.ligarCampo(
-      document.getElementById('f-pdf'), document.getElementById('anexo-status'));
+      document.getElementById('f-pdf'), document.getElementById('anexo-status'), null, () => {
+        const t = TIPOS_ATIVIDADE.find(x => x.id === Number(document.getElementById('f-tipo').value));
+        return t ? t.codigo : null;
+      });
 
     const editarId = new URLSearchParams(window.location.search).get('editar');
     if (editarId) await carregarEdicao(editarId, user);

@@ -57,7 +57,7 @@
       itens.push({
         id: d.id, nome, path: m.anexo_path, url: m.anexo_url || '', bytes,
         tipo: tipoArquivo(nome, m.anexo_path),
-        reduzida: /_reduzida\.jpg$/i.test(m.anexo_path),
+        reduzida: /_reduzid[ao]\.(jpg|pdf)$/i.test(m.anexo_path),   // recompactada (foto) / recompactado (PDF)
         comp: competencia(m),
         fiscal: m.fiscal_nome || m.fiscal_email || '(sem fiscal)',
         atividade: m.tipo_codigo ? `${m.tipo_codigo} — ${m.tipo_nome || ''}`.trim() : (m.tipo_nome || '(sem tipo)'),
@@ -167,8 +167,38 @@
     return m ? `${MESES[Number(m[2]) - 1]}/${m[1].slice(2)}` : 'sem comp.';
   }
 
+  // PDFs classificados no navegador (PdfEscaneado.analisar), por tipo de
+  // atividade. `classes`: { [path]: {classe:'escaneado'|'texto'|'assinado'|'erro', paginas} }
+  // — chave pelo caminho (arquivo usado por dois lançamentos é lido uma vez).
+  // "comprimivel" = escaneado com ≥ minKbPag KB por página (o que a
+  // recompactação e o envio comprimem).
+  function porClassePdf(itens, classes, minKbPag) {
+    const CLASSES = ['escaneado', 'texto', 'assinado', 'erro'];
+    const nova = chave => {
+      const l = { chave, comprimivel: { count: 0, bytes: 0 }, total: { count: 0, bytes: 0 } };
+      CLASSES.forEach(c => { l[c] = { count: 0, bytes: 0 }; });
+      return l;
+    };
+    const mapa = new Map();
+    const geral = nova('Total');
+    for (const i of itens || []) {
+      if (i.tipo !== 'pdf') continue;
+      const c = (classes || {})[i.path];
+      if (!c || !CLASSES.includes(c.classe)) continue;
+      if (!mapa.has(i.atividade)) mapa.set(i.atividade, nova(i.atividade));
+      for (const l of [mapa.get(i.atividade), geral]) {
+        l[c.classe].count++; l[c.classe].bytes += i.bytes;
+        l.total.count++; l.total.bytes += i.bytes;
+        if (c.classe === 'escaneado' && c.paginas > 0 && i.bytes / 1024 / c.paginas >= (minKbPag || 250)) {
+          l.comprimivel.count++; l.comprimivel.bytes += i.bytes;
+        }
+      }
+    }
+    return { linhas: [...mapa.values()].sort((a, b) => b.total.bytes - a.total.bytes), total: geral };
+  }
+
   const api = { FAIXAS, extensao, tipoArquivo, faixaDe, normalizar, mediana, estat, porTipo, agrupar,
-    porFaixa, maiores, repetidos, amostra, fmtBytes, rotuloComp };
+    porFaixa, maiores, repetidos, amostra, fmtBytes, rotuloComp, porClassePdf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else raiz.AnaliseAnexos = api;
 })(typeof window !== 'undefined' ? window : globalThis);

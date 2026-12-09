@@ -9,16 +9,25 @@
 //    para 37,9 MB (−85%); fotos de celular de 4–6 MB viram ~0,4 MB. Se a cópia
 //    não ficar ao menos 10% menor, segue o original (fotos do WhatsApp, por
 //    exemplo, já vêm compactadas e cresciam ao regravar).
-// 3. PDF e GIF seguem intactos: o gzip rendia só 12,7% nos PDFs e mexer no
-//    conteúdo de um PDF invalidaria a assinatura digital dos "_assinado".
+// 3. PDF ESCANEADO (páginas só com imagem, sem texto), não assinado e acima
+//    de 250 KB por página, é regravado em cópia leve (js/pdf-escaneado.js:
+//    páginas em JPEG ~140 dpi) e o fiscal é orientado a preferir o PDF
+//    original. Desde dez/2026: a análise de nov/2026 mostrou PDFs com 79–94%
+//    do volume e os maiores eram digitalizações (até 4,1 MB por página).
+//    PDF com texto, PDF assinado digitalmente e GIF seguem intactos (mexer no
+//    conteúdo invalidaria a assinatura dos "_assinado"). Sem pdf.js/jsPDF
+//    (sem rede, navegador antigo), o PDF segue original — só os limites valem.
 // 4. Limites, aplicados ao arquivo JÁ PREPARADO (uma foto de 12 MB passa,
 //    reduzida), sempre "estritamente menor", como as Storage rules:
-//      - PDF: 10 MB — o mesmo das rules (VISA/storage.rules); 19 dos 730 PDFs
-//        medidos passam de 2 MB (relatórios digitalizados legítimos);
+//      - PDF com texto (ou assinado): 5 MB (até dez/2026, 10 MB);
+//      - PDF escaneado: 2 MB, depois de comprimido;
 //      - imagem: 2 MB — reduzidas, as 170 imagens medidas ficaram todas abaixo
 //        de 0,6 MB; o limite só pesa quando a redução falha (navegador antigo)
-//        ou num GIF grande. Fica SÓ na tela: as rules seguem em 10 MB porque o
-//        caminho anexos/ é compartilhado com os anexos de OS do VISA (aud-os).
+//        ou num GIF grande;
+//      - tipos OPF, SRV e CUR (menor peso na pontuação, ~97% do volume em
+//        nov/2026): qualquer anexo até 2 MB (erroLimiteTipo).
+//    Todos ficam SÓ na tela: as Storage rules seguem em 10 MB (MAX_RULES)
+//    porque o caminho anexos/ é compartilhado com os anexos de OS do VISA.
 //
 // Funciona no navegador (window.AnexoPreparo) e no Node (testes:
 // tests/anexo-preparo.test.js), onde a regravação é injetada.
@@ -26,8 +35,15 @@
 (function (raiz) {
   'use strict';
 
-  const MAX_BYTES   = 10 * 1024 * 1024;   // PDF (= Storage rules)
+  const MAX_RULES   = 10 * 1024 * 1024;   // Storage rules (só referência)
+  const MAX_BYTES   = 5 * 1024 * 1024;    // PDF com texto / assinado
+  const MAX_PDF_ESCANEADO = 2 * 1024 * 1024;   // PDF escaneado, depois de comprimido
   const MAX_IMAGEM  = 2 * 1024 * 1024;    // imagem, depois de preparada
+  const MAX_TIPO_MENOR = 2 * 1024 * 1024; // qualquer anexo dos tipos abaixo
+  const TIPOS_LIMITE_MENOR = {
+    OPF: 'Operações fiscais', SRV: 'Serviços técnicos', CUR: 'Curso, palestra ou evento',
+  };
+  const MIN_ANALISE_PDF = 250 * 1024;     // abaixo disso, nenhum limite de PDF pesa
   const LADO_MAX    = 2000;
   const QUALIDADE   = 0.8;
   const GANHO_MIN   = 0.10;   // a cópia precisa ser ≥10% menor para substituir
@@ -81,8 +97,14 @@
   // conseguiu regravar) ou ausente (GIF / original mantido).
   function erroTamanho(bytes, imagem, situacao) {
     if (!imagem) {
+      if (situacao === 'escaneado') {
+        if (bytes < MAX_PDF_ESCANEADO) return null;
+        return `o PDF escaneado tem ${fmtMB(bytes)} e o limite para PDF escaneado é ${MAX_PDF_ESCANEADO / 1048576} MB` +
+          '. PDF escaneado é foto do papel (scanner ou câmera do celular) e pesa muito; envie o PDF gerado' +
+          ' (salvo direto pelo sistema, Word ou navegador, com o texto de verdade) ou escaneie só as páginas essenciais';
+      }
       if (bytes < MAX_BYTES) return null;
-      return `o PDF tem ${fmtMB(bytes)} e o limite para PDF é 10 MB` +
+      return `o PDF tem ${fmtMB(bytes)} e o limite para PDF é ${MAX_BYTES / 1048576} MB` +
         ' — envie uma versão menor (com menos páginas ou digitalizada em resolução menor)';
     }
     if (bytes < MAX_IMAGEM) return null;
@@ -141,10 +163,68 @@
     }
   }
 
-  function comoArquivo(blob, nome) {
-    if (typeof raiz.File === 'function') return new raiz.File([blob], nome, { type: 'image/jpeg', lastModified: Date.now() });
+  // Limite do tipo de atividade, ou null. Vale para o arquivo já preparado.
+  function erroLimiteTipo(bytes, tipoCodigo) {
+    const nome = TIPOS_LIMITE_MENOR[String(tipoCodigo || '').toUpperCase()];
+    if (!nome || bytes < MAX_TIPO_MENOR) return null;
+    return `o anexo tem ${fmtMB(bytes)} e em ${nome} (${String(tipoCodigo).toUpperCase()}) o limite é ${MAX_TIPO_MENOR / 1048576} MB` +
+      ' — envie só as páginas essenciais, o PDF original do documento ou uma foto';
+  }
+
+  function comoArquivo(blob, nome, tipo) {
+    const mime = tipo || 'image/jpeg';
+    if (typeof raiz.File === 'function') return new raiz.File([blob], nome, { type: mime, lastModified: Date.now() });
     blob.name = nome;
     return blob;
+  }
+
+  // Texto didático exibido sempre que o PDF é reconhecido como escaneado.
+  const EXPLICA_ESCANEADO =
+    'Este é um PDF escaneado: cada página é uma foto do papel (tirada no scanner ou na câmera do celular). ' +
+    'Por isso pesa muito e o texto não pode ser pesquisado nem copiado.';
+  const avisoCompactado = (antes, depois) =>
+    `Para economizar espaço, o sistema compactou este PDF (${fmtMB(antes)} → ${fmtMB(depois)}) e as páginas ` +
+    'podem perder um pouco da qualidade (letras miúdas, carimbos e fotos ficam menos nítidos).';
+  const SUGESTAO_ORIGINAL =
+    'O ideal é sempre o PDF gerado: aquele salvo direto pelo sistema, pelo Word ou pelo navegador ' +
+    '("Salvar como PDF" ou "Imprimir ▸ Salvar como PDF"). Ele traz o texto de verdade, fica muito menor e mais nítido. ' +
+    'Escaneie ou fotografe só o que existe apenas em papel (por exemplo, um documento assinado à mão).';
+
+  // PDF: analisa (se pesado), comprime o escaneado e aplica o limite certo.
+  // `pdfApi` = PdfEscaneado (ou dublê nos testes); sem ele, PDF segue original.
+  async function prepararPdf(arquivo, bytesOriginal, pdfApi) {
+    let info = null;
+    if (pdfApi && bytesOriginal >= MIN_ANALISE_PDF) {
+      let buf = null;
+      try {
+        buf = await arquivo.arrayBuffer();
+        info = await pdfApi.analisar(buf);
+      } catch (_) { info = null; }
+      const escaneado = !!(info && info.escaneado && !info.assinado);
+      if (escaneado && pdfApi.decidir(info).acao === 'comprimir') {
+        let c = null;
+        try { c = await pdfApi.comprimir(buf); } catch (_) { c = null; }
+        if (c && c.blob && pdfApi.vale(bytesOriginal, c.blob.size)) {
+          if (c.blob.size >= MAX_PDF_ESCANEADO) {
+            return { ok: false, erro: `é um PDF escaneado de ${fmtMB(bytesOriginal)} e, mesmo compactado, ficou com ` +
+              `${fmtMB(c.blob.size)} — o limite para PDF escaneado é ${MAX_PDF_ESCANEADO / 1048576} MB. ` +
+              'PDF escaneado é foto do papel (scanner ou câmera do celular) e pesa muito; envie o PDF gerado' +
+              ' (salvo direto pelo sistema, Word ou navegador, com o texto de verdade) ou escaneie só as páginas essenciais' };
+          }
+          return { ok: true, arquivo: comoArquivo(c.blob, arquivo.name, 'application/pdf'), reduzido: true,
+            escaneado: true, bytesOriginal,
+            descricao: `${EXPLICA_ESCANEADO} ${avisoCompactado(bytesOriginal, c.blob.size)} ${SUGESTAO_ORIGINAL}` };
+        }
+      }
+      if (escaneado) {
+        const e = erroTamanho(bytesOriginal, false, 'escaneado');
+        if (e) return { ok: false, erro: e };
+        return { ok: true, arquivo, reduzido: false, escaneado: true, bytesOriginal,
+          descricao: `Arquivo pronto (${fmtMB(bytesOriginal)}). ${EXPLICA_ESCANEADO} ${SUGESTAO_ORIGINAL}` };
+      }
+    }
+    const e = erroTamanho(bytesOriginal, false);
+    return e ? { ok: false, erro: e } : { ok: true, arquivo, reduzido: false, bytesOriginal, descricao: `Arquivo pronto (${fmtMB(bytesOriginal)}).` };
   }
 
   /**
@@ -154,7 +234,18 @@
    *   `erro`/`descricao` são frases curtas, sem HTML, para a tela.
    */
   async function prepararAnexo(arquivo, opcoes) {
+    const r = await prepararSemTipo(arquivo, opcoes);
+    const tipo = opcoes && opcoes.tipo;
+    if (r.ok && tipo) {
+      const e = erroLimiteTipo(r.arquivo.size, tipo);
+      if (e) return { ok: false, erro: e };
+    }
+    return r;
+  }
+
+  async function prepararSemTipo(arquivo, opcoes) {
     const regravar = (opcoes && opcoes.regravar) || regravarJpeg;
+    const pdfApi = opcoes && 'pdf' in opcoes ? opcoes.pdf : raiz.PdfEscaneado;
     if (!arquivo) return { ok: false, erro: 'nenhum arquivo selecionado' };
     const { categoria } = classificar(arquivo);
     const bytesOriginal = arquivo.size || 0;
@@ -164,8 +255,9 @@
     }
     if (!bytesOriginal) return { ok: false, erro: 'o arquivo está vazio' };
 
-    if (categoria === 'pdf' || categoria === 'gif') {
-      const e = erroTamanho(bytesOriginal, categoria === 'gif');
+    if (categoria === 'pdf') return prepararPdf(arquivo, bytesOriginal, pdfApi);
+    if (categoria === 'gif') {
+      const e = erroTamanho(bytesOriginal, true);
       return e ? { ok: false, erro: e } : { ok: true, arquivo, reduzido: false, bytesOriginal, descricao: `Arquivo pronto (${fmtMB(bytesOriginal)}).` };
     }
 
@@ -203,7 +295,12 @@
   // se o arquivo for recusado, limpa o campo — o arquivo inválido nunca chega
   // a ser enviado. `aguardar()` devolve o resultado do arquivo atual (null se
   // não há arquivo), esperando a preparação em curso.
-  function ligarCampo(input, elStatus, aoMudar) {
+  //
+  // `tipoAtual()` (opcional) devolve o código do tipo de atividade em edição:
+  // o limite do tipo (OPF/SRV/CUR) é conferido na escolha E de novo em
+  // aguardar(), porque o tipo pode mudar depois de o arquivo ser escolhido.
+  function ligarCampo(input, elStatus, aoMudar, tipoAtual) {
+    const tipo = () => (typeof tipoAtual === 'function' ? tipoAtual() : null) || null;
     let seq = 0;
     let promessa = null;
     const mostrar = (tipo, texto) => {
@@ -218,9 +315,9 @@
       const arq = input.files && input.files[0];
       if (!arq) { promessa = null; mostrar(null, ''); if (aoMudar) aoMudar(null); return; }
       mostrar('info', 'Conferindo o arquivo…');
-      promessa = prepararAnexo(arq).then(r => {
+      promessa = prepararAnexo(arq, { tipo: tipo() }).then(r => {
         if (atual !== seq) return r;
-        if (r.ok) mostrar('ok', r.descricao);
+        if (r.ok) mostrar(r.escaneado ? 'info' : 'ok', r.descricao);
         else {
           // Quem já esperava (salvar clicado durante a conferência) recebe a
           // recusa; daqui em diante o campo está vazio e vale "sem anexo".
@@ -234,17 +331,27 @@
     });
     return {
       aguardar: async () => {
-        if (promessa) return promessa;
-        const arq = input.files && input.files[0];
-        return arq ? (promessa = prepararAnexo(arq)) : null;
+        let r = promessa ? await promessa : null;
+        if (!r) {
+          const arq = input.files && input.files[0];
+          if (!arq) return null;
+          r = await (promessa = prepararAnexo(arq, { tipo: tipo() }));
+        }
+        if (r && r.ok) {
+          const e = erroLimiteTipo(r.arquivo.size, tipo());
+          if (e) return { ok: false, erro: e };
+        }
+        return r;
       },
       limpar: () => { seq++; promessa = null; input.value = ''; mostrar(null, ''); },
     };
   }
 
   const api = {
-    MAX_BYTES, MAX_IMAGEM, LADO_MAX, QUALIDADE, GANHO_MIN,
-    extensao, classificar, dimensoesReduzidas, nomeJpg, fmtMB, erroTamanho,
+    MAX_RULES, MAX_BYTES, MAX_PDF_ESCANEADO, MAX_IMAGEM, MAX_TIPO_MENOR, TIPOS_LIMITE_MENOR,
+    MIN_ANALISE_PDF, LADO_MAX, QUALIDADE, GANHO_MIN,
+    EXPLICA_ESCANEADO, SUGESTAO_ORIGINAL,
+    extensao, classificar, dimensoesReduzidas, nomeJpg, fmtMB, erroTamanho, erroLimiteTipo,
     regravarJpeg, prepararAnexo, ligarCampo,
   };
   raiz.AnexoPreparo = api;

@@ -130,9 +130,9 @@
     <div class="modal-body">
       <input type="hidden" id="anexo-doc-id">
       <div class="form-group">
-        <label class="form-label required" for="anexo-file">Arquivo (PDF até 10 MB, imagem até 2 MB)</label>
+        <label class="form-label required" for="anexo-file">Arquivo (PDF até 5 MB, escaneado até 2 MB, imagem até 2 MB)</label>
         <input type="file" class="form-control" id="anexo-file" accept=".pdf,application/pdf,image/*">
-        <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos são reduzidas automaticamente.</div>
+        <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos e PDFs escaneados são reduzidos automaticamente — prefira o PDF gerado pelo sistema/Word/navegador ao escaneado. Em OPF, SRV e CUR o anexo vai até 2 MB.</div>
         <div id="anexo-status" style="display:none;margin-top:6px"></div>
       </div>
       <div id="anexo-progress-wrap" class="progress-wrap" style="display:none">
@@ -186,6 +186,7 @@
 <script src="js/utils.js"></script>
 <script src="js/calculo.js"></script>
 <script src="js/firestore.js"></script>
+<script src="js/pdf-escaneado.js"></script>
 <script src="js/anexo-preparo.js"></script>
 <script src="js/versiculo.js"></script>
 <script src="js/acesso-log.js"></script>
@@ -427,8 +428,13 @@
 
   // Confere tipo/tamanho e reduz a foto assim que o arquivo é escolhido
   // (js/anexo-preparo.js); arquivo recusado limpa o campo.
+  // O tipo do lançamento aberto no modal define o limite (OPF/SRV/CUR: 2 MB).
   const _campoAnexo = window.AnexoPreparo.ligarCampo(
-    document.getElementById('anexo-file'), document.getElementById('anexo-status'));
+    document.getElementById('anexo-file'), document.getElementById('anexo-status'), null, () => {
+      const id = document.getElementById('anexo-doc-id').value;
+      const m = _manuais.find(x => x.id === id);
+      return m ? m.tipo_codigo : null;
+    });
 
   function abrirUploadAnexo(docId) {
     document.getElementById('anexo-doc-id').value = docId;
