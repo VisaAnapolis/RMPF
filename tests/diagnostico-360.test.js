@@ -237,7 +237,7 @@ test('Duração da Inspeção: as repetições não são acusadas como fiscal + 
   assert.deepEqual(achadosNivel(d, 'erro'), []);
   assert.deepEqual(regra(d, 'LAN-09').achados, []);
   assert.deepEqual(achadosNivel(d, 'warn'), []);
-  assert.match(d.explicacao, /18 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) × 2 repetições \(Duração da Inspeção, OS OS-2026-00025\)/);
+  assert.match(d.explicacao, /18 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) × 2 repetições \(Duração da Inspeção: 2 dias, OS OS-2026-00025\)/);
   // Faltando uma repetição: acusada pelo id certo.
   const semR2 = lancs.filter(l => !l.id.endsWith('_r2') || l.fiscal_email !== A.email || l.visa_cnae !== '1111-1/01');
   const d2 = diagnosticarInsp360({

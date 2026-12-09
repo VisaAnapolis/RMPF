@@ -68,10 +68,10 @@
           <!-- Duração da Inspeção: liberada só com OS válida (OS-AAAA-00000).
                De 1 a 5; cada lançamento da inspeção se repete esse nº de vezes
                (js/insp360.js › duracaoInspecao360). -->
-          <label class="form-label" for="f-duracao">Duração da Inspeção</label>
+          <label class="form-label" for="f-duracao">Duração da Inspeção <span class="text-muted" style="font-weight:400">(em dias)</span></label>
           <select class="form-control" id="f-duracao" disabled>
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-            <option value="4">4</option><option value="5">5</option>
+            <option value="1">1 dia</option><option value="2">2 dias</option><option value="3">3 dias</option>
+            <option value="4">4 dias</option><option value="5">5 dias</option>
           </select>
         </div>
       </div>
@@ -497,6 +497,9 @@
   const osValida = (v) => window.insp360OsValida
     ? window.insp360OsValida(v) : /^OS-\d{4}-\d{5}$/.test(String(v || '').trim().toUpperCase());
   let _duracaoEscolhida = 1;
+  // "1 dia" / "N dias": a Duração da Inspeção é contada em dias.
+  const diasTxt = (n) => window.duracaoDiasTxt ? window.duracaoDiasTxt(n)
+    : `${Math.trunc(Number(n)) || 1} dia${Number(n) > 1 ? 's' : ''}`;
   function duracaoAtual() {
     return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
@@ -528,12 +531,12 @@
         : '';
     } else if (n > 1) {
       const datas = datasRepTexto($('f-data').value, n);
-      nota.innerHTML = `🔁 <strong>Este documento se repetirá ${n} vezes, um por dia útil</strong>` +
+      nota.innerHTML = `🔁 <strong>Inspeção de ${diasTxt(n)}: este documento se repetirá ${n} vezes, um por dia útil</strong>` +
         (datas ? ` — <strong>${datas}</strong>` : ' a partir da data do documento') +
         ` (sábado, domingo e feriado são pulados). Cada lançamento desta inspeção (de cada fiscal e de cada CNAE) ` +
         `é gravado uma vez em cada um desses dias — você confirma ao salvar.`;
     } else {
-      nota.textContent = 'Duração 1: o documento é lançado uma vez.';
+      nota.textContent = 'Duração de 1 dia: o documento é lançado uma vez.';
     }
   }
 
@@ -679,11 +682,11 @@
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       (insp.osNumero ? `<strong>OS:</strong> ${escHtml(insp.osNumero)} · ` : '') +
-      (dur > 1 ? `<strong>Duração:</strong> ${dur} · ` : '') +
+      (dur > 1 ? `<strong>Duração:</strong> ${diasTxt(dur)} · ` : '') +
       `<strong>Fiscais:</strong> ${calc.porFiscal.length}</p>`;
     if (dur > 1) {
       const datas = datasRepTexto(insp.data, dur);
-      html += alerta('info', `🔁 Duração da inspeção: <strong>${dur}</strong>. Os lançamentos abaixo se repetem ` +
+      html += alerta('info', `🔁 Duração da inspeção: <strong>${diasTxt(dur)}</strong>. Os lançamentos abaixo se repetem ` +
         `<strong>${dur} vezes</strong> cada um, um por dia útil${datas ? ` (<strong>${datas}</strong>)` : ''}; ` +
         `o total de cada fiscal já considera as ${dur} repetições.`);
     }
@@ -830,19 +833,19 @@
     if (dur < durAntes) {
       const motivo = osValida(insp.osNumero) ? ''
         : '\n\n(A duração só vale com o nº da OS no formato OS-AAAA-00000 — confira o campo OS.)';
-      if (!confirm(`A duração desta inspeção vai de ${durAntes} para ${dur}: ` +
+      if (!confirm(`A duração desta inspeção vai de ${diasTxt(durAntes)} para ${diasTxt(dur)}: ` +
           `${durAntes - dur === 1 ? 'a última repetição será apagada' : `as repetições ${dur + 1} a ${durAntes} serão apagadas`}, ` +
           `de todos os fiscais.${motivo}\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. A duração continua ${durAntes}.`);
+        showAlert('info', `Nada foi salvo. A duração continua ${diasTxt(durAntes)}.`);
         return;
       }
     }
     if (dur > 1) {
       const doc = insp.documento + (insp.numeroDoc ? ' nº ' + insp.numeroDoc : '');
-      if (!confirm(`Duração da Inspeção: ${dur}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
+      if (!confirm(`Duração da Inspeção: ${diasTxt(dur)}.\n\nO documento ${doc} (OS ${insp.osNumero}) se repetirá ${dur} vezes, ` +
           `um por dia útil: ${datasRepTexto(insp.data, dur)}.\n\nCada lançamento desta inspeção, de cada fiscal e de cada CNAE, ` +
           `será gravado uma vez em cada um desses dias.\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. Se a duração não é ${dur}, ajuste o campo "Duração da Inspeção" e salve de novo.`);
+        showAlert('info', `Nada foi salvo. Se a duração não é ${diasTxt(dur)}, ajuste o campo "Duração da Inspeção" e salve de novo.`);
         return;
       }
     }
@@ -866,7 +869,7 @@
       }
       let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
-      if (dur > 1) msg += `<br>🔁 Duração ${dur}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
+      if (dur > 1) msg += `<br>🔁 Duração de ${diasTxt(dur)}: cada lançamento foi gravado ${dur} vezes, um por dia útil (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
         msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
           'já conferidos ficaram como estavam.';
@@ -976,7 +979,7 @@
         <td data-label="Nº 360">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}${datasRep(i)}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
-        <td data-label="OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? ` <span class="text-muted" title="Duração da Inspeção: cada lançamento repetido ${Number(i.duracao)} vezes">×${Number(i.duracao)}</span>` : ''}</td>
+        <td data-label="OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? ` <span class="text-muted" title="Duração da Inspeção: ${diasTxt(i.duracao)} — cada lançamento repetido ${Number(i.duracao)} vezes, um por dia útil">×${Number(i.duracao)}</span>` : ''}</td>
         <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
         <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
@@ -1043,7 +1046,7 @@
     if (!i) return;
     const durEx = Number(i.duracao) || 1;
     if (!confirm(`Retirar a inspeção ${numero} e os lançamentos dela` +
-        (durEx > 1 ? `, inclusive as ${durEx - 1} repetição(ões) da Duração da Inspeção` : '') +
+        (durEx > 1 ? `, inclusive as ${durEx - 1} repetição(ões) da Duração da Inspeção (${diasTxt(durEx)})` : '') +
         `? Depois de retirada, ela não volta.`)) return;
     try {
       const n = await excluirInspecao360(i);

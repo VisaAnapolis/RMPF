@@ -780,7 +780,7 @@
     const rep = Math.min(Math.max(Number(m.insp360_repeticao) || 1, 1), dur);
     const titulo = `${escHtml(nome)} — ${valor != null ? formatPontos(valor) : '—'} pts — ${st.titulo}` +
       (naoEntregue ? ' — documento não entregue' : '') +
-      (dur > 1 ? ` — Duração da Inspeção ${dur}: repetição ${rep} de ${dur}` : '');
+      (dur > 1 ? ` — Duração da Inspeção ${dur} dias: repetição ${rep} de ${dur} (dia ${rep})` : '');
     return `<div class="calr-chip ${classe}" title="${titulo}">
       <span class="calr-chip-tipo">${escHtml(curto)}</span>
       <span class="calr-chip-val">${valor != null ? formatPontos(valor) : '—'} ${st.icone}${naoEntregue}${dur > 1 ? ` <span aria-hidden="true">🔁${rep}/${dur}</span>` : ''}</span>

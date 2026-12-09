@@ -429,9 +429,9 @@
     if (insp.duracao != null && insp.duracao !== '') {
       const dur = Number(insp.duracao);
       if (!Number.isInteger(dur) || dur < 1 || dur > DURACAO_MAX_360) {
-        add('f-duracao', `Escolha a duração da inspeção entre 1 e ${DURACAO_MAX_360}.`);
+        add('f-duracao', `Escolha a duração da inspeção entre 1 e ${DURACAO_MAX_360} dias.`);
       } else if (dur > 1 && !osValida360(insp.osNumero)) {
-        add('f-duracao', 'A duração acima de 1 só vale com o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
+        add('f-duracao', 'A duração acima de 1 dia só vale com o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
       }
     }
 

@@ -492,7 +492,7 @@
           `${ehAberto ? ' <span class="text-muted">(este)</span>' : ''}</td>` +
         `<td>${escHtml(alvo.visa_cnae || '—')}` +
           (Number(alvo.insp360_duracao) > 1
-            ? ` <span class="text-muted" style="font-size:.75rem">🔁 ${Number(alvo.insp360_repeticao) || 1}/${Number(alvo.insp360_duracao)} · ${escHtml(fmtData(alvo.data))}</span>`
+            ? ` <span class="text-muted" style="font-size:.75rem" title="Duração da Inspeção: ${Number(alvo.insp360_duracao)} dias — dia ${Number(alvo.insp360_repeticao) || 1} de ${Number(alvo.insp360_duracao)}">🔁 ${Number(alvo.insp360_repeticao) || 1}/${Number(alvo.insp360_duracao)} · ${escHtml(fmtData(alvo.data))}</span>`
             : '') + `</td>` +
         `<td style="text-align:right">${alvo.pontos != null ? formatPontos(alvo.pontos) : '—'}</td>` +
         `<td style="text-align:right" class="js-hom-recebera">${recebe}</td>` +

@@ -102,12 +102,20 @@ window.logRolavelAppend = logRolavelAppend;
 // gravado com Duração da Inspeção acima de 1 (insp360_duracao/insp360_repeticao,
 // js/insp360.js). Separa a repetição pedida pelo fiscal de um lançamento
 // digitado em duplicidade por engano. Clicar mostra a explicação (celular).
+// "1 dia" / "N dias": a Duração da Inspeção (360) é contada em dias.
+function duracaoDiasTxt(n) {
+  const d = Math.trunc(Number(n)) || 1;
+  return `${d} dia${d > 1 ? 's' : ''}`;
+}
+window.duracaoDiasTxt = duracaoDiasTxt;
+
 function duracao360Html(m) {
   const dur = Number(m && m.insp360_duracao);
   if (!m || m.origem !== 'insp360' || !(dur > 1)) return '';
   const rep = Math.min(Math.max(Number(m.insp360_repeticao) || 1, 1), dur);
-  const txt = `Duração da Inspeção: ${dur} (OS ${m.os_numero || '—'}). Este é o lançamento ${rep} de ${dur}: ` +
-    `o fiscal informou que a inspeção ${m.insp360_numero || m.controle || ''} durou ${dur} e confirmou a repetição — ` +
+  const txt = `Duração da Inspeção: ${duracaoDiasTxt(dur)} (OS ${m.os_numero || '—'}). Este é o lançamento ${rep} de ${dur} ` +
+    `(um por dia útil): o fiscal informou que a inspeção ${m.insp360_numero || m.controle || ''} durou ${duracaoDiasTxt(dur)} ` +
+    `e confirmou a repetição — ` +
     'não é lançamento duplicado por engano.';
   return ` <span class="badge duracao360" title="${escHtml(txt)}" aria-label="${escHtml(txt)}" ` +
     `onclick="alert(this.title)" role="button" tabindex="0">🔁 ${rep}/${dur}</span>`;

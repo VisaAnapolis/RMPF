@@ -501,7 +501,7 @@
     const extras = cnaesGravados.filter(c => c !== insp.cnae);
     let explicacao = `Um único registro (nº ${numero}) gerou ${lancs.length} lançamento(s): ` +
       `${fiscaisComLanc.length} fiscal(is) do 360 × ${cnaesGravados.length} CNAE(s)` +
-      (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} repetições (Duração da Inspeção, OS ${insp.os_numero || '—'})` : '');
+      (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} repetições (Duração da Inspeção: ${Number(insp.duracao)} dias, OS ${insp.os_numero || '—'})` : '');
     if (cnaesGravados.length) {
       explicacao += ` — ${cnaesGravados.includes(insp.cnae) ? '1 informado (INS)' : 'o informado não gerou'}` +
         (extras.length ? ` + ${extras.length} extra(s) adicionado(s) pelo fiscal em "CNAEs extras" (CAE)` : '');
