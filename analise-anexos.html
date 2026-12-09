@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Análise dos Anexos — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .aa-filtro { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+    .aa-filtro select { padding:6px 10px; border-radius:6px; border:1px solid var(--cinzaL); font-size:.9rem; }
+    .aa-cards { display:flex; gap:14px; flex-wrap:wrap; margin:14px 0; }
+    .aa-card { background:var(--cinzaL); border-radius:8px; padding:12px 16px; min-width:170px; flex:1; }
+    .aa-num { font-size:1.4rem; font-weight:700; color:var(--azul); }
+    .aa-rot { font-size:.78rem; color:var(--cinzaT); }
+    .aa-sub { font-size:.8rem; color:var(--cinzaT); margin-top:2px; }
+    .aa-pilha { display:flex; height:16px; border-radius:8px; overflow:hidden; background:var(--cinzaL); margin:6px 0 4px; }
+    .aa-pdf { background:#c62828; } .aa-foto { background:#1565c0; } .aa-outro { background:#9e9e9e; }
+    .aa-leg { display:flex; gap:16px; font-size:.8rem; color:var(--cinzaT); }
+    .aa-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+    h2.aa-h { font-size:1rem; margin:22px 0 4px; }
+    .aa-nota { font-size:.8rem; color:var(--cinzaT); margin:0 0 8px; }
+    .aa-tab { width:100%; border-collapse:collapse; font-size:.82rem; }
+    .aa-tab th, .aa-tab td { padding:5px 8px; border-bottom:1px solid var(--cinzaL); text-align:left; }
+    .aa-tab th { font-size:.72rem; text-transform:uppercase; color:var(--cinzaT); }
+    .aa-tab td.num, .aa-tab th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .aa-tab tr.sel td { background:#e3f2fd; font-weight:600; }
+    .aa-tab tr.clic { cursor:pointer; }
+    .aa-wrap { max-height:380px; overflow:auto; }
+    .aa-grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+    .aa-mini { border:1px solid var(--cinzaL); border-radius:8px; overflow:hidden; background:#fff; font-size:.74rem; }
+    .aa-mini a { display:block; height:150px; background:#f5f5f5; text-align:center; text-decoration:none; }
+    .aa-mini img { width:100%; height:150px; object-fit:cover; display:block; }
+    .aa-mini .pdf-ico { font-size:3rem; line-height:150px; }
+    .aa-mini canvas { max-width:100%; max-height:150px; display:block; margin:0 auto; }
+    .aa-mini .info { padding:5px 7px; line-height:1.35; }
+    .aa-mini .tam { font-weight:700; }
+    .aa-mini .alerta { color:#c62828; font-weight:600; }
+    .aa-mini .ok { color:#2e7d32; }
+    .aa-aviso { background:#fff3cd; border:1px solid #ffc107; border-radius:6px; padding:10px 14px; font-size:.84rem; color:#664d03; }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Análise dos anexos</div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">🔬 Análise dos Anexos dos Lançamentos</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        PDF × foto, faixas de tamanho, por competência, fiscal e tipo de atividade, maiores arquivos e prováveis
+        repetidos. <strong>Só leitura</strong>: lê os registros dos lançamentos (nome e tamanho gravados no envio) e
+        não altera nada. As miniaturas são baixadas do Storage só para a amostra exibida. Contagem igual à do card
+        da Parametrização: <strong>um item por lançamento</strong> (arquivo usado por dois lançamentos conta duas vezes).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="aa-filtro">
+        <label for="f-comp"><strong>Competência:</strong></label>
+        <select id="f-comp"></select>
+        <label for="f-n"><strong>Miniaturas:</strong></label>
+        <select id="f-n">
+          <option value="8">8 por grupo</option>
+          <option value="12" selected>12 por grupo</option>
+          <option value="24">24 por grupo</option>
+        </select>
+        <button class="btn btn-outline" id="btn-recarregar">🔄 Recarregar</button>
+        <span id="status" style="font-size:.85rem;color:var(--cinzaT)"></span>
+      </div>
+
+      <div id="conteudo" style="display:none">
+        <div class="aa-cards" id="cards"></div>
+        <div id="pilha"></div>
+
+        <h2 class="aa-h">📅 Por competência (todas)</h2>
+        <p class="aa-nota">Clique numa linha para filtrar o resto da página por ela.</p>
+        <div class="aa-wrap"><table class="aa-tab" id="t-comp"></table></div>
+
+        <h2 class="aa-h">📏 Faixas de tamanho</h2>
+        <p class="aa-nota">Foto reduzida no envio (≤ 2000 px, qualidade 0,80) costuma ficar entre 150 e 600 KB.</p>
+        <table class="aa-tab" id="t-faixa"></table>
+
+        <h2 class="aa-h">🖼️ Fotos — as maiores</h2>
+        <p class="aa-nota">Dimensões aparecem quando a imagem carrega; lado maior acima de 2000 px = não passou pela redução.</p>
+        <div class="aa-grade" id="g-fotos-maiores"></div>
+
+        <h2 class="aa-h">🖼️ Fotos — amostra espalhada (do menor ao maior)</h2>
+        <div class="aa-grade" id="g-fotos-amostra"></div>
+
+        <h2 class="aa-h">📄 PDFs — os maiores</h2>
+        <p class="aa-nota">PDF não é reduzido no envio (só limitado a 10 MB). A 1ª página é desenhada aqui (pdf.js);
+          "escaneado" = página sem texto, só imagem (foto/scanner — o tipo que dá para comprimir). Clique para abrir.</p>
+        <div class="aa-grade" id="g-pdfs"></div>
+
+        <h2 class="aa-h">👤 Por fiscal</h2>
+        <div class="aa-wrap"><table class="aa-tab" id="t-fiscal"></table></div>
+
+        <h2 class="aa-h">🏷️ Por tipo de atividade</h2>
+        <div class="aa-wrap"><table class="aa-tab" id="t-ativ"></table></div>
+
+        <h2 class="aa-h">♻️ Prováveis repetidos</h2>
+        <div id="repetidos"></div>
+
+        <h2 class="aa-h">🔝 Os 30 maiores arquivos</h2>
+        <div class="aa-wrap"><table class="aa-tab" id="t-maiores"></table></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/analise-anexos.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/acesso-log.js"></script>
+<script src="js/guard.js"></script>
+<script>
+  const AA = window.AnaliseAnexos;
+  const fb = AA.fmtBytes;
+  let _todos = [];
+
+  function buildSidebar(perfil) {
+    const links = perfil === 'Administrador' ? [
+      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
+      { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
+      { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
+      { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
+    ] : [];
+    document.getElementById('sidebar').innerHTML = links.map(l =>
+      `<a class="sidebar-link" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '—';
+  const cel = e => e.count ? `${e.count} · ${fb(e.bytes)}` : '—';
+  const media = e => e.count ? fb(e.media) : '—';
+
+  async function carregar() {
+    const st = document.getElementById('status');
+    st.textContent = '⏳ Lendo lançamentos com anexo…';
+    const snap = await db.collection('manuais').where('anexo_bytes', '>', 0).get({ source: 'server' });
+    _todos = AA.normalizar(snap.docs.map(d => ({ id: d.id, data: d.data() })));
+    st.textContent = `${_todos.length} lançamento(s) com anexo lido(s).`;
+
+    // Filtro: todas + competências; padrão = a de maior volume.
+    const comps = AA.agrupar(_todos, 'comp', true);
+    const maior = [...comps].sort((a, b) => b.total.bytes - a.total.bytes)[0];
+    const sel = document.getElementById('f-comp');
+    const atual = sel.value;
+    sel.innerHTML = '<option value="">Todas</option>' + comps.slice().reverse().map(c =>
+      `<option value="${c.chave}">${AA.rotuloComp(c.chave)} — ${fb(c.total.bytes)}</option>`).join('');
+    sel.value = atual || (maior ? maior.chave : '');
+    desenhar();
+    document.getElementById('conteudo').style.display = '';
+  }
+
+  function desenhar() {
+    const comp = document.getElementById('f-comp').value;
+    const n = Number(document.getElementById('f-n').value) || 12;
+    const itens = comp ? _todos.filter(i => i.comp === comp) : _todos;
+    const t = AA.porTipo(itens);
+    const titulo = comp ? AA.rotuloComp(comp) : 'todas as competências';
+    const reduzidas = itens.filter(i => i.reduzida).length;
+
+    document.getElementById('cards').innerHTML = `
+      <div class="aa-card"><div class="aa-num">${fb(t.total.bytes)}</div><div class="aa-rot">Total em ${escHtml(titulo)}</div>
+        <div class="aa-sub">${t.total.count} anexo(s) · média ${media(t.total)} · mediana ${fb(t.total.mediana)}</div></div>
+      <div class="aa-card"><div class="aa-num" style="color:#c62828">${fb(t.pdf.bytes)}</div><div class="aa-rot">📄 PDFs (${pct(t.pdf.bytes, t.total.bytes)} do volume)</div>
+        <div class="aa-sub">${t.pdf.count} arquivo(s) · média ${media(t.pdf)} · mediana ${fb(t.pdf.mediana)} · maior ${fb(t.pdf.max)}</div></div>
+      <div class="aa-card"><div class="aa-num">${fb(t.foto.bytes)}</div><div class="aa-rot">🖼️ Fotos (${pct(t.foto.bytes, t.total.bytes)} do volume)</div>
+        <div class="aa-sub">${t.foto.count} arquivo(s) · média ${media(t.foto)} · mediana ${fb(t.foto.mediana)} · maior ${fb(t.foto.max)}</div></div>
+      <div class="aa-card"><div class="aa-num" style="color:#2e7d32">${reduzidas}</div><div class="aa-rot">Fotos já recompactadas</div>
+        <div class="aa-sub">pela página de recompactação (…_reduzida.jpg)${t.outro.count ? ` · ${t.outro.count} de outro tipo (${fb(t.outro.bytes)})` : ''}</div></div>`;
+
+    const w = e => (t.total.bytes ? e.bytes / t.total.bytes * 100 : 0).toFixed(2);
+    document.getElementById('pilha').innerHTML = `
+      <div class="aa-pilha"><div class="aa-pdf" style="width:${w(t.pdf)}%"></div><div class="aa-foto" style="width:${w(t.foto)}%"></div><div class="aa-outro" style="width:${w(t.outro)}%"></div></div>
+      <div class="aa-leg"><span><i class="aa-pdf"></i>PDF ${pct(t.pdf.bytes, t.total.bytes)}</span><span><i class="aa-foto"></i>Foto ${pct(t.foto.bytes, t.total.bytes)}</span>${t.outro.count ? `<span><i class="aa-outro"></i>Outro ${pct(t.outro.bytes, t.total.bytes)}</span>` : ''}</div>`;
+
+    // Por competência (sempre todas; a linha selecionada fica marcada).
+    const comps = AA.agrupar(_todos, 'comp', true).reverse();
+    document.getElementById('t-comp').innerHTML =
+      `<thead><tr><th>Comp.</th><th class="num">PDFs</th><th class="num">Média PDF</th><th class="num">Fotos</th><th class="num">Média foto</th><th class="num">Total</th><th class="num">% PDF</th></tr></thead><tbody>` +
+      comps.map(c => `<tr class="clic${c.chave === comp ? ' sel' : ''}" data-comp="${c.chave}"><td>${AA.rotuloComp(c.chave)}</td>
+        <td class="num">${cel(c.pdf)}</td><td class="num">${media(c.pdf)}</td><td class="num">${cel(c.foto)}</td><td class="num">${media(c.foto)}</td>
+        <td class="num"><strong>${fb(c.total.bytes)}</strong> (${c.total.count})</td><td class="num">${pct(c.pdf.bytes, c.total.bytes)}</td></tr>`).join('') + '</tbody>';
+    document.querySelectorAll('#t-comp tr.clic').forEach(tr => tr.addEventListener('click', () => {
+      const s = document.getElementById('f-comp');
+      s.value = s.value === tr.dataset.comp ? '' : tr.dataset.comp;
+      desenhar();
+    }));
+
+    // Faixas.
+    document.getElementById('t-faixa').innerHTML =
+      `<thead><tr><th>Faixa</th><th class="num">PDFs</th><th class="num">Fotos</th><th class="num">Total</th><th class="num">% do volume</th></tr></thead><tbody>` +
+      AA.porFaixa(itens).map(f => `<tr><td>${f.rotulo}</td><td class="num">${cel(f.pdf)}</td><td class="num">${cel(f.foto)}</td>
+        <td class="num">${cel(f.total)}</td><td class="num">${pct(f.total.bytes, t.total.bytes)}</td></tr>`).join('') + '</tbody>';
+
+    // Miniaturas.
+    const fotos = itens.filter(i => i.tipo === 'foto');
+    const am = AA.amostra(fotos, n);
+    document.getElementById('g-fotos-maiores').innerHTML = miniaturas(am.maiores, 'foto');
+    document.getElementById('g-fotos-amostra').innerHTML = miniaturas(am.espalhados, 'foto');
+    document.getElementById('g-pdfs').innerHTML = miniaturas(AA.maiores(itens, n, 'pdf'), 'pdf');
+    document.querySelectorAll('img[data-dim]').forEach(img => {
+      const marcar = () => {
+        const el = document.getElementById(img.dataset.dim);
+        if (!el || !img.naturalWidth) return;
+        const lado = Math.max(img.naturalWidth, img.naturalHeight);
+        el.innerHTML = `${img.naturalWidth}×${img.naturalHeight}px ` +
+          (lado > 2000 ? '<span class="alerta">· não reduzida</span>' : '<span class="ok">· ok</span>');
+      };
+      if (img.complete) marcar(); else img.addEventListener('load', marcar);
+      img.addEventListener('error', () => { const el = document.getElementById(img.dataset.dim); if (el) el.textContent = 'não carregou'; });
+    });
+
+    desenharPdfs();
+
+    // Por fiscal / atividade.
+    const tabGrupo = (campo, rot) =>
+      `<thead><tr><th>${rot}</th><th class="num">PDFs</th><th class="num">Fotos</th><th class="num">Média</th><th class="num">Total</th><th class="num">% do volume</th></tr></thead><tbody>` +
+      AA.agrupar(itens, campo).map(g => `<tr><td>${escHtml(g.chave)}</td><td class="num">${cel(g.pdf)}</td><td class="num">${cel(g.foto)}</td>
+        <td class="num">${media(g.total)}</td><td class="num"><strong>${fb(g.total.bytes)}</strong></td><td class="num">${pct(g.total.bytes, t.total.bytes)}</td></tr>`).join('') + '</tbody>';
+    document.getElementById('t-fiscal').innerHTML = tabGrupo('fiscal', 'Fiscal');
+    document.getElementById('t-ativ').innerHTML = tabGrupo('atividade', 'Tipo de atividade');
+
+    // Repetidos.
+    const r = AA.repetidos(itens);
+    const lin = (l, f) => l.slice(0, 15).map(f).join('');
+    document.getElementById('repetidos').innerHTML =
+      `<p class="aa-nota"><strong>Mesmo arquivo em mais de um lançamento:</strong> ${r.mesmoArquivo.length} arquivo(s) —
+        o card conta ${fb(r.excedenteMesmo)} a mais do que o Storage realmente guarda.<br>
+        <strong>Provável reenvio</strong> (caminhos diferentes, mesmo nome e mesmo tamanho): ${r.reenviados.length} caso(s) —
+        ${fb(r.excedenteReenvio)} em cópias.</p>` +
+      (r.mesmoArquivo.length || r.reenviados.length ? `<div class="aa-wrap"><table class="aa-tab">
+        <thead><tr><th>Caso</th><th>Arquivo</th><th class="num">Tamanho</th><th class="num">Vezes</th><th class="num">Excedente</th><th>Comp.</th></tr></thead><tbody>` +
+        lin(r.mesmoArquivo, x => `<tr><td>mesmo arquivo</td><td>${escHtml(x.nome)}</td><td class="num">${fb(x.bytes)}</td><td class="num">${x.vezes}</td><td class="num">${fb(x.excedente)}</td><td>${x.comps.map(AA.rotuloComp).join(', ')}</td></tr>`) +
+        lin(r.reenviados, x => `<tr><td>reenvio</td><td>${escHtml(x.nome)}</td><td class="num">${fb(x.bytes)}</td><td class="num">${x.copias}</td><td class="num">${fb(x.excedente)}</td><td>${x.comps.map(AA.rotuloComp).join(', ')}</td></tr>`) +
+        '</tbody></table></div>' : '');
+
+    // Maiores.
+    document.getElementById('t-maiores').innerHTML =
+      `<thead><tr><th>Arquivo</th><th>Tipo</th><th class="num">Tamanho</th><th>Comp.</th><th>Fiscal</th><th>Atividade</th></tr></thead><tbody>` +
+      AA.maiores(itens, 30).map(i => `<tr><td>${i.url ? `<a href="${escHtml(i.url)}" target="_blank" rel="noopener">${escHtml(i.nome)}</a>` : escHtml(i.nome)}</td>
+        <td>${i.tipo === 'pdf' ? '📄 PDF' : i.tipo === 'foto' ? '🖼️ foto' : escHtml(i.tipo)}</td><td class="num">${fb(i.bytes)}</td>
+        <td>${AA.rotuloComp(i.comp)}</td><td>${escHtml(i.fiscal)}</td><td>${escHtml(i.atividade)}</td></tr>`).join('') + '</tbody>';
+  }
+
+  // ── Miniatura da 1ª página dos PDFs (pdf.js, o mesmo do pdf360-assinaturas) ──
+  const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  let _pdfjs = null, _geracao = 0;
+  function carregarPdfjs() {
+    if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; return Promise.resolve(window.pdfjsLib); }
+    if (_pdfjs) return _pdfjs;
+    _pdfjs = new Promise((ok, falha) => {
+      const sc = document.createElement('script');
+      sc.src = PDFJS_URL;
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; ok(window.pdfjsLib); };
+      sc.onerror = () => { _pdfjs = null; falha(new Error('pdf.js não carregou')); };
+      document.head.appendChild(sc);
+    });
+    return _pdfjs;
+  }
+
+  async function miniaturaPdf(el, ger) {
+    const info = document.getElementById(el.dataset.info);
+    try {
+      const lib = await carregarPdfjs();
+      const r = await fetch(el.dataset.pdf);
+      if (!r.ok) throw new Error(r.status === 404 ? 'não existe mais' : 'HTTP ' + r.status);
+      const doc = await lib.getDocument({ data: await r.arrayBuffer() }).promise;
+      if (ger !== _geracao) return;  // filtro mudou no meio
+      const pg = await doc.getPage(1);
+      const v1 = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: 150 / Math.max(v1.width, v1.height) * 2 });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      const txt = await pg.getTextContent();
+      const escaneado = !txt.items.some(t => String(t.str || '').trim());
+      el.innerHTML = ''; el.style.lineHeight = 'normal'; el.appendChild(cv);
+      const porPag = Number(el.dataset.bytes) / doc.numPages;
+      if (info) info.innerHTML = `${doc.numPages} pág. · ${fb(porPag)}/pág. · ` +
+        (escaneado ? '<span class="alerta">escaneado</span>' : '<span class="ok">com texto</span>');
+      doc.destroy();
+    } catch (e) {
+      if (info) info.textContent = 'sem miniatura (' + ((e && e.message) || e) + ')';
+    }
+  }
+
+  async function desenharPdfs() {
+    const ger = ++_geracao;
+    const fila = [...document.querySelectorAll('[data-pdf]')];
+    const trabalhador = async () => {
+      while (fila.length && ger === _geracao) await miniaturaPdf(fila.shift(), ger);
+    };
+    await Promise.all([1, 2].map(trabalhador));
+  }
+
+  let _seq = 0;
+  function miniaturas(lista, tipo) {
+    if (!lista.length) return '<p class="aa-nota">Nenhum arquivo deste tipo.</p>';
+    return lista.map(i => {
+      const id = 'dim' + (++_seq);
+      const capa = tipo === 'foto' && i.url
+        ? `<img src="${escHtml(i.url)}" loading="lazy" alt="" data-dim="${id}">`
+        : `<div class="pdf-ico" data-pdf="${escHtml(i.url)}" data-bytes="${i.bytes}" data-info="${id}">📄</div>`;
+      return `<div class="aa-mini"><a href="${escHtml(i.url)}" target="_blank" rel="noopener" title="${escHtml(i.nome)}">${capa}</a>
+        <div class="info"><span class="tam">${fb(i.bytes)}</span> · ${AA.rotuloComp(i.comp)}${i.reduzida ? ' · <span class="ok">recompactada</span>' : ''}<br>
+        <span id="${id}" style="color:var(--cinzaT)">…</span><br>
+        <span style="color:var(--cinzaT)">${escHtml(i.fiscal)}</span><br>
+        <span style="color:var(--cinzaT)">${escHtml(i.atividade)}</span></div></div>`;
+    }).join('');
+  }
+
+  document.getElementById('f-comp').addEventListener('change', desenhar);
+  document.getElementById('f-n').addEventListener('change', desenhar);
+  document.getElementById('btn-recarregar').addEventListener('click', () =>
+    carregar().catch(e => { document.getElementById('status').textContent = '🚨 ' + ((e && e.message) || e); }));
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (requireDev, js/guard.js)
+  requireDev(async user => {
+    buildSidebar(user.perfil);
+    document.getElementById('loading-overlay').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    carregar().catch(e => { document.getElementById('status').textContent = '🚨 ' + ((e && e.message) || e); });
+  });
+</script>
+</body>
+</html>
