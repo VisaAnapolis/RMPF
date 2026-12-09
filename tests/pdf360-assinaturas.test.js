@@ -206,7 +206,7 @@ test('ícone ✍️: verde completo, amarelo com falta, cinza sem PDF (só docum
   assert.equal(sandbox.assinaturas360Estado({ ...base, assinaturas_360: P.resumoAssinaturas(LEITURA, CTX) }), 'falta');
   assert.equal(sandbox.assinaturas360Estado(base), 'sem');
   assert.equal(sandbox.assinaturas360Estado({ ...base, origem: 'visa_csv' }), null, 'só Lançamento 360');
-  assert.match(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /class="ass360 ass360-ok"/);
+  assert.match(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /class="ass360 ass360-ok"[^>]*>🔖</);
   assert.match(sandbox.assinaturas360Html(base), /title="Check do documento — clique para ver"/);
   assert.doesNotMatch(sandbox.assinaturas360Html({ ...base, assinaturas_360: completo }), /[Aa]ssina/);
   // Janela ✍️: só ✅/❌, nomes e horários, sem explicações nem selo.

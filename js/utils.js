@@ -2071,7 +2071,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 window.documentoExigeEntrega = documentoExigeEntrega;
 window.docNaoEntregueHtml    = docNaoEntregueHtml;
 
-// ── Assinaturas do PDF do 360 (ícone ✍️) ────────────────────────────────
+// ── Check do documento do 360 (ícone 🔖) ────────────────────────────────
+// Marcador: informação agregadora, não obrigatória (o PDF pode nem ser anexado).
 // Lançamento 360 com o PDF do documento anexado: o app conferiu no PDF o
 // traço da assinatura de cada fiscal e do contribuinte (js/pdf360-
 // assinaturas.js) e gravou o resumo em `assinaturas_360`. Na tabela, um
@@ -2128,7 +2129,7 @@ function assinaturas360Html(m) {
   const dica = 'Check do documento — clique para ver';
   return ` <span class="ass360 ass360-${estado}" role="button" tabindex="0"` +
     ` title="${escHtml(dica)}" aria-label="${escHtml(dica)}"` +
-    ` data-ass360-id="${escHtml(m.id || '')}">✍️</span>`;
+    ` data-ass360-id="${escHtml(m.id || '')}">🔖</span>`;
 }
 
 // Registro dos lançamentos exibidos (a janela lê o resumo daqui, sem
@@ -2145,7 +2146,7 @@ function _fmtQuando360(q) {
   return (h ? h.slice(0, 5) : '') + (p.length === 3 ? ` (${p[2]}/${p[1]})` : '');
 }
 
-// Corpo da janela ✍️: só ✅/❌, nomes e horários. Sem explicações (pedido da
+// Corpo da janela 🔖: só ✅/❌, nomes e horários. Sem explicações (pedido da
 // chefia): quem não assinou aparece só com ❌ e o nome; sem selo do
 // certificado; de nº/CNPJ/data, só o que NÃO confere.
 function _ass360CorpoHtml(m) {
@@ -2189,7 +2190,7 @@ function abrirAssinaturas360(id) {
   if (!modal) return;
   const doc = (m.documento || '') + (m.numero ? ` nº ${m.numero}` : '');
   // "Check do documento": a palavra "assinatura" não aparece na tela.
-  modal.querySelector('#ass360-titulo').textContent = '✍️ Check do documento' + (doc ? ' — ' + doc : '');
+  modal.querySelector('#ass360-titulo').textContent = '🔖 Check do documento' + (doc ? ' — ' + doc : '');
   modal.querySelector('#ass360-body').innerHTML = _ass360CorpoHtml(m);
   const btn = modal.querySelector('#ass360-abrir');
   if (btn) btn.addEventListener('click', () => abrirPdf360(m.pdf360_url, !!m.pdf360_gzip, btn));
@@ -2236,7 +2237,7 @@ function _initAssinaturas360Modal() {
   wrap.innerHTML =
     `<div id="modal-ass360" class="modal-backdrop" style="display:none">` +
     `<div class="modal" style="max-width:480px">` +
-    `<div class="modal-header"><span id="ass360-titulo">✍️ Check do documento</span>` +
+    `<div class="modal-header"><span id="ass360-titulo">🔖 Check do documento</span>` +
     `<button class="modal-close" id="ass360-close" aria-label="Fechar">✕</button></div>` +
     `<div class="modal-body" id="ass360-body"></div>` +
     `<div class="modal-footer"><button class="btn btn-default" id="ass360-close2">Fechar</button></div>` +
