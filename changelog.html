@@ -44,6 +44,24 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.60.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 1): erros objetivos e Relatório Mensal oficial</div>
+          <ul class="changelog-changes">
+            <li><strong>Relatório Mensal (PDF juntado ao SEI)</strong> &mdash; &ldquo;Competência: dezembro/2026&rdquo;; &ldquo;Autoridade sanitária: nome &mdash; Matrícula nº&rdquo; (quando cadastrada); colunas &ldquo;Tipo de atividade&rdquo;; apuração com &ldquo;Pontos válidos limitados&rdquo;, &ldquo;Valor intermediário&rdquo; e &ldquo;Percentual apurado&rdquo;; seção &ldquo;3. Afastamentos (art. 11 da Lei Complementar nº 548/2023)&rdquo; com o nome completo de todos os tipos e o dispositivo de cada um (antes, casamento, luto, júri, licença por doença na família, paternidade e adoção saíam com o código do banco); &ldquo;Parecer da chefia&rdquo;; &ldquo;Observações da chefia&rdquo; numerada; campo de assinatura &ldquo;Gerente de Vigilância Sanitária&rdquo;. A base legal continua por extenso no relatório.</li>
+            <li><strong>Pontuação no padrão brasileiro</strong> &mdash; vírgula decimal e ponto de milhar em todas as telas e no relatório (45,45 · 1.000), inclusive o valor intermediário, que saía com ponto.</li>
+            <li><strong>Fechamento</strong> &mdash; &ldquo;Glosas e observações do fechamento&rdquo;, &ldquo;Glosas adicionais (pontos)&rdquo;, &ldquo;Observações da chefia&rdquo;, &ldquo;Atividades homologadas&rdquo;, &ldquo;Percentual apurado&rdquo;; &ldquo;competência fechada para 3 de 20 fiscais&rdquo;; &ldquo;Competência vigente do sistema&rdquo; com botão &ldquo;Atualizar para &hellip;&rdquo; e confirmação; as confirmações de reabertura avisam que as glosas e observações serão excluídas e que o relatório emitido perde a validade; sem &#127881; nos avisos.</li>
+            <li><strong>Erros corrigidos</strong> &mdash; &ldquo;Ocorrência recusado&rdquo; (Ocorrências); &ldquo;as a única atividade&rdquo; (Lançamento 360); &ldquo;efetorem&rdquo; (Parametrização); coluna &ldquo;Hom.&rdquo; do Painel que mostrava o percentual apurado (agora &ldquo;Apur.&rdquo;); selo &ldquo;Aceito&rdquo; ao lado de &ldquo;&#10003; Homologado&rdquo; (o selo passa a &ldquo;Homologado&rdquo;); &ldquo;já aceito/recusado já conferidos&rdquo; (Lançamento 360); situação do banco exibida crua ao excluir inspeção 360; e-mail de quem lançou exibido no aviso de inspeção 360 duplicada; tipos de afastamento com o código do banco no bloqueio do Lançar atividade; &ldquo;Assinado por o fiscal&rdquo;.</li>
+            <li><strong>Parametrização</strong> &mdash; a confirmação de &ldquo;Apagar lançamentos&rdquo; passa a avisar que o fechamento da competência também é excluído; ícones repetidos nos alertas (&ldquo;&#9888;&#65039; &#9888;&#65039;&rdquo;) removidos. As mensagens de token apontam para Parametrização (antes, &ldquo;Admin&rdquo;).</li>
+            <li><strong>Administração</strong> &mdash; Perfil e Situação ficam só para consulta, com a nota de que o cadastro é administrado no APP VISA (antes, os campos podiam ser alterados sem que nada fosse gravado).</li>
+            <li>Mensagens de erro de fechamento, reabertura e ocorrências sem o texto técnico do sistema (o detalhe vai para o console).</li>
+            <li><strong>Arquivos</strong> &mdash; <code>fechamento.html</code>, <code>js/fechamento.js</code>, <code>js/utils.js</code> (<code>formatPontos</code>, <code>badge</code>), <code>lancamento.html</code>, <code>lancamento-360.html</code>, <code>js/insp360.js</code>, <code>ocorrencias.html</code>, <code>parametrizacao.html</code>, <code>dashboard.html</code>, <code>admin.html</code>, <code>js/firestore.js</code>, <code>js/pdf360-assinaturas.js</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.60.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.60.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.59.2</span>
             <span class="badge-date">10/12/2026</span>
           </div>

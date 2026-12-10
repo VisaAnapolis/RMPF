@@ -394,8 +394,8 @@
     <div class="card" id="card-deadline">
       <div class="card-title">⏰ Prazo de Lançamentos Fiscais</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Defina o número máximo de dias permitidos para que os fiscais efetorem lançamentos retroativos.
-        <strong>Não se aplica a lançamentos importados de CSV ou ocorrências.</strong>
+        Defina o número máximo de dias permitidos para que os fiscais efetuem lançamentos retroativos.
+        <strong>Não se aplica a lançamentos importados do CVS nem a ocorrências.</strong>
         <br><br>
         <strong>Exemplo:</strong> Se o prazo é 7 dias e hoje é 10/06, o fiscal pode lançar atividades a partir de 03/06.
       </p>
@@ -804,10 +804,10 @@ async function renderStatusImportAuto() {
         const existing = await window.db_getGitHubToken();
         if (existing) {
           document.getElementById('input-github-token').value = existing;
-          tokenLogEl.innerHTML = alerta('ok', '✅ Token configurado.');
+          tokenLogEl.innerHTML = alerta('ok', 'Token configurado.');
         }
       } catch(e) {
-        tokenLogEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar o token: ' + escHtml(e.message));
+        tokenLogEl.innerHTML = alerta('warn', 'Não foi possível carregar o token: ' + escHtml(e.message));
       }
     })();
 
@@ -821,7 +821,7 @@ async function renderStatusImportAuto() {
       const logEl  = document.getElementById('github-token-log');
       const token  = document.getElementById('input-github-token').value.trim();
       if (!token) {
-        logEl.innerHTML = alerta('warn', '⚠️ Informe o token antes de salvar.');
+        logEl.innerHTML = alerta('warn', 'Informe o token antes de salvar.');
         return;
       }
       btn.disabled = true;
@@ -843,9 +843,9 @@ async function renderStatusImportAuto() {
           return;
         }
         await window.db_setGitHubToken(token);
-        logEl.innerHTML = alerta('ok', '✅ Token validado e salvo com sucesso.');
+        logEl.innerHTML = alerta('ok', 'Token validado e salvo com sucesso.');
       } catch(e) {
-        logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
       } finally {
         btn.disabled = false;
       }
@@ -862,7 +862,7 @@ async function renderStatusImportAuto() {
       const digitado = document.getElementById('input-github-token').value.trim();
       const token = digitado || await window.db_getGitHubToken();
       if (!token) {
-        logEl.innerHTML = alerta('warn', '⚠️ Nenhum token salvo nem digitado para testar.');
+        logEl.innerHTML = alerta('warn', 'Nenhum token salvo nem digitado para testar.');
         return;
       }
 
@@ -911,10 +911,10 @@ async function renderStatusImportAuto() {
               `Read and write), e salve acima.</p>`);
 
         logEl.innerHTML = (okActions && okContents)
-          ? alerta('ok', '✅ Token com as duas permissões necessárias.' + corpo)
-          : alerta('danger', '🚨 Falta permissão no token.' + corpo);
+          ? alerta('ok', 'Token com as duas permissões necessárias.' + corpo)
+          : alerta('danger', 'Falta permissão no token.' + corpo);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', '🚨 Erro ao testar o token: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', 'Erro ao testar o token: ' + escHtml(e.message));
       } finally {
         btn.disabled = false;
       }
@@ -993,9 +993,9 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           await db_setCompetenciaAberta(mes, ano);
           const label = `${(window.MESES||[])[mes-1]}/${ano}`;
           infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${label}</strong>`) + _linhaCalc();
-          logEl.innerHTML = alerta('ok', `✅ Competência ativa definida para <strong>${label}</strong>.`);
+          logEl.innerHTML = alerta('ok', `Competência ativa definida para <strong>${label}</strong>.`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao definir: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao definir: ' + escHtml(e.message));
         } finally {
           btn.disabled = false;
         }
@@ -1015,7 +1015,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const nFech = ativos.filter(f => fechados.has(f.email || f.id)).length;
         const label = `${(window.MESES||[])[comp.mes-1]}/${comp.ano}`;
         el.innerHTML = nFech >= ativos.length
-          ? alerta('ok', `✅ <strong>${label}</strong>: todos os ${ativos.length} fiscais ativos fechados.`)
+          ? alerta('ok', `<strong>${label}</strong>: todos os ${ativos.length} fiscais ativos fechados.`)
           : alerta('info', `<strong>${label}</strong>: ${nFech} de ${ativos.length} fiscais ativos fechados — faltam ${ativos.length - nFech}.`);
       } catch (e) {
         el.innerHTML = alerta('warn', 'Não foi possível obter o resumo do fechamento.');
@@ -1045,13 +1045,13 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       const logEl = logAlvo || document.getElementById('workflow-notify-log');
       const ghToken = await window.db_getGitHubToken();
       if (!ghToken) {
-        logEl.innerHTML = alerta('warn', '⚠️ Configure o token do GitHub antes de rodar os workflows.');
+        logEl.innerHTML = alerta('warn', 'Configure o token do GitHub antes de rodar os workflows.');
         return;
       }
 
       const workflowFile = WORKFLOW_FILES[workflowId];
       if (!workflowFile) {
-        logEl.innerHTML = alerta('danger', `🚨 Workflow desconhecido: ${escHtml(workflowId)}`);
+        logEl.innerHTML = alerta('danger', `Workflow desconhecido: ${escHtml(workflowId)}`);
         return;
       }
 
@@ -1085,9 +1085,9 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           throw new Error(`HTTP ${resp.status}${msg ? ` — ${msg}` : ''}`);
         }
 
-        logEl.innerHTML = alerta('ok', `✅ Workflow disparado com sucesso: ${escHtml(label)}.`);
+        logEl.innerHTML = alerta('ok', `Workflow disparado com sucesso: ${escHtml(label)}.`);
       } catch (e) {
-        logEl.innerHTML = alerta('danger', `🚨 Erro ao disparar ${escHtml(label)}: ${escHtml(e.message)}`);
+        logEl.innerHTML = alerta('danger', `Erro ao disparar ${escHtml(label)}: ${escHtml(e.message)}`);
       } finally {
         btn.disabled = false;
       }
@@ -1125,7 +1125,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       const logEl = document.getElementById('deploy-indexes-log');
       const ghToken = await window.db_getGitHubToken();
       if (!ghToken) {
-        logEl.innerHTML = alerta('warn', '⚠️ Configure o token do GitHub antes de rodar os workflows.');
+        logEl.innerHTML = alerta('warn', 'Configure o token do GitHub antes de rodar os workflows.');
         return;
       }
       btn.disabled = true;
@@ -1159,7 +1159,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           'Os índices ficam ativos em alguns minutos após a conclusão.'
         );
       } catch (e) {
-        logEl.innerHTML = alerta('danger', '🚨 Erro: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', 'Erro: ' + escHtml(e.message));
       } finally {
         btn.disabled = false;
       }
@@ -1318,7 +1318,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               `<strong>${totalErros}</strong> erro(s).`
             );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro inesperado: ' + escHtml(e.message));
         } finally {
           btn.disabled = false;
         }
@@ -1367,12 +1367,13 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const nomeMes = (window.MESES || [])[mes - 1] || mes;
         const nomeFiscal = fiscal
           ? (selF.options[selF.selectedIndex]?.textContent || fiscal)
-          : 'TODOS os fiscais';
+          : 'todos os fiscais';
 
         if (!confirm(
-          `⚠️ ATENÇÃO — Operação irreversível!\n\n` +
-          `Apagar TODOS os lançamentos de ${nomeFiscal} na competência ${nomeMes}/${ano}?\n\n` +
-          `Esta ação não pode ser desfeita.`
+          `Operação irreversível.\n\n` +
+          `Confirma a exclusão de todos os lançamentos de ${nomeFiscal} na competência ${nomeMes}/${ano}?\n\n` +
+          `O fechamento dessa competência (glosas, observações e percentual apurado) também será excluído, e o relatório já emitido perderá a validade.\n\n` +
+          `Esta ação não poderá ser desfeita.`
         )) return;
 
         btn.disabled = true;
@@ -1391,9 +1392,9 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           const fechMsg = fechamentosApagados > 0
             ? ` ${fechamentosApagados} fechamento(s) também removido(s).`
             : '';
-          logEl.innerHTML = alerta('ok', `✅ <strong>${total}</strong> lançamento(s) apagado(s) de ${escHtml(nomeFiscal)} em ${escHtml(nomeMes)}/${ano}.${fechMsg}`);
+          logEl.innerHTML = alerta('ok', `<strong>${total}</strong> lançamento(s) apagado(s) de ${escHtml(nomeFiscal)} em ${escHtml(nomeMes)}/${ano}.${fechMsg}`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao apagar lançamentos: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao apagar lançamentos: ' + escHtml(e.message));
         } finally {
           btn.disabled = false;
         }
@@ -1412,7 +1413,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         inpDias.value = config.dias_prazo;
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1420,7 +1421,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const ativo = chkAtivo.checked;
 
         if (dias < 0 || dias > 365) {
-          logEl.innerHTML = alerta('warn', '⚠️ Prazo deve estar entre 0 e 365 dias.');
+          logEl.innerHTML = alerta('warn', 'Prazo deve estar entre 0 e 365 dias.');
           return;
         }
 
@@ -1434,7 +1435,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1451,7 +1452,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getFiscais30hConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1466,7 +1467,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1483,7 +1484,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getVisaAreaAlimentacaoConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1499,7 +1500,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             'Vale a partir da próxima importação do CSV de inspeções.'
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1515,7 +1516,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         chkAtivo.checked = (await window.db_getOpfVistoriaAcumulaConfig()).ativo;
       } catch(e) {
         chkAtivo.checked = true;
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
@@ -1531,7 +1532,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. OPF e inspeção no mesmo dia: <strong>${ativo ? 'acumulam' : 'não acumulam (item 18)'}</strong>. ` +
             'Vale a partir da próxima importação/revalidação e para os próximos lançamentos; homologados não mudam.');
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1548,7 +1549,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getTerceiroFiscalAutoConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1573,7 +1574,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           }
           logEl.innerHTML = alerta('ok', msg);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1590,7 +1591,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getCnaeAltaAlertaConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1606,7 +1607,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             'Vale no próximo carregamento das telas Meus Lançamentos e Conferência.'
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1642,7 +1643,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         if (inpPromo) inpPromo.value = config.promo_dias;
         mostrarCampanha(config.promo_campaign);
       } catch(e) {
-        logEl.innerHTML = alerta('warn', '⚠️ Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
       }
 
       /**
@@ -1675,11 +1676,11 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const dias  = Number(inpDias.value);
         const promo = Number(inpPromo ? inpPromo.value : 7);
         if (!Number.isFinite(dias) || dias < 1 || dias > 365) {
-          logEl.innerHTML = alerta('warn', '⚠️ O intervalo do lembrete deve estar entre 1 e 365 dias.');
+          logEl.innerHTML = alerta('warn', 'O intervalo do lembrete deve estar entre 1 e 365 dias.');
           return;
         }
         if (!Number.isFinite(promo) || promo < 1 || promo > 365) {
-          logEl.innerHTML = alerta('warn', '⚠️ O intervalo do convite deve estar entre 1 e 365 dias.');
+          logEl.innerHTML = alerta('warn', 'O intervalo do convite deve estar entre 1 e 365 dias.');
           return;
         }
         btnSalvar.disabled = true;
@@ -1690,7 +1691,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. Quem negou verá o lembrete a cada <strong>${dias}</strong> dia(s); ` +
             `quem não decidiu verá o convite a cada <strong>${promo}</strong> dia(s).`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1734,7 +1735,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               + 'Cada um verá o convite ao abrir o Dashboard ou Meus Lançamentos — '
               + 'as duas telas que carregam o SDK de notificações.');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', '🚨 Erro ao disparar: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', 'Erro ao disparar: ' + escHtml(e.message));
           } finally {
             btnReoffer.disabled = false;
           }
@@ -1761,7 +1762,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               + `⚪ <strong>${f.pendente}</strong> ainda não decidiram.<br>`
               + '<span style="font-size:.85em">O detalhe por usuário está em Administração → coluna Notificações.</span>');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', '🚨 Erro ao levantar o diagnóstico: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', 'Erro ao levantar o diagnóstico: ' + escHtml(e.message));
           } finally {
             btnDiag.disabled = false;
           }
@@ -1807,7 +1808,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               + 'token, e se algum foi podado por estar morto — sai no log da execução '
               + '<em>Teste de Push (FCM)</em>, na aba Actions do GitHub.');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', '🚨 Erro no teste: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', 'Erro no teste: ' + escHtml(e.message));
           } finally {
             btnTeste.disabled = false;
           }
@@ -1925,7 +1926,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         tableSection.style.display = '';
 
       } catch(e) {
-        overviewEl.innerHTML = alerta('danger', '🚨 Erro ao carregar dados de armazenamento: ' + escHtml(e.message));
+        overviewEl.innerHTML = alerta('danger', 'Erro ao carregar dados de armazenamento: ' + escHtml(e.message));
       }
     }
 
@@ -2009,7 +2010,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         logEl.innerHTML = alerta('ok',
           `✅ ${apagados} anexo(s) apagado(s). Espaço liberado: ${fmtBytes(bytesLiberados)}.`);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', '🚨 Erro ao apagar anexos: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', 'Erro ao apagar anexos: ' + escHtml(e.message));
       } finally {
         document.querySelectorAll('#storage-tbody button').forEach(b => { b.disabled = false; });
       }
@@ -2043,7 +2044,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       const alertEl = document.getElementById('periodo-alert');
 
       if (!deVal || !ateVal) {
-        alertEl.innerHTML = alerta('danger', '⚠️ Preencha os dois campos de período.');
+        alertEl.innerHTML = alerta('danger', 'Preencha os dois campos de período.');
         return;
       }
 
@@ -2051,7 +2052,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       const [ateAno, ateMes] = ateVal.split('-').map(Number);
 
       if (deAno > ateAno || (deAno === ateAno && deMes > ateMes)) {
-        alertEl.innerHTML = alerta('danger', '⚠️ O mês "De" deve ser anterior ou igual ao mês "Até".');
+        alertEl.innerHTML = alerta('danger', 'O mês "De" deve ser anterior ou igual ao mês "Até".');
         return;
       }
 
@@ -2152,7 +2153,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           `✅ ${totalApagados} anexo(s) excluído(s) em ${meses.length} competência(s). ` +
           `Espaço liberado: ${fmtBytes(totalBytes)}.${erroTxt}`);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', '🚨 Erro ao excluir anexos: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', 'Erro ao excluir anexos: ' + escHtml(e.message));
       } finally {
         document.getElementById('btn-excluir-periodo-storage').disabled = false;
         document.querySelectorAll('#storage-tbody button').forEach(b => { b.disabled = false; });
@@ -2290,7 +2291,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           }
         } catch(e) {
           medicaoFim(_med);
-          logRolavelAppend(logEl, alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message)));
+          logRolavelAppend(logEl, alerta('danger', 'Erro inesperado: ' + escHtml(e.message)));
         } finally {
           btnVisaTodos.disabled = typeof visaMesAberto === 'function' && !visaMesAberto(mes, ano);
           ocultarProgresso();
@@ -2375,7 +2376,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           alvo.innerHTML = html;
         } catch (e) {
           medicaoFim(_med);
-          alvo.innerHTML = alerta('danger', '🚨 Erro na simulação: ' + escHtml(e.message));
+          alvo.innerHTML = alerta('danger', 'Erro na simulação: ' + escHtml(e.message));
         } finally {
           btnAuditar.disabled = false;
           ocultarProgresso();
@@ -2405,9 +2406,9 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           await window.db_acquireVisaImportLock(mes, ano, user.email, user.nome || user.email);
           lockAcquired = true;
           const total = await db_deleteImportadosMes(mes, ano);
-          logEl.innerHTML = alerta('ok', `✅ ${total} lançamento(s) importado(s) apagado(s) em ${mesNome}/${ano}.`);
+          logEl.innerHTML = alerta('ok', `${total} lançamento(s) importado(s) apagado(s) em ${mesNome}/${ano}.`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', '🚨 Erro ao apagar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', 'Erro ao apagar: ' + escHtml(e.message));
         } finally {
           if (lockAcquired) await window.db_releaseVisaImportLock(mes, ano);
           btnApagarTodos.disabled = false;

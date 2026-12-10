@@ -292,7 +292,7 @@ test('salvar: inspeção + lançamentos só para participantes 360; edição res
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'aceito' });
 
   // Exclusão bloqueada enquanto houver lançamento travado.
-  await assert.rejects(excluirInspecao360(await db_getInsp360(r.numero)), /aceito/);
+  await assert.rejects(excluirInspecao360(await db_getInsp360(r.numero)), /conferido pela chefia \(homologado\)/);
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'enviado' });
   const n = await excluirInspecao360(await db_getInsp360(r.numero));
   assert.equal(n, depois.length);
@@ -940,6 +940,16 @@ test('descrição gravada antes da v1.59.2: "(repetição N/X)" é exibida como 
   assert.equal(descricaoLancamentoTxt({}), '');
   assert.equal(duracaoDiasTxt(1), '1 dia útil');
   assert.equal(duracaoDiasTxt(5), '5 dias úteis');
+});
+
+test('pontuação exibida no padrão brasileiro (vírgula decimal, ponto de milhar)', () => {
+  assert.equal(formatPontos(45.45), '45,45');
+  assert.equal(formatPontos(1000), '1.000');
+  assert.equal(formatPontos(12.5), '12,5');
+  assert.equal(formatPontos(16), '16');
+  assert.equal(formatPontos(0.1 + 0.2), '0,3');
+  assert.equal(formatPontos(-0), '0');
+  assert.equal(formatPontos(undefined), '0');
 });
 
 test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização da 1ª', async () => {

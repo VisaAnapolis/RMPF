@@ -222,7 +222,7 @@ test('ícone ✍️: verde completo, amarelo com falta, cinza sem PDF (só docum
     /🔏 gov\.br \(AC Final Teste\).*raiz não confirmada/);
   assert.match(sandbox._certHtml360({ tipo: 'outro', motivo: 'o PDF foi ALTERADO depois de assinado' }, 'conferir'), /ALTERADO/);
   assert.equal(sandbox._ass360Resumo({ ...completo, responsavel: { ...completo.responsavel, certificado: { tipo: 'icp' } } }),
-    'Assinado por o fiscal e pelo contribuinte (certificado ICP-Brasil)');
+    'Assinado pelo fiscal e pelo contribuinte (certificado ICP-Brasil)');
 });
 
 // ── Assinatura digital (gov.br, ICP-Brasil, qualquer certificado) ─────────

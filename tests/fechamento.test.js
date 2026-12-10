@@ -243,7 +243,7 @@ test('fechar o último fiscal ativo avança a competência ativa (inativo e nova
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 12, ano: 2026 });
   const aviso = fechAvisoCompetenciaGeral(g);
   assert.equal(aviso.tipo, 'ok');
-  assert.match(aviso.html, /Novembro\/2026<\/strong> fechado para todos/);
+  assert.match(aviso.html, /Novembro\/2026<\/strong> fechada para todos/);
   assert.match(aviso.html, /Dezembro\/2026/);
 
   // reabrir Bruno → recua, aviso de recuo
@@ -251,7 +251,7 @@ test('fechar o último fiscal ativo avança a competência ativa (inativo e nova
   const g2 = await fechSincronizarCompetenciaGeral();
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 11, ano: 2026 });
   assert.equal(fechAvisoCompetenciaGeral(g2).tipo, 'info');
-  assert.match(fechAvisoCompetenciaGeral(g2).html, /voltou para <strong>Novembro\/2026/);
+  assert.match(fechAvisoCompetenciaGeral(g2).html, /retornou para <strong>Novembro\/2026/);
 });
 
 test('autocorreção: cache atrás avança (caso 30/11); cache à frente é respeitado', async () => {

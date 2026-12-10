@@ -212,11 +212,14 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label" for="edit-status">Status</label>
+        <label class="form-label" for="edit-status">Situação</label>
         <select class="form-control" id="edit-status">
           <option value="Ativo">Ativo</option>
           <option value="Inativo">Inativo</option>
         </select>
+        <div class="form-hint" style="font-size:.78rem;color:var(--cinzaT);margin-top:4px">
+          Perfil e situação são somente para consulta: o cadastro é administrado no APP VISA.
+        </div>
       </div>
       <div id="edit-info-dispositivo" style="margin-top:12px;padding:10px 12px;background:var(--cinzaB);border-radius:8px;font-size:.8rem;line-height:1.7;display:none">
         <strong>📱 Último acesso registrado</strong><br>
@@ -439,7 +442,6 @@
   window.abrirEdicao = function(email) {
     const u = _todosUsuarios.find(x => (x.email || x.id) === email);
     if (!u) return;
-    const isSelf = email === _currentUserEmail;
 
     document.getElementById('edit-email').value         = email;
     document.getElementById('edit-email-display').value = email;
@@ -451,8 +453,10 @@
     const statusVal = u.ativo === false ? 'Inativo' : 'Ativo';
     document.getElementById('edit-status').value = statusVal;
 
-    document.getElementById('edit-perfil').disabled  = isSelf;
-    document.getElementById('edit-status').disabled = isSelf;
+    // Perfil e situação são só consulta aqui: o cadastro é administrado no
+    // APP VISA (não há gravação desses campos no RMPF).
+    document.getElementById('edit-perfil').disabled  = true;
+    document.getElementById('edit-status').disabled = true;
 
     const infoEl = document.getElementById('edit-info-dispositivo');
     const loginEl = document.getElementById('edit-info-login');
@@ -484,9 +488,7 @@
       infoEl.style.display = 'none';
     }
 
-    document.getElementById('edit-alert').innerHTML = isSelf
-      ? alerta('warn', 'Você não pode alterar seu próprio perfil ou status.')
-      : '';
+    document.getElementById('edit-alert').innerHTML = '';
 
     document.getElementById('modal-edit').style.display = 'flex';
   };
@@ -516,8 +518,9 @@
       box.innerHTML = alerta('ok', mat ? `Matrícula ${escHtml(mat)} salva.` : 'Matrícula retirada.');
     } catch (e) {
       box.innerHTML = alerta('warn', /permission/i.test(e.message)
-        ? 'Só o Master pode alterar o cadastro de outro usuário.'
-        : 'Não foi possível salvar agora (' + escHtml(e.message) + ').');
+        ? 'Somente o administrador-geral do APP VISA pode alterar o cadastro de outro usuário.'
+        : 'Não foi possível salvar a matrícula. Verifique a conexão e tente novamente.');
+      console.error('[Admin] matrícula:', e);
     }
   });
 

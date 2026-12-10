@@ -264,7 +264,7 @@ function nomeCurto(nome) {
 
 function badge(type) {
   const map = {
-    aceito:   ['badge-aceito',   'Aceito'],
+    aceito:   ['badge-aceito',   'Homologado'],
     homologado: ['badge-aceito', 'Homologado'],
     enviado:  ['badge-enviado',  'Enviado'],
     rascunho: ['badge-rascunho', 'Rascunho'],
@@ -626,8 +626,12 @@ function round2(n) {
  * zero à direita) — 45 · 45.45 · 636.3 · 2.67. Valor inteiro sai sem ".00".
  * Só exibição: os cálculos seguem com round2 (js/calculo.js).
  */
+// Pontuação para exibição no padrão brasileiro: vírgula decimal e ponto de
+// milhar (45,45 · 1.000 · 12,5). Só para exibição — nunca reler este texto
+// como número.
 function formatPontos(n) {
-  return String(Number(round2(n).toFixed(2)));
+  const v = Number(round2(n).toFixed(2)) || 0; // NaN e -0 → 0
+  return v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 }
 
 // ── Regra de produtividade — fiscais de 30 horas semanais ──────────────
@@ -2257,7 +2261,7 @@ function _ass360Resumo(r) {
   const ok = r.fiscais.filter(f => f.status === 'ok').length;
   const n = r.fiscais.length;
   const cert = r.responsavel && r.responsavel.certificado;
-  if (r.completo) return `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte` +
+  if (r.completo) return `Assinado ${n === 1 ? 'pelo fiscal' : `pelos ${n}/${n} fiscais`} e pelo contribuinte` +
     (cert ? ` (${_rotuloCert360(cert)})` : '');
   const partes = [`${ok}/${n} fiscais assinaram`];
   partes.push(r.regulado_ok ? (cert ? `contribuinte assinou (${_rotuloCert360(cert)})` : 'contribuinte assinou')

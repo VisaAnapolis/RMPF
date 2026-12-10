@@ -927,7 +927,7 @@
         ? (cert ? 'assinatura digital do contribuinte a conferir' : 'assinatura do contribuinte a conferir')
         : 'falta a assinatura do contribuinte';
     let t = `${ok}/${n} fiscais assinaram · ${reg}`;
-    if (r.completo) t = `Assinado por ${n === 1 ? 'o fiscal' : `${n}/${n} fiscais`} e pelo contribuinte${cert ? ` (${rotuloCertificado(cert)})` : ''}`;
+    if (r.completo) t = `Assinado ${n === 1 ? 'pelo fiscal' : `pelos ${n}/${n} fiscais`} e pelo contribuinte${cert ? ` (${rotuloCertificado(cert)})` : ''}`;
     if (!r.documento_confere) t += ' · nº/CNPJ/data do PDF não conferem';
     return t;
   }
