@@ -226,7 +226,7 @@ const TIPOS_ATIVIDADE = [
   { id: 2,  codigo: "ARQ", nome: "Análise de projeto arquitetônico",                  itensPontuacao: [4, 5],       somenteCsv: true  },
   { id: 3,  codigo: "PLT", nome: "Plantão fiscal",                                    itensPontuacao: [6]          },
   { id: 4,  codigo: "COL", nome: "Coleta de amostra para laboratório",                itensPontuacao: [7],          somenteCsv: true  },
-  { id: 5,  codigo: "MAN", nome: "Manifestação do servidor autuante",                 itensPontuacao: [8],          somenteCsv: true  },
+  { id: 5,  codigo: "MAN", nome: "Manifestação do fiscal autuante",                   itensPontuacao: [8],          somenteCsv: true  },
   { id: 6,  codigo: "CUR", nome: "Curso, palestra, evento ou encontro VISA",          itensPontuacao: [9]          },
   { id: 7,  codigo: "REL", nome: "Elaboração de relatório técnico de inspeção",       itensPontuacao: [10, 11, 12], somenteCsv: true  },
   { id: 8,  codigo: "RLH", nome: "Relatório técnico harmonizado (SNVS)",              itensPontuacao: [13],         somenteCsv: true  },
@@ -262,27 +262,53 @@ function nomeCurto(nome) {
   return `${parts[0]} ${parts[parts.length - 1]}`;
 }
 
+// ── Vocabulário único da situação do lançamento (glossário da revisão de
+// redação, v1.61.0). O banco guarda o valor técnico (`status`); a tela mostra
+// sempre o rótulo abaixo, igual para o fiscal e para a gerência.
+const _SITUACAO_LANC = {
+  rascunho:              ['badge-rascunho',        'Rascunho'],
+  enviado:               ['badge-enviado',         'Aguardando homologação'],
+  pendente:              ['badge-pendente',        'Aguardando autorização'],
+  'pendente-fiscal':     ['badge-pendente-fiscal', 'Aguardando autorização'],
+  'aguarda-autorizacao': ['badge-pendente-fiscal', 'Aguardando autorização'],
+  aceito:                ['badge-aceito',          'Homologado'],
+  homologado:            ['badge-aceito',          'Homologado'],
+  recusado:              ['badge-recusado',        'Devolvido'],
+  devolvido:             ['badge-recusado',        'Devolvido'],
+  fechado:               ['badge-fechado',         'Competência fechada'],
+  reaberto:              ['badge-reaberto',        'Em nova conferência'],
+  reconferencia:         ['badge-reaberto',        'Em nova conferência'],
+  cvs:                   ['badge-cvs',             'CVS'],
+  manual:                ['badge-manual',          'Lançado no RMPF'],
+};
+
+// Rótulo da situação do lançamento; valor desconhecido → "—" (nunca o valor cru).
+function rotuloSituacao(status) {
+  const e = _SITUACAO_LANC[status];
+  return e ? e[1] : '—';
+}
+
 function badge(type) {
-  const map = {
-    aceito:   ['badge-aceito',   'Homologado'],
-    homologado: ['badge-aceito', 'Homologado'],
-    enviado:  ['badge-enviado',  'Enviado'],
-    rascunho: ['badge-rascunho', 'Rascunho'],
-    recusado: ['badge-recusado', 'Recusado'],
-    fechado:  ['badge-fechado',  'Fechado'],
-    pendente:        ['badge-pendente',        'Pendente'],
-    'pendente-fiscal': ['badge-pendente-fiscal', 'Pendente'],
-    cvs:      ['badge-cvs',      'CVS'],
-    manual:   ['badge-manual',   'Atividade'],
-    reaberto: ['badge-reaberto', 'Reaberto'],
-    // Rótulos da visão do FISCAL (Meus Lançamentos, Dashboard): mesma cor,
-    // palavra mais leve. A Conferência continua com os rótulos acima.
-    devolvido:      ['badge-recusado', 'Devolvido'],
-    'reconferencia': ['badge-reaberto', 'Em nova conferência'],
-    'aguarda-autorizacao': ['badge-pendente-fiscal', 'Aguardando autorização'],
-  };
-  const [cls, label] = map[type] || ['badge-rascunho', type];
+  const [cls, label] = _SITUACAO_LANC[type] || ['badge-rascunho', '—'];
   return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// Situação da ocorrência (afastamento): decisão da gerência.
+function rotuloSituacaoOcorrencia(status) {
+  return { pendente: 'Em análise', aceito: 'Deferida', recusado: 'Indeferida' }[status] || '—';
+}
+
+// Nome por extenso do tipo de atividade (fonte única: TIPOS_ATIVIDADE).
+// Aceita o código (VIS, OPF…) ou o id numérico; desconhecido → o próprio valor.
+function rotuloTipoAtividade(codigo, reserva) {
+  const t = TIPOS_ATIVIDADE.find(x => x.codigo === codigo || (typeof codigo === 'number' && x.id === codigo));
+  return t ? t.nome : (reserva || codigo || '—');
+}
+
+// Competência por extenso: "dezembro/2026"; curta: "dez/2026".
+function fmtCompetencia(mes, ano, curto) {
+  const nome = (MESES[Number(mes) - 1] || String(mes)).toLowerCase();
+  return `${curto ? nome.slice(0, 3) : nome}/${ano}`;
 }
 
 // Célula de Status das tabelas de lançamentos (Conferência, Meus Lançamentos):
@@ -303,7 +329,7 @@ function anexoLinkHtml(m) {
   const isImagem = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
   return `<a href="${escHtml(m.anexo_url)}" target="_blank" rel="noopener" class="anexo-link"` +
     ` title="Abrir anexo: ${escHtml(nome)}" aria-label="Abrir anexo: ${escHtml(nome)}">` +
-    `${isImagem ? '🖼️ IMG' : '📎 PDF'}</a>`;
+    `${isImagem ? '🖼️ Imagem' : '📎 PDF'}</a>`;
 }
 window.anexoLinkHtml = anexoLinkHtml;
 
@@ -314,7 +340,7 @@ function alerta(type, content) {
 }
 
 function mesAnoLabel(mes, ano) {
-  return `${MESES[mes - 1]} / ${ano}`;
+  return fmtCompetencia(mes, ano);
 }
 
 /** Escape a string for safe HTML insertion */
@@ -347,7 +373,7 @@ function complexidadeHtml(m) {
   if (m && m.complexidade_decreto && m.complexidade_origem) {
     const orig = formatComplexidade(m.complexidade_origem);
     return `${c} <span class="cx-decreto" style="cursor:help;opacity:.55;font-size:.85em" ` +
-      `title="Complexidade ajustada pela tabela de pontuação: ${orig} → ${c}">ⓘ</span>`;
+      `title="Complexidade reclassificada pela tabela de pontuação: ${orig} → ${c}">ⓘ</span>`;
   }
   return c;
 }
@@ -1008,7 +1034,7 @@ function abrirReaberto(ds) {
     ? ''
     : `Este lançamento já tinha sido homologado e voltou para a conferência só para uma nova ` +
       `conferência. <strong>Nada foi perdido</strong> e você não precisa lançar nada de novo: ` +
-      `ele continua na sua lista e a chefia confere de novo em breve.`;
+      `ele continua na sua lista e a gerência confere de novo em breve.`;
 
   const motivo = semCitacaoLegal(ds.motivo);
   let html =
@@ -1198,8 +1224,8 @@ function abrirFiscaisAlerta(ds) {
   modal.querySelector('#fa-body').innerHTML =
     `<p style="margin:0 0 12px">Esta inspeção teve <strong>mais de dois fiscais</strong>. ` +
     `Os dois primeiros recebem a pontuação normalmente; a partir do 3º fiscal, a pontuação ` +
-    `aguarda uma autorização da chefia, que é feita na conferência.</p>` +
-    `<p style="margin:0 0 12px">Não é preciso fazer nada: assim que a chefia autorizar, ` +
+    `aguarda uma autorização da gerência, que é feita na conferência.</p>` +
+    `<p style="margin:0 0 12px">Não é preciso fazer nada: assim que a gerência autorizar, ` +
     `o lançamento segue o caminho normal.</p>` +
     `<p style="margin:0 0 4px"><strong>Fiscais participantes:</strong></p>` +
     `<ul style="list-style:none;padding:0;margin:0;line-height:1.9">` +
@@ -1405,26 +1431,26 @@ function abrirRecusaAlterada(ds) {
   // badge CVS), e sem ele o alerta não diz o que precisa ser corrigido.
   let html = '';
   if (ds.motivo) {
-    html += `<p style="margin:0 0 12px"><strong>Motivo da recusa (chefia):</strong><br>` +
+    html += `<p style="margin:0 0 12px"><strong>Motivo da devolução:</strong><br>` +
             `${escHtml(ds.motivo)}</p>` +
             `<hr style="border:0;border-top:1px solid var(--cinzaL);margin:0 0 12px">`;
   }
 
   html += gestao
-    ? `<p style="margin:0 0 12px">Este lançamento foi recusado e, depois da recusa, a inspeção ` +
-      `foi alterada no WCVS pelo fiscal. A importação <strong>não aplicou</strong> a alteração — ` +
-      `o lançamento continua recusado, sem pontuação.</p>`
+    ? `<p style="margin:0 0 12px">Este lançamento foi devolvido e, depois da devolução, a inspeção ` +
+      `foi alterada no CVS pelo fiscal. A importação <strong>não aplicou</strong> a alteração — ` +
+      `o lançamento continua devolvido, sem pontuação.</p>`
     : `<p style="margin:0 0 12px">Recebemos a atualização que você fez no CVS depois que a ` +
-      `chefia devolveu este lançamento. Ela fica registrada aqui, mas a reavaliação é feita ` +
-      `pela chefia — a atualização sozinha não muda a decisão.</p>`;
+      `gerência devolveu este lançamento. Ela fica registrada aqui, mas a reavaliação é feita ` +
+      `pela gerência — a atualização sozinha não muda a decisão.</p>`;
 
   if (diff.length) {
     const th = 'text-align:left;padding:4px 6px;border-bottom:1px solid var(--cinzaL)';
     html += `<table style="width:100%;border-collapse:collapse;font-size:.92em">` +
       `<thead><tr>` +
       `<th style="${th}">Campo</th>` +
-      `<th style="${th}">Como estava na recusa</th>` +
-      `<th style="${th}">${gestao ? 'Como está hoje no WCVS' : 'Como está hoje no CVS'}</th>` +
+      `<th style="${th}">Como estava na devolução</th>` +
+      `<th style="${th}">Como está hoje no CVS</th>` +
       `</tr></thead><tbody>`;
     for (const d of diff) {
       html += `<tr>` +
@@ -1437,10 +1463,10 @@ function abrirRecusaAlterada(ds) {
   }
 
   html += gestao
-    ? `<p style="margin:12px 0 0">Se a alteração corrige o que motivou a recusa, use ` +
-      `<strong>Rever</strong> para reavaliar. Caso contrário, nenhuma ação é necessária.</p>`
+    ? `<p style="margin:12px 0 0">Se a alteração corrige o que motivou a devolução, use ` +
+      `<strong>Reanalisar</strong> para reavaliar. Caso contrário, nenhuma ação é necessária.</p>`
     : `<p style="margin:12px 0 0">Se a sua atualização resolve o que foi apontado, é só ` +
-      `<strong>avisar a chefia</strong> para que ela reveja o lançamento.</p>`;
+      `<strong>avisar a gerência</strong> para que ela reveja o lançamento.</p>`;
 
   modal.querySelector('#ra-body').innerHTML = html;
   modal.style.display = 'flex';
@@ -1514,8 +1540,8 @@ function motivoRecusaHtml(m, gestao) {
   // célula só confundiriam — aquele, mais específico, tem precedência.
   if (recusaAlterada(m)) return '';
   const rotulo = gestao
-    ? 'Lançamento recusado — clique para ver o motivo'
-    : 'Lançamento devolvido pela chefia — clique para ver a observação';
+    ? 'Lançamento devolvido — clique para ver o motivo'
+    : 'Lançamento devolvido pela gerência — clique para ver o motivo';
   return ` <span class="motivo-recusa-alerta" role="button" tabindex="0"` +
     ` title="${rotulo}" aria-label="${rotulo}"` +
     ` data-gestao="${gestao ? '1' : ''}"` +
@@ -1533,13 +1559,13 @@ function abrirMotivoRecusa(ds) {
   const importado = origem === 'visa_csv' || origem === 'sim_csv' || origem === 'insp360';
 
   let html =
-    `<p style="margin:0 0 12px"><strong>${gestao ? 'Motivo da recusa (chefia)' : 'Observação da chefia'}:</strong><br>` +
+    `<p style="margin:0 0 12px"><strong>Motivo da devolução:</strong><br>` +
     `${escHtml(ds.motivo || '—')}</p>` +
     `<hr style="border:0;border-top:1px solid var(--cinzaL);margin:0 0 12px">`;
 
   if (gestao) {
-    html += `<p style="margin:0">Este lançamento está recusado e sem pontuação homologada. ` +
-            `Para reavaliar, use <strong>Rever</strong>.</p>`;
+    html += `<p style="margin:0">Este lançamento está devolvido e sem pontuação homologada. ` +
+            `Para reavaliar, use <strong>Reanalisar</strong>.</p>`;
   } else if (importado) {
     // O fiscal não tem botão nenhum nesta linha: a origem é o WCVS/SIM e a
     // coluna Ações mostra só o badge. Sem dizer isso, ele tenta "corrigir e
@@ -1547,10 +1573,10 @@ function abrirMotivoRecusa(ds) {
     html += `<p style="margin:0 0 12px">Este lançamento vem do sistema de origem (CVS/SIM), ` +
             `por isso ele é ajustado lá, e não aqui.</p>` +
             `<p style="margin:0">Se você acredita que a decisão pode ser revista — ou já ajustou ` +
-            `a inspeção na origem —, <strong>converse com a chefia</strong>: é ela quem reavalia.</p>`;
+            `a inspeção na origem —, <strong>procure a gerência</strong>: é ela quem reavalia.</p>`;
   } else {
     html += `<p style="margin:0">Você pode ajustar o que foi apontado e reenviar: use ` +
-            `<strong>✏️ Corrigir e Reenviar</strong> em <em>Meus Lançamentos</em>.</p>`;
+            `<strong>✏️ Corrigir e reenviar</strong> em <em>Meus lançamentos</em>.</p>`;
   }
 
   modal.querySelector('#mr-body').innerHTML = html;
@@ -1564,7 +1590,7 @@ function _initMotivoRecusaModal() {
   wrap.innerHTML =
     `<div id="modal-motivo-recusa" class="modal-backdrop" style="display:none">` +
     `<div class="modal" style="max-width:520px">` +
-    `<div class="modal-header"><span>📝 Observação da chefia</span>` +
+    `<div class="modal-header"><span>📝 Motivo da devolução</span>` +
     `<button class="modal-close" id="mr-close" aria-label="Fechar">✕</button></div>` +
     `<div class="modal-body" id="mr-body"></div>` +
     `<div class="modal-footer"><button class="btn btn-default" id="mr-close2">Entendi</button></div>` +
@@ -1669,7 +1695,7 @@ function alertaRecusadosHtml(lista, opts) {
 
   let html =
     `${plural ? `<strong>${itens.length}</strong> lançamentos foram devolvidos` : 'Um lançamento foi devolvido'} ` +
-    `pela chefia e ${plural ? 'precisam' : 'precisa'} da sua atenção:` +
+    `pela gerência e ${plural ? 'precisam' : 'precisa'} da sua atenção:` +
     `<ul style="margin:.5rem 0 0 1.1rem;line-height:1.6">${linhas}` +
     `${ocultos > 0 ? `<li>…e mais ${ocultos}</li>` : ''}</ul>`;
 
@@ -1677,8 +1703,8 @@ function alertaRecusadosHtml(lista, opts) {
   // pode misturar origens, então as duas saídas são ditas de uma vez.
   html +=
     `<p style="margin:.6rem 0 0">Atividade extra inspeção: é só ajustar e reenviar pelo ` +
-    `<strong>✏️ Corrigir e Reenviar</strong> em <em>Meus Lançamentos</em>. ` +
-    `Atividade vinda do CVS/SIM: converse com a chefia, que é quem reavalia.</p>`;
+    `<strong>✏️ Corrigir e reenviar</strong> em <em>Meus lançamentos</em>. ` +
+    `Atividade vinda do CVS/SIM: procure a gerência, que é quem reavalia.</p>`;
 
   if (link) html += `<p style="margin:.5rem 0 0"><a href="meus-lancamentos.html">Ver lançamentos</a></p>`;
 
@@ -1734,6 +1760,12 @@ const _TROCAS_TEXTO_GRAVADO = [
   [/deixou de ser cumulativa/gi, 'deixou de somar'],
   [/tornou não cumulativa/gi, 'fez deixar de somar'],
   [/\bWCVS\b/g, 'CVS'],
+  // Quem decide é a gerência (glossário v1.61.0); o texto gravado não muda.
+  [/\b(d|a|pel)o administrador\b/g, (_, p) => ({ d: 'da', a: 'à', pel: 'pela' }[p]) + ' gerência'],
+  [/\bo administrador\b/g, 'a gerência'],
+  [/\b(d|pel)a chefia\b/g, '$1a gerência'],
+  [/(^|\s)(à|a) chefia\b/g, '$1$2 gerência'],
+  [/\bManifestação do servidor autuante\b/g, 'Manifestação do fiscal autuante'],
 ];
 function _suavizarCaixaAlta(texto) {
   let t = String(texto == null ? '' : texto);
@@ -1838,6 +1870,10 @@ window.MESES            = MESES;
 window.fmtData          = fmtData;
 window.nomeCurto        = nomeCurto;
 window.badge            = badge;
+window.rotuloSituacao   = rotuloSituacao;
+window.rotuloSituacaoOcorrencia = rotuloSituacaoOcorrencia;
+window.rotuloTipoAtividade = rotuloTipoAtividade;
+window.fmtCompetencia   = fmtCompetencia;
 window.alerta           = alerta;
 window.mesAnoLabel      = mesAnoLabel;
 window.escHtml          = escHtml;
@@ -2006,9 +2042,9 @@ const MOTIVO_EQUIPE_ALTERADA =
 function motivoPendenciaFiscal(motivo) {
   const t = String(motivo || '');
   if (/equipe/i.test(t) && /mudou|alterad/i.test(t)) {
-    return 'A equipe mudou depois da autorização — aguardando nova autorização da chefia';
+    return 'A equipe mudou depois da autorização — aguardando nova autorização da gerência';
   }
-  return 'Aguardando a autorização da chefia (equipe com mais de dois fiscais)';
+  return 'Aguardando a autorização da gerência (equipe com mais de dois fiscais)';
 }
 window.motivoPendenciaFiscal       = motivoPendenciaFiscal;
 
@@ -2173,8 +2209,8 @@ function abrirDocNaoEntregue(ds) {
     'origem ' + escHtml(origem),
   ].filter(Boolean).join(' · ');
   const texto = ehGerencia
-    ? 'O fiscal marcou este documento como <strong>não entregue</strong> ao estabelecimento. Confira antes de homologar.'
-    : `Este documento está marcado como <strong>não entregue</strong> ao estabelecimento. Se ele foi entregue, corrija no ${escHtml(origem)}.`;
+    ? 'O fiscal marcou este documento como <strong>não entregue</strong> ao regulado. Confira antes de homologar.'
+    : `Este documento está marcado como <strong>não entregue</strong> ao regulado. Se ele foi entregue, corrija no ${escHtml(origem)}.`;
   modal.querySelector('#dne-body').innerHTML =
     `<p style="margin:0 0 10px;color:#5a6474;font-size:.9em">${linha}</p><p style="margin:0">${texto}</p>`;
   modal.style.display = 'flex';

@@ -57,8 +57,8 @@ function semearManual(email, mes, ano, status, pontos) {
 test('fechProxComp / fechCompLabel: virada de ano', () => {
   assert.deepEqual(fechProxComp(12, 2026), { mes: 1, ano: 2027 });
   assert.deepEqual(fechProxComp(11, 2026), { mes: 12, ano: 2026 });
-  assert.equal(fechCompLabel({ mes: 11, ano: 2026 }), 'Novembro/2026');
-  assert.equal(fechCompLabel({ mes: 11, ano: 2026 }, true), 'Nov/2026');
+  assert.equal(fechCompLabel({ mes: 11, ano: 2026 }), 'novembro/2026');
+  assert.equal(fechCompLabel({ mes: 11, ano: 2026 }, true), 'nov/2026');
 });
 
 test('fechMontarVisao: estados, pendências, prévia e ordenação', () => {
@@ -181,7 +181,7 @@ test('fecharLote: pula atrasado e sincroniza a competência geral', async () => 
   assert.deepEqual(r.feitos.map(x => x.fiscal.email).sort(), ['ana@t', 'bruno@t']);
   assert.equal(r.ignorados.length, 1);
   assert.equal(r.ignorados[0].status, 'aguarda_anterior');
-  assert.match(r.ignorados[0].motivo, /Outubro\/2026/);
+  assert.match(r.ignorados[0].motivo, /outubro\/2026/);
   // Caio (Out) segura a competência geral
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 10, ano: 2026 });
 
@@ -243,15 +243,15 @@ test('fechar o último fiscal ativo avança a competência ativa (inativo e nova
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 12, ano: 2026 });
   const aviso = fechAvisoCompetenciaGeral(g);
   assert.equal(aviso.tipo, 'ok');
-  assert.match(aviso.html, /Novembro\/2026<\/strong> fechada para todos/);
-  assert.match(aviso.html, /Dezembro\/2026/);
+  assert.match(aviso.html, /novembro\/2026<\/strong> fechada para todos/);
+  assert.match(aviso.html, /dezembro\/2026/);
 
   // reabrir Bruno → recua, aviso de recuo
   await reabrirCompetenciaFiscal(BRUNO, 11, 2026);
   const g2 = await fechSincronizarCompetenciaGeral();
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 11, ano: 2026 });
   assert.equal(fechAvisoCompetenciaGeral(g2).tipo, 'info');
-  assert.match(fechAvisoCompetenciaGeral(g2).html, /retornou para <strong>Novembro\/2026/);
+  assert.match(fechAvisoCompetenciaGeral(g2).html, /retornou para <strong>novembro\/2026/);
 });
 
 test('autocorreção: cache atrás avança (caso 30/11); cache à frente é respeitado', async () => {
@@ -263,7 +263,7 @@ test('autocorreção: cache atrás avança (caso 30/11); cache à frente é resp
   const c = await fechCorrigirCompetenciaGeral();
   assert.equal(c.corrigido, true);
   assert.deepEqual(await db_getCompetenciaAberta(), { mes: 12, ano: 2026 });
-  assert.match(fechAvisoCompetenciaGeral(c).html, /estava em <strong>Novembro\/2026/);
+  assert.match(fechAvisoCompetenciaGeral(c).html, /estava em <strong>novembro\/2026/);
 
   // já correto → nada muda, sem aviso
   const c2 = await fechCorrigirCompetenciaGeral();

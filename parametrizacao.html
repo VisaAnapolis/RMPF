@@ -75,7 +75,7 @@
 
     <!-- ── Competência Ativa ── -->
     <div class="card" id="card-competencia-ativa">
-      <div class="card-title">📅 Competência Ativa</div>
+      <div class="card-title">📅 Competência vigente</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Define o mês/ano exibido por padrão nas telas de Dashboard, Conferência e Ocorrências e a competência
         das importações automáticas. É <strong>atualizada automaticamente</strong> a cada fechamento ou reabertura
@@ -93,7 +93,7 @@
           <select class="form-control" id="comp-ativa-ano"></select>
         </div>
       </div>
-      <button class="btn btn-primary" id="btn-definir-comp-ativa" type="button">✅ Definir Competência Ativa</button>
+      <button class="btn btn-primary" id="btn-definir-comp-ativa" type="button">✅ Definir competência vigente</button>
       <div id="comp-ativa-log" style="margin-top:12px"></div>
     </div>
 
@@ -234,7 +234,7 @@
         <button class="btn btn-outline" id="param-btn-apagar-todos" type="button"
                 style="color:var(--verm);border-color:var(--verm)"
                 title="Apagar lançamentos importados do VISA no mês — lançamentos dos fiscais e os antigos do SIM NÃO são apagados">
-          🗑️ Apagar Lançamentos Importados (VISA)
+          🗑️ Excluir lançamentos importados do CVS
         </button>
       </div>
       <!-- Situação da importação automática (app_config/import_state): última
@@ -298,7 +298,7 @@
                 <th>Competência</th>
                 <th>Anexos</th>
                 <th>Tamanho</th>
-                <th>Status</th>
+                <th>Situação</th>
                 <th class="nao-imprimir">Ações</th>
               </tr>
             </thead>
@@ -354,7 +354,7 @@
 
     <!-- ── Apagar Lançamentos por Fiscal e Competência ── -->
     <div class="card" id="card-apagar-lancamentos">
-      <div class="card-title">🗑️ Apagar Lançamentos por Fiscal e Competência</div>
+      <div class="card-title">🗑️ Excluir lançamentos por fiscal e competência</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Remove todos os lançamentos de um determinado fiscal (ou de todos os fiscais) em uma competência específica.
         Use para corrigir lançamentos realizados por engano em meses já fechados.
@@ -384,7 +384,7 @@
       <div class="btn-group">
         <button class="btn btn-outline" id="btn-apagar-lancamentos" type="button"
                 style="color:var(--verm);border-color:var(--verm)">
-          🗑️ Apagar Lançamentos
+          🗑️ Excluir lançamentos
         </button>
       </div>
       <div id="apagar-lancamentos-log" style="margin-top:12px"></div>
@@ -422,9 +422,9 @@
       <div class="card-title">📊 Produtividade — Fiscais de 30 Horas</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Fiscais com carga horária de 30h semanais têm direito a pontuação proporcionalmente maior
-        por atividade (fator 40/30). Quando <strong>ativo</strong>, o campo "Pts Homologados" na
+        por atividade (fator 40/30). Quando <strong>ativo</strong>, o campo "Pontuação a homologar" na
         homologação (<code>conferencia.html</code>) já é pré-preenchido com o valor calculado para
-        os fiscais da lista fixa do sistema — o administrador ainda pode revisar e editar antes de aceitar.
+        os fiscais da lista fixa do sistema — a gerência ainda pode revisar e editar antes de deferir.
       </p>
 
       <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
@@ -462,7 +462,7 @@
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Na importação dos CSVs de inspeções do VISA, os CNAEs de <strong>alta complexidade</strong>
         da área de <strong>alimentos</strong> (equipes IA/AG) têm a pontuação reduzida conforme a
-        metragem do estabelecimento (<code>taxa.csv</code>): ≤ 100 m² → 8 pts | &gt; 100 e &lt; 400 m² → 16 pts |
+        metragem do regulado (<code>taxa.csv</code>): ≤ 100 m² → 8 pts | &gt; 100 e &lt; 400 m² → 16 pts |
         ≥ 400 m² ou sem área cadastrada → 48 pts. Quando <strong>inativo</strong>, a regra é ignorada e
         esses CNAEs pontuam 48 fixo, como qualquer alta complexidade (Item 1 do Anexo VII).
       </p>
@@ -594,12 +594,12 @@
       </div>
       <div class="btn-group">
         <button class="btn btn-primary" id="btn-save-notif-config" type="button">💾 Salvar Configuração</button>
-        <button class="btn btn-default" id="btn-reoffer-promo" type="button">📣 Re-oferecer agora</button>
+        <button class="btn btn-default" id="btn-reoffer-promo" type="button">📣 Reoferecer agora</button>
         <button class="btn btn-default" id="btn-notif-diag" type="button">📊 Diagnóstico da frota</button>
         <button class="btn btn-default" id="btn-notif-teste" type="button">🔔 Enviar teste para mim</button>
       </div>
       <p style="font-size:.82rem;color:var(--cinzaT);margin-top:10px">
-        <strong>Re-oferecer agora:</strong> faz o convite reaparecer no próximo acesso para quem ainda não
+        <strong>Reoferecer agora:</strong> faz o convite reaparecer no próximo acesso para quem ainda não
         decidiu <em>e também para quem recusou o convite</em> — estes seguem com a permissão do navegador em
         <code>default</code> e podem ativar quando quiserem. Não afeta quem já aceitou nem quem bloqueou no navegador
         (a estes o navegador não permite reabrir o diálogo; recebem o lembrete de reativação manual).
@@ -737,23 +737,23 @@ async function renderStatusImportAuto() {
   // ── Sidebar ──────────────────────────────────────────────────
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
-      { href: 'dashboard.html',        icon: '📊', label: 'Dashboard'        },
-      { href: 'lancamento.html',       icon: '✏️',  label: 'Lançar Atividade' },
-      { href: 'meus-lancamentos.html', icon: '📋', label: 'Meus Lançamentos' },
+      { href: 'dashboard.html',        icon: '📊', label: 'Painel'        },
+      { href: 'lancamento.html',       icon: '✏️',  label: 'Lançar atividade' },
+      { href: 'meus-lancamentos.html', icon: '📋', label: 'Meus lançamentos' },
       { href: 'lancamento-360.html',   icon: '🔄', label: 'Lançamento 360' },
       { href: 'conferencia.html',      icon: '🔍', label: 'Conferência'      },
       { href: 'ocorrencias.html',      icon: '📌', label: 'Ocorrências'      },
     ] : [
-      { href: 'dashboard.html',   icon: '📊', label: 'Dashboard'  },
+      { href: 'dashboard.html',   icon: '📊', label: 'Painel'  },
       { href: 'conferencia.html', icon: '🔍', label: 'Conferência'},
       { href: 'ocorrencias.html', icon: '📌', label: 'Ocorrências'},
       { href: 'fechamento.html',  icon: '🔒', label: 'Fechamento' },
     ];
     if (perfil === 'Administrador') {
-      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Admin'          });
+      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Administração'          });
       links.push({ href: 'parametrizacao.html', icon: '🔧', label: 'Parametrização'  });
     }
-    links.push({ href: 'changelog.html', icon: '📜', label: 'Changelog' });
+    links.push({ href: 'changelog.html', icon: '📜', label: 'Histórico de versões' });
     const current = location.pathname.split('/').pop();
     return links.map(l => {
       const active = current === l.href.split('/').pop() ? ' active' : '';
@@ -965,10 +965,10 @@ async function renderStatusImportAuto() {
             selA.value = comp.ano;
             infoEl.innerHTML = aviso + alerta('info', `Competência ativa atual: <strong>${_rot(comp)}</strong>`) + _linhaCalc();
           } else {
-            infoEl.innerHTML = aviso + alerta('warn', 'Nenhuma competência ativa definida. Use os seletores para definir uma.') + _linhaCalc();
+            infoEl.innerHTML = aviso + alerta('warn', 'Nenhuma competência vigente definida. Use os seletores para definir uma.') + _linhaCalc();
           }
         } catch(e) {
-          infoEl.innerHTML = alerta('warn', 'Não foi possível obter a competência ativa.');
+          infoEl.innerHTML = alerta('warn', 'Não foi possível obter a competência vigente.');
         }
       })();
 
@@ -980,9 +980,9 @@ async function renderStatusImportAuto() {
         if (_calc && (_calc.mes !== mes || _calc.ano !== ano)) {
           const atras = fechCompIdx(mes, ano) < fechCompIdx(_calc.mes, _calc.ano);
           const efeito = atras
-            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência ativa estiver nele, a importação do CVS e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
+            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência vigente estiver nele, a importação do CVS e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
             : `${_rot({ mes, ano })} fica à frente do mês que ainda está aberto (${_rot(_calc)}): as importações passam a gravar em ${_rot({ mes, ano })} e deixam de atualizar ${_rot(_calc)}.`;
-          if (!confirm(`Pelos fechamentos, a competência ativa é ${_rot(_calc)}.
+          if (!confirm(`Pelos fechamentos, a competência vigente é ${_rot(_calc)}.
 
 ${efeito}
 
@@ -1630,7 +1630,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       function mostrarCampanha(ts) {
         if (!infoEl) return;
         if (!ts) {
-          infoEl.innerHTML = 'Nenhuma campanha "Re-oferecer agora" disparada até o momento.';
+          infoEl.innerHTML = 'Nenhuma campanha "Reoferecer agora" disparada até o momento.';
           return;
         }
         infoEl.innerHTML = 'Última campanha disparada em <strong>'
@@ -1941,14 +1941,14 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           : '<span class="badge" style="background:var(--verdeP);color:var(--verde)">Aberto</span>';
         const btn = isFechado
           ? `<button class="btn btn-outline btn-sm" style="color:var(--verm);border-color:var(--verm)"
-               onclick="confirmarApagarAnexos(${v.mes}, ${v.ano}, '${escHtml(nomeMes)}')">🗑️ Apagar Anexos</button>`
+               onclick="confirmarApagarAnexos(${v.mes}, ${v.ano}, '${escHtml(nomeMes)}')">🗑️ Excluir anexos</button>`
           : `<button class="btn btn-outline btn-sm" disabled
-               title="Só é possível apagar anexos de competências fechadas">🗑️ Apagar Anexos</button>`;
+               title="Só é possível apagar anexos de competências fechadas">🗑️ Excluir anexos</button>`;
         return `<tr>
           <td data-label="Competência">${escHtml(nomeMes)}/${v.ano}</td>
           <td data-label="Anexos">${v.count}</td>
           <td data-label="Tamanho">${fmtBytes(v.bytes)}</td>
-          <td data-label="Status">${badge}</td>
+          <td data-label="Situação">${badge}</td>
           <td data-label="Ações" class="nao-imprimir">${btn}</td>
         </tr>`;
       }).join('');
@@ -2350,7 +2350,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           if (relevantes.length) {
             html += `<div style="overflow-x:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:.88rem">` +
               `<thead><tr>` +
-              ['Ação', 'CONTROLE', 'Fiscal', 'Data', 'CNAE', 'Status atual', 'Detalhe']
+              ['Ação', 'Nº de controle', 'Fiscal', 'Data', 'CNAE', 'Situação atual', 'Detalhe']
                 .map(h => `<th style="text-align:left;padding:6px;border-bottom:1px solid #e2e8f0;white-space:nowrap">${h}</th>`).join('') +
               `</tr></thead><tbody>`;
             for (const it of relevantes.slice(0, 300)) {
@@ -2362,9 +2362,9 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
                 `<td style="padding:6px;color:${rot[1]};font-weight:600;white-space:nowrap">${escHtml(rot[0])}</td>` +
                 `<td style="padding:6px">${escHtml(String(it.controle || '—'))}</td>` +
                 `<td style="padding:6px">${escHtml(nomeCurto(it.fiscal || '—'))}</td>` +
-                `<td style="padding:6px;white-space:nowrap">${escHtml(it.data || '—')}</td>` +
+                `<td style="padding:6px;white-space:nowrap">${escHtml(it.data ? fmtData(it.data) : '—')}</td>` +
                 `<td style="padding:6px">${escHtml(it.cnae || '—')}</td>` +
-                `<td style="padding:6px">${escHtml(it.status_atual || '—')}</td>` +
+                `<td style="padding:6px">${escHtml(it.status_atual ? rotuloSituacao(it.status_atual) : '—')}</td>` +
                 `<td style="padding:6px">${detalhe}</td>` +
                 `</tr>`;
             }

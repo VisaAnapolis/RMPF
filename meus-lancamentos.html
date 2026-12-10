@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meus Lançamentos — RMPF</title>
+  <title>Meus lançamentos — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -30,25 +30,25 @@
     </div>
   </header>
   <nav class="app-sidebar nao-imprimir" id="sidebar">
-    <a href="dashboard.html"       class="sidebar-link"><span class="icon">📊</span>Dashboard</a>
-    <a href="lancamento.html"      class="sidebar-link"><span class="icon">✏️</span>Lançar Atividade</a>
+    <a href="dashboard.html"       class="sidebar-link"><span class="icon">📊</span>Painel</a>
+    <a href="lancamento.html"      class="sidebar-link"><span class="icon">✏️</span>Lançar atividade</a>
     <a href="lancamento-360.html"  class="sidebar-link"><span class="icon">🔄</span>Lançamento 360</a>
-    <a href="meus-lancamentos.html"class="sidebar-link active"><span class="icon">📋</span>Meus Lançamentos</a>
+    <a href="meus-lancamentos.html"class="sidebar-link active"><span class="icon">📋</span>Meus lançamentos</a>
     <a href="ocorrencias.html"     class="sidebar-link"><span class="icon">📌</span>Ocorrências</a>
-    <a href="changelog.html"       class="sidebar-link"><span class="icon">📜</span>Changelog</a>
+    <a href="changelog.html"       class="sidebar-link"><span class="icon">📜</span>Histórico de versões</a>
     <span id="sidebar-visa-link"></span>
     <div class="sidebar-version">v<span id="sidebar-version"></span></div>
   </nav>
 
   <main class="app-main">
-    <div class="page-title">📋 Meus Lançamentos</div>
+    <div class="page-title">📋 Meus lançamentos</div>
     <div id="alert-area"></div>
 
     <div class="comp-selector">
       <label>Competência:</label>
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
-      <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
+      <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
       <span class="toolbar-spacer"></span>
       <span class="acoes-lancar">
         <button type="button" class="btn-ludico" id="btn-nova-atividade" title="Lançar uma nova atividade"><span class="bl-ico" aria-hidden="true">✏️</span>Nova Atividade</button>
@@ -59,9 +59,9 @@
     <!-- Totais da competência — mesma conta do Dashboard e da Conferência
          (window.resumoPontosAguardando / window.calcular, js/calculo.js). -->
     <div class="metrics-grid" id="metrics-wrap" style="display:none">
-      <div class="metric-card amar"><div class="metric-label">Pts Enviados</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Aguardando homologação</div></div>
-      <div class="metric-card autorizacao"><div class="metric-label">🔔 Aguardando Autorização</div><div class="metric-value" id="m-aut">—</div><div class="metric-desc">3º fiscal em diante — não somam em Enviados</div></div>
-      <div class="metric-card verde"><div class="metric-label">PP — Homologados</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Total apurado no período</div></div>
+      <div class="metric-card amar"><div class="metric-label">Aguardando homologação</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Pontos ainda não computados</div></div>
+      <div class="metric-card autorizacao"><div class="metric-label">🔔 Aguardando autorização</div><div class="metric-value" id="m-aut">—</div><div class="metric-desc">Equipe com mais de dois fiscais (3º fiscal em diante); não somam em “Aguardando homologação”</div></div>
+      <div class="metric-card verde"><div class="metric-label">PP — Pontos positivos</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Total apurado no período</div></div>
     </div>
 
     <div class="card">
@@ -91,24 +91,24 @@
           </colgroup>
           <thead>
             <tr>
-              <th>Controle</th>
+              <th title="Número de controle no CVS">Nº de controle</th>
               <th>Data</th>
               <th class="td-center" title="Tipo de atividade">Tipo</th>
               <th class="td-center" title="Origem da demanda">Origem</th>
-              <th>OS</th>
-              <th>Documento</th>
-              <th class="td-center">Complexidade</th>
-              <th class="td-center">Fiscais</th>
+              <th title="Ordem de Serviço">Nº da OS</th>
+              <th>Documento lavrado</th>
+              <th class="td-center">Grau de complexidade</th>
+              <th class="td-center" title="Equipe fiscal">Equipe</th>
               <th>Descrição</th>
-              <th class="td-num">Pontos Requeridos</th>
-              <th class="td-num">Pontos Homologados</th>
-              <th>Status</th>
+              <th class="td-num">Pontuação requerida</th>
+              <th class="td-num">Pontuação homologada</th>
+              <th>Situação</th>
               <th class="td-center nao-imprimir">Anexo</th>
               <th class="td-center nao-imprimir">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody-lista">
-            <tr class="empty-row"><td colspan="14">Selecione uma competência e clique em Carregar</td></tr>
+            <tr class="empty-row"><td colspan="14">Selecione uma competência e clique em Consultar</td></tr>
           </tbody>
         </table>
       </div>
@@ -116,7 +116,7 @@
 
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -153,16 +153,16 @@
   </div>
 </div>
 
-<!-- Modal: Dados do Regulado (abre ao clicar na Descrição) -->
+<!-- Modal: Dados do regulado (abre ao clicar na Descrição) -->
 <div id="modal-regulado" class="modal-backdrop" style="display:none">
   <div class="modal">
     <div class="modal-header">
-      <span>Dados do Regulado</span>
+      <span>Dados do regulado</span>
       <button class="modal-close" id="reg-close">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-group">
-        <label class="form-label">Código</label>
+        <label class="form-label">Código do regulado (CVS)</label>
         <input class="form-control" id="reg-codigo" disabled>
       </div>
       <div class="form-group">
@@ -250,7 +250,7 @@
 
     try {
       const _timeout = new Promise((_, rej) =>
-        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Carregar para tentar novamente.')), 15000));
+        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Consultar para tentar novamente.')), 15000));
       [_manuais, _fechamento] = await Promise.race([
         Promise.all([db_getManuais(_user.email, mes, ano), db_getFechamento(_user.email, mes, ano)]),
         _timeout,
@@ -281,7 +281,7 @@
       renderTabela();
       if (_diaAlvo) { posicionarNoDia(_diaAlvo); _diaAlvo = null; }
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger','Não conseguimos carregar seus lançamentos agora (' + escHtml(e.message) + '). Confira a conexão e clique em Carregar de novo.')}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger','Não conseguimos carregar seus lançamentos agora (' + escHtml(e.message) + '). Confira a conexão e clique em Consultar de novo.')}</td></tr>`;
     }
   }
 
@@ -318,26 +318,26 @@
         }
       } else if (m.status === 'rascunho') {
         if (_fechamento) {
-          acoes = `<span class="text-muted" style="font-size:.8rem">🔒 Competência encerrada</span>`;
+          acoes = `<span class="text-muted" style="font-size:.8rem">🔒 Competência fechada</span>`;
         } else {
           acoes = `<button class="btn btn-outline btn-sm" onclick="enviarManual('${m.id}')">📤 Enviar</button>
                    <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')">✏️ Editar</button>
-                   <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Retirar</button>`;
+                   <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Excluir</button>`;
         }
       } else if (m.status === 'enviado') {
         if (_fechamento) {
-          acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>`;
+          acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando homologação</span>`;
         } else {
-          acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando</span>
-                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Você pode ajustar até a chefia decidir">✏️ Editar</button>
-                   <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Retirar</button>`;
+          acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando homologação</span>
+                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Você pode ajustar até a gerência decidir">✏️ Editar</button>
+                   <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Excluir</button>`;
         }
       } else if (m.status === 'aceito') {
         acoes = `<span class="text-verde fw-bold">✓ Homologado</span>`;
       } else if (m.status === 'recusado') {
         acoes = `<span class="fw-bold" style="color:var(--amar,#b7791f)">📝 Devolvido</span>
-                 ${m.motivo_recusa ? `<span class="form-hint">Observação da chefia: ${escHtml(m.motivo_recusa)}</span>` : ''}
-                 <button class="btn btn-outline btn-sm" onclick="corrigirManual('${m.id}')">✏️ Corrigir e Reenviar</button>
+                 ${m.motivo_recusa ? `<span class="form-hint">Motivo da devolução: ${escHtml(m.motivo_recusa)}</span>` : ''}
+                 <button class="btn btn-outline btn-sm" onclick="corrigirManual('${m.id}')">✏️ Corrigir e reenviar</button>
                  ${!_fechamento ? `<button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Excluir</button>` : ''}`;
       }
 
@@ -357,18 +357,18 @@
 
 
       return `<tr data-dia="${escHtml(String(m.data || '').slice(0, 10))}">
-        <td data-label="Controle" class="c-ctrl td-controle"><span class="ctrl-num" title="${escHtml(m.controle || '—')}">${escHtml(m.controle || '—')}</span></td>
+        <td data-label="Nº de controle" class="c-ctrl td-controle"><span class="ctrl-num" title="${escHtml(m.controle || '—')}">${escHtml(m.controle || '—')}</span></td>
         <td data-label="Data" class="c-data td-nowrap">${fmtData(m.data)}</td>
         <td data-label="Tipo" class="c-tipo td-center">${window.tipoBalaoHtml ? window.tipoBalaoHtml(m) : escHtml(tipo.nome || m.tipo_codigo || '—')}</td>
-        <td data-label="Origem da Demanda" class="c-origem td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
-        <td data-label="OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}${window.duracao360Html ? window.duracao360Html(m) : ''}</td>
-        <td data-label="Documento" class="c-doc${String(m.documento || '').trim() ? '' : ' vazio'}">${window.documentoComLink360Html ? window.documentoComLink360Html(m) : (window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—'))}</td>
-        <td data-label="Complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${complexidadeHtml(m)}${window.cnaeAltaIndicadaHtml(m)}</td>
-        <td data-label="Fiscais" class="c-fisc td-center td-nowrap">${window.fiscaisCountHtml(m)}${window.fiscaisAlertaHtml ? window.fiscaisAlertaHtml(m) : ''}</td>
+        <td data-label="Origem da demanda" class="c-origem td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
+        <td data-label="Nº da OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}${window.duracao360Html ? window.duracao360Html(m) : ''}</td>
+        <td data-label="Documento lavrado" class="c-doc${String(m.documento || '').trim() ? '' : ' vazio'}">${window.documentoComLink360Html ? window.documentoComLink360Html(m) : (window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—'))}</td>
+        <td data-label="Grau de complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${complexidadeHtml(m)}${window.cnaeAltaIndicadaHtml(m)}</td>
+        <td data-label="Equipe" class="c-fisc td-center td-nowrap">${window.fiscaisCountHtml(m)}${window.fiscaisAlertaHtml ? window.fiscaisAlertaHtml(m) : ''}</td>
         <td data-label="Descrição" class="c-desc${(m.codigo || m.razao) ? '' : ' c-desc-ativ'}">${(m.codigo || m.razao) ? `<a href="#" class="link-regulado" onclick="abrirRegulado('${escHtml(m.id)}');return false">${escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao) || '—')}</a>` : escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao) || '—')}</td>
-        <td data-label="Pontos Requeridos" class="c-preq td-num">${m.pontos != null ? formatPontos(m.pontos) : '—'}${window.zeradoWarningHtml(m)}</td>
-        <td data-label="Pontos Homologados" class="c-phom td-num">${m.pontos_homologado != null ? formatPontos(m.pontos_homologado) : '—'}</td>
-        <td data-label="Status" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' ? badge('aguarda-autorizacao') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reconferencia') : (m.status === 'recusado' ? badge('devolvido') : badge(m.status))), [window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
+        <td data-label="Pontuação requerida" class="c-preq td-num">${m.pontos != null ? formatPontos(m.pontos) : '—'}${window.zeradoWarningHtml(m)}</td>
+        <td data-label="Pontuação homologada" class="c-phom td-num">${m.pontos_homologado != null ? formatPontos(m.pontos_homologado) : '—'}</td>
+        <td data-label="Situação" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' ? badge('aguarda-autorizacao') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reconferencia') : (m.status === 'recusado' ? badge('devolvido') : badge(m.status))), [window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
         <td data-label="Anexo" class="c-anexo${anexoCell === '—' ? ' vazio' : ''} td-center nao-imprimir"><div class="celula-botoes">${anexoCell}</div></td>
         <td data-label="Ações" class="c-acoes${acoes ? '' : ' vazio'} td-center nao-imprimir"><div class="celula-botoes">${acoes}</div></td>
       </tr>`;
@@ -376,7 +376,7 @@
   }
 
   async function enviarManual(id) {
-    if (!confirm('Enviar este lançamento para a conferência da chefia? (Você ainda poderá ajustá-lo até a decisão.)')) return;
+    if (!confirm('Enviar este lançamento para a conferência da gerência? (Você ainda poderá ajustá-lo até a decisão.)')) return;
     try {
       await db_updateManual(id, { status: 'enviado' });
       showAlert('ok', 'Pronto! Lançamento enviado para a conferência.');
@@ -385,9 +385,9 @@
   }
 
   async function excluirManual(id) {
-    if (_fechamento) { showAlert('info', 'Esta competência já foi encerrada, então os lançamentos dela ficam como estão.'); return; }
+    if (_fechamento) { showAlert('info', 'Esta competência está fechada; os lançamentos dela não podem ser alterados. Em caso de dúvida, procure a gerência.'); return; }
     const m = _manuais.find(x => x.id === id);
-    if (!confirm(`Retirar o lançamento ${m?.controle || id}? Ele sai da sua lista.`)) return;
+    if (!confirm(`Confirma a exclusão do lançamento ${m?.controle || id}? Esta ação não poderá ser desfeita.`)) return;
     try {
       await db_deleteManual(id);
       showAlert('ok', 'Lançamento retirado.');
@@ -397,12 +397,12 @@
 
   // Edição: o mesmo formulário (e as mesmas validações) do lançamento novo,
   // em lancamento.html?editar=ID — vale para rascunho, enviado (até o gestor
-  // decidir) e recusado ("Corrigir e Reenviar").
+  // decidir) e recusado ("Corrigir e reenviar").
   function editarManual(id) {
     window.location.href = 'lancamento.html?editar=' + encodeURIComponent(id);
   }
 
-  // ── Modal "Dados do Regulado" (abre ao clicar na Descrição) ──
+  // ── Modal "Dados do regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
     const m = _manuais.find(x => x.id === id);
     if (!m) return;

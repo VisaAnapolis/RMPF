@@ -55,17 +55,23 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 
 ## 4. Mapa das páginas
 
+> **Vocabulário da tela (glossário, v1.61.0).** O banco guarda o valor técnico; a tela mostra sempre o rótulo único, gerado em `js/utils.js`:
+> - **Situação do lançamento** (`rotuloSituacao`/`badge`): `enviado` → Aguardando homologação; `pendente` → Aguardando autorização; `aceito`/`homologado` → Homologado; `recusado` → Devolvido; `fechado` → Competência fechada; reaberto → Em nova conferência.
+> - **Situação da ocorrência** (`rotuloSituacaoOcorrencia`): Em análise / Deferida / Indeferida.
+> - **Tipo de atividade** (`rotuloTipoAtividade`), **competência** (`fmtCompetencia`: "dezembro/2026", "dez/2026") e **pontuação** (`formatPontos`: 45,45 · 1.000).
+> - Quem decide é a **gerência** (o perfil de acesso continua "Administrador"); o local inspecionado é o **regulado**. O PDF do fechamento (documento juntado ao SEI) não segue estas trocas: fica como na v1.60.0.
+
 | Página | Função | Perfil |
 |---|---|---|
 | `index.html` | Login | todos |
 | `dashboard.html` | Painel: PP, PN, PV, apuração, pendências e avisos | todos (Administrativo: só apresentação) |
 | `lancamento.html` | Lançar atividade manual | Fiscal |
-| `lancamento-360.html` | Lançamento manual do 360 + "Minhas inspeções 360" | Fiscal (salvar: `transicao360`) |
+| `lancamento-360.html` | Lançamento 360 + "Minhas inspeções 360" | Fiscal (salvar: `transicao360`) |
 | `meus-lancamentos.html` | Lançamentos do fiscal, alertas, corrigir e reenviar | Fiscal |
-| `ocorrencias.html` | Registrar / aceitar afastamentos | Fiscal registra; Administrador decide |
-| `conferencia.html` | Homologação por documento | Administrador |
+| `ocorrencias.html` | Registrar / deferir ou indeferir afastamentos | Fiscal registra; gerência (perfil Administrador) decide |
+| `conferencia.html` | Conferência e homologação de lançamentos, por documento | Administrador |
 | `fechamento.html` | Visão geral de todos os fiscais (competência aberta de cada um, situação, pendências), fechamento/reabertura individual e em lote, relatório em PDF | Administrador |
-| `admin.html` | Usuários, versão, modo de acesso | Administrador |
+| `admin.html` | Administração: usuários (perfil e situação só para consulta — cadastro no APP VISA), matrícula, versão do aplicativo, forma de acesso | Administrador |
 | `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
 | `libera-terceiro-fiscal.html` | Libera em lote os pendentes do 3º fiscal em diante (inspeção com mais de dois fiscais) de um mês — padrão o mês corrente; simula antes de gravar. Link no card da Parametrização | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |

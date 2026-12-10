@@ -37,7 +37,8 @@ function fechProxComp(mes, ano) {
 
 function fechCompLabel(comp, curto) {
   if (!comp) return '—';
-  const nome = _MESES()[Number(comp.mes) - 1] || String(comp.mes);
+  if (typeof window.fmtCompetencia === 'function') return window.fmtCompetencia(comp.mes, comp.ano, curto);
+  const nome = (_MESES()[Number(comp.mes) - 1] || String(comp.mes)).toLowerCase();
   return `${curto ? nome.slice(0, 3) : nome}/${comp.ano}`;
 }
 

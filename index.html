@@ -272,13 +272,13 @@
 
       if (!snap.exists) {
         await firebase.auth().signOut();
-        return { ok: false, msg: 'Usuário não cadastrado no sistema. Solicite acesso ao administrador.' };
+        return { ok: false, msg: 'Acesso não autorizado: usuário não cadastrado no RMPF. Solicite a habilitação à gerência.' };
       }
 
       const data = snap.data();
       if ((data.status || '').toLowerCase() === 'inativo') {
         await firebase.auth().signOut();
-        return { ok: false, msg: 'Conta inativa. Entre em contato com o administrador.' };
+        return { ok: false, msg: 'Acesso não autorizado: usuário inativo no RMPF. Solicite a habilitação à gerência.' };
       }
 
       _gravarDadosDispositivo(user.email); // fire-and-forget
@@ -372,7 +372,7 @@
           }
           // Usuário não cadastrado ou inativo (confirmado) — encerra sessão
           await firebase.auth().signOut().catch(() => {});
-          showError('Usuário não cadastrado ou inativo no sistema. Solicite acesso ao administrador.');
+          showError('Acesso não autorizado: usuário não cadastrado ou inativo no RMPF. Solicite a habilitação à gerência.');
         } else {
           // Falha de verificação: sessão preservada — o usuário pode tentar de novo
           showError('Não foi possível verificar seu cadastro (falha de conexão). ' +

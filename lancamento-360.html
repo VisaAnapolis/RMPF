@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lançamento manual do 360 — RMPF</title>
+  <title>Lançamento 360 — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -32,7 +32,7 @@
   <nav class="app-sidebar nao-imprimir" id="sidebar"></nav>
 
   <main class="app-main">
-    <div class="page-title">🔄 Lançamento manual do 360</div>
+    <div class="page-title">🔄 Lançamento 360</div>
     <p class="text-muted" style="margin:-6px 0 14px;font-size:.88rem">
       Lançamento manual da inspeção feita no 360, até que a importação por .csv esteja disponível.
       A produção é calculada pelas mesmas regras da importação do CVS.
@@ -54,7 +54,7 @@
 
       <div class="form-row cols-3">
         <div class="form-group">
-          <label class="form-label required" for="f-data">Data da visita</label>
+          <label class="form-label required" for="f-data">Data da inspeção</label>
           <input type="date" class="form-control" id="f-data" min="2026-11-03">
         </div>
         <div class="form-group">
@@ -93,14 +93,14 @@
            marcar (só elas são aceitas). Sem cadastro: digitação livre na tabela
            de competência (input + datalist). `f-cnae` segue como fonte do valor. -->
       <div class="form-group">
-        <label class="form-label required" for="f-cnae-sel">CNAE principal da inspeção</label>
+        <label class="form-label required" for="f-cnae-sel">Atividade econômica principal (CNAE)</label>
         <select class="form-control" id="f-cnae-sel" style="display:none"></select>
         <input type="text" class="form-control" id="f-cnae" list="dl-cnae" autocomplete="off"
                placeholder="Digite o código ou parte da descrição (ex.: 5611-2/01)">
         <div id="cnae-sugestoes" class="i360-nota" style="margin-top:6px"></div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="f-cnae-extra">Outras atividades vistoriadas <span class="i360-nota">(opcional)</span></label>
+        <label class="form-label" for="f-cnae-extra">Atividades secundárias inspecionadas <span class="i360-nota">(opcional)</span></label>
         <div id="cnae-extras-lista" class="i360-ativ-lista" style="display:none"></div>
         <div id="cnae-extras-livre">
           <div style="display:flex;gap:8px">
@@ -114,9 +114,9 @@
 
       <!-- Fiscais -->
       <div class="form-group">
-        <label class="form-label required">Fiscais</label>
+        <label class="form-label required">Equipe fiscal</label>
         <div id="fiscais-linhas"></div>
-        <button type="button" class="btn btn-default btn-sm" id="btn-add-fiscal">+ Fiscal adicional</button>
+        <button type="button" class="btn btn-default btn-sm" id="btn-add-fiscal">+ Incluir fiscal</button>
       </div>
 
       <!-- PDF do documento baixado do 360 (opcional). O app lê as assinaturas
@@ -138,7 +138,7 @@
 
     <!-- Cálculo -->
     <div class="card" style="max-width:860px">
-      <div class="card-title">🧮 Cálculo da produção</div>
+      <div class="card-title">🧮 Cálculo da pontuação</div>
       <div id="calculo"><p class="text-muted">Preencha a data, o documento, o CNAE e os fiscais para ver o cálculo.</p></div>
     </div>
 
@@ -148,7 +148,7 @@
       <div class="form-row cols-3" style="align-items:end">
         <div class="form-group"><label class="form-label" for="l-mes">Mês</label><select class="form-control" id="l-mes"></select></div>
         <div class="form-group"><label class="form-label" for="l-ano">Ano</label><select class="form-control" id="l-ano"></select></div>
-        <div class="form-group"><button type="button" class="btn btn-outline" id="btn-listar">Carregar</button></div>
+        <div class="form-group"><button type="button" class="btn btn-outline" id="btn-listar">Consultar</button></div>
       </div>
       <div id="lista"></div>
     </div>
@@ -215,15 +215,15 @@
   function buildSidebar(perfil) {
     const links = perfil === 'Administrador'
       ? [
-          ['dashboard.html', '📊', 'Dashboard'], ['conferencia.html', '🔍', 'Conferência'],
+          ['dashboard.html', '📊', 'Painel'], ['conferencia.html', '🔍', 'Conferência'],
           ['ocorrencias.html', '📌', 'Ocorrências'], ['fechamento.html', '🔒', 'Fechamento'],
-          ['admin.html', '⚙️', 'Admin'], ['parametrizacao.html', '🔧', 'Parametrização'],
-          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['changelog.html', '📜', 'Changelog'],
+          ['admin.html', '⚙️', 'Administração'], ['parametrizacao.html', '🔧', 'Parametrização'],
+          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['changelog.html', '📜', 'Histórico de versões'],
         ]
       : [
-          ['dashboard.html', '📊', 'Dashboard'], ['lancamento.html', '✏️', 'Lançar Atividade'],
-          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['meus-lancamentos.html', '📋', 'Meus Lançamentos'],
-          ['ocorrencias.html', '📌', 'Ocorrências'], ['changelog.html', '📜', 'Changelog'],
+          ['dashboard.html', '📊', 'Painel'], ['lancamento.html', '✏️', 'Lançar atividade'],
+          ['lancamento-360.html', '🔄', 'Lançamento 360'], ['meus-lancamentos.html', '📋', 'Meus lançamentos'],
+          ['ocorrencias.html', '📌', 'Ocorrências'], ['changelog.html', '📜', 'Histórico de versões'],
         ];
     $('sidebar').innerHTML = links.map(([href, ic, lb]) =>
       `<a href="${href}" class="sidebar-link${href === 'lancamento-360.html' ? ' active' : ''}"><span class="icon">${ic}</span>${lb}</a>`
@@ -441,7 +441,7 @@
     } else if (temGravado) {
       box.style.display = ''; box.className = 'i360-pdf-status ok';
       box.innerHTML = '📄 Esta inspeção já tem o PDF anexado.' +
-        '<div style="margin-top:4px"><button type="button" class="btn btn-default btn-sm" id="btn-pdf-retirar">Retirar o PDF anexado</button></div>';
+        '<div style="margin-top:4px"><button type="button" class="btn btn-default btn-sm" id="btn-pdf-retirar">Remover o PDF anexado</button></div>';
     } else if (_pdfRetirar) {
       box.style.display = ''; box.className = 'i360-pdf-status lendo';
       box.textContent = 'O PDF anexado será retirado ao salvar.';
@@ -688,7 +688,7 @@
       html += alerta('info', '<strong>Para salvar, ainda falta:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
     }
     const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
-    html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(calc.tipoInfo.tipo_nome)} ` +
+    html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(rotuloTipoAtividade(calc.tipoInfo.tipo_codigo, calc.tipoInfo.tipo_nome))} ` +
       `<span class="text-muted">(${escHtml(calc.tipoInfo.tipo_codigo)})</span> · ` +
       (insp.osNumero ? `<strong>OS:</strong> ${escHtml(insp.osNumero)} · ` : '') +
       (dur > 1 ? `<strong>Execução prevista:</strong> ${diasTxt(dur)} · ` : '') +
@@ -729,14 +729,14 @@
         '<div class="table-wrap"><table class="rmpf-table" style="margin-top:6px">' +
         '<colgroup><col style="width:30%"><col style="width:18%"><col style="width:10%"><col style="width:12%">' +
         '<col style="width:15%"><col style="width:15%"></colgroup><thead><tr>' +
-        '<th>CNAE</th><th>Complexidade</th><th>Item</th><th>Área m²</th><th>Dupla/trio</th><th>Pontos</th>' +
+        '<th>CNAE</th><th>Grau de complexidade</th><th title="Item da tabela de pontuação">Item</th><th>Área do regulado (m²)</th><th>Nº de fiscais</th><th>Pontos</th>' +
         '</tr></thead><tbody>' +
         f.lancamentos.map(l => `<tr>
           <td data-label="CNAE" title="${escHtml(l.descricao)}">${escHtml(l.alvo.cnae || '—')} <span class="text-muted">${escHtml(l.alvo.cnae_origem === 'CAE' ? 'extra' : '')}</span></td>
-          <td data-label="Complexidade">${escHtml(formatComplexidade(l.alvo.complexidade))}${l.alvo.complexidade_origem ? ' <span class="text-muted" title="Complexidade ajustada pela tabela de pontuação">(ajustada)</span>' : ''}</td>
-          <td data-label="Item">${escHtml(String(l.tipoInfoA.item_pontuacao))}</td>
-          <td data-label="Área m²">${l.alvo.visa_area != null ? escHtml(String(l.alvo.visa_area)) : '—'}</td>
-          <td data-label="Dupla/trio">${l.alvo.qtd_fiscais != null ? escHtml(String(l.alvo.qtd_fiscais)) + ' fiscais' : '—'}</td>
+          <td data-label="Grau de complexidade">${escHtml(formatComplexidade(l.alvo.complexidade))}${l.alvo.complexidade_origem ? ' <span class="text-muted" title="Complexidade reclassificada pela tabela de pontuação">(ajustada)</span>' : ''}</td>
+          <td data-label="Item da tabela de pontuação">${escHtml(String(l.tipoInfoA.item_pontuacao))}</td>
+          <td data-label="Área do regulado (m²)">${l.alvo.visa_area != null ? escHtml(String(l.alvo.visa_area)) : '—'}</td>
+          <td data-label="Nº de fiscais">${l.alvo.qtd_fiscais != null ? escHtml(String(l.alvo.qtd_fiscais)) + ' fiscais' : '—'}</td>
           <td data-label="Pontos"><strong>${formatPontos(l.pontos)}</strong>${l.zeradoMotivo ? ` <span title="${escHtml(window.semCitacaoLegal(l.zeradoMotivo).texto)}">ℹ️</span>` : ''}</td>
         </tr>`).join('') +
         '</tbody></table></div>' +
@@ -802,7 +802,7 @@
     const [ano, mes] = insp.data.split('-').map(Number);
     try {
       if (await db_isMesFechado(user.email, mes, ano)) {
-        showAlert('info', `A competência <strong>${MESES[mes - 1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
+        showAlert('info', `A competência <strong>${MESES[mes - 1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, procure a gerência.`);
         return;
       }
     } catch (e) { console.warn('[360] Falha ao verificar fechamento:', e); }
@@ -891,24 +891,23 @@
         }
       }
       let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
-        `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
+        `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da gerência.`;
       if (dur > 1) msg += `<br>🔁 Inspeção com ${escHtml(execTxt(dur))}: cada lançamento foi registrado nos ${dur} dias de inspeção (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
-        const rotSit = { aceito: 'homologado', homologado: 'homologado', recusado: 'devolvido', fechado: 'com competência fechada' };
-        const sits = [...new Set(r.preservados.map(p => rotSit[p.status] || 'conferido'))].join(' ou ');
-        msg += `<br>🔒 ${r.preservados.length} lançamento(s) já conferido(s) pela chefia (${sits}) foram mantidos sem alteração.`;
+        const sits = [...new Set(r.preservados.map(p => rotuloSituacao(p.status).toLowerCase()))].join(' ou ');
+        msg += `<br>🔒 ${r.preservados.length} lançamento(s) já conferido(s) pela gerência (${sits}) foram mantidos sem alteração.`;
       }
       let tipoAlerta = 'ok';
       if (_terceiroAuto && temTerceiro && !semLiberacao) {
         msg += '<br>🔓 Inspeção com mais de dois fiscais: o 3º fiscal em diante foi <strong>liberado automaticamente</strong> ' +
-          '(não precisa aguardar a autorização da chefia).';
+          '(não precisa aguardar a autorização da gerência).';
       } else if (semLiberacao && temTerceiro) {
         msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
           'na próxima importação automática (a cada 2 horas, às 8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis), ' +
           'sem você precisar fazer nada.';
       } else if (semHeranca) {
         tipoAlerta = 'warn';
-        msg += '<br>⏳ Os dias de inspeção subsequentes do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +
+        msg += '<br>⏳ Os dias de inspeção subsequentes do 3º fiscal em diante ficaram <strong>aguardando a autorização da gerência</strong> ' +
           '(a autorização do 1º dia de inspeção não pôde ser estendida a eles). Ao autorizar o documento na Conferência, todos os dias de inspeção são autorizados em conjunto.';
       }
       if (pdfEscolhido || retirar) {
@@ -937,7 +936,7 @@
         return;
       }
       showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
-        (/permission/i.test(e.message) ? ' Pode ser falta de permissão no seu cadastro — peça à chefia para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
+        (/permission/i.test(e.message) ? ' Pode ser falta de permissão no seu cadastro — solicite à gerência para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
       // O aviso fica no topo da página, longe do botão Salvar: sem esta janela
       // o fiscal achava que tinha salvo (a tela continua mostrando o cálculo).
       alert('⚠️ A inspeção NÃO foi salva.\n\n' + (e && e.message ? e.message : String(e)));
@@ -1004,16 +1003,16 @@
     };
     const ehDoMes = (i) => Number(i.mes) === mes && Number(i.ano) === ano;
     $('lista').innerHTML = '<div class="table-wrap"><table class="rmpf-table"><thead><tr>' +
-      '<th>Nº 360</th><th style="width:96px">Data</th><th>Regulado</th><th style="width:90px">OS</th><th>Documento</th><th style="width:96px">CNAE</th><th>Fiscais</th>' +
+      '<th>Nº da inspeção (360)</th><th style="width:96px">Data</th><th>Regulado</th><th style="width:90px">Nº da OS</th><th>Documento lavrado</th><th style="width:96px">CNAE</th><th>Equipe</th>' +
       `<th style="width:${podeSalvar ? 148 : 70}px">Ações</th>` +
       '</tr></thead><tbody>' + _lista.map(i => `<tr>
-        <td data-label="Nº 360">${escHtml(i.numero)}</td>
+        <td data-label="Nº da inspeção (360)">${escHtml(i.numero)}</td>
         <td data-label="Data">${escHtml(fmtData(i.data))}${datasRep(i)}</td>
         <td data-label="Regulado">${escHtml(i.codigo)} — ${escHtml(i.razao || '')}</td>
-        <td data-label="OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? `<br><span class="text-muted" style="font-size:.75rem" title="${escHtml('Inspeção com ' + execTxt(i.duracao) + ' — um lançamento por dia de inspeção')}">${escHtml(diasTxt(i.duracao))}</span>` : ''}</td>
-        <td data-label="Documento">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
+        <td data-label="Nº da OS">${escHtml(i.os_numero || '—')}${Number(i.duracao) > 1 ? `<br><span class="text-muted" style="font-size:.75rem" title="${escHtml('Inspeção com ' + execTxt(i.duracao) + ' — um lançamento por dia de inspeção')}">${escHtml(diasTxt(i.duracao))}</span>` : ''}</td>
+        <td data-label="Documento lavrado">${escHtml(i.documento)}${i.numero_documento ? ' nº ' + escHtml(i.numero_documento) : ''}</td>
         <td data-label="CNAE">${escHtml(i.cnae)}${(i.cnaes_extras || []).length ? ' +' + i.cnaes_extras.length : ''}</td>
-        <td data-label="Fiscais">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
+        <td data-label="Equipe">${(i.fiscais || []).map(f => escHtml(nomeCurto(f.nome))).join(', ')}</td>
         <td data-label="Ações">${!ehDoMes(i)
           ? `<span class="repeticao-segue" title="Neste mês constam apenas dias de inspeção subsequentes desta inspeção. Edição e exclusão são feitas no 1º dia de inspeção e se estendem a todos os dias.">🔁 Dias de inspeção subsequentes</span>` +
             `<br><button class="btn btn-default btn-sm" data-ver-original="${escHtml(String(i.ano))}-${escHtml(String(i.mes))}">⬅ Ver 1º dia (${escHtml(fmtData(i.data).slice(0, 5))})</button>`
@@ -1067,7 +1066,7 @@
     if ((i.fiscais || []).length < 2) addLinhaFiscal('');
     atualizarStatusPdf();
     $('alert-area').innerHTML = alerta('info', `Editando a inspeção <strong>${escHtml(i.numero)}</strong>. ` +
-      'Você pode ajustá-la à vontade até a chefia decidir.');
+      'Você pode ajustá-la à vontade até a gerência decidir.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     calcular();
   }
@@ -1076,9 +1075,9 @@
     const i = _lista.find(x => x.numero === numero) || await db_getInsp360(numero);
     if (!i) return;
     const durEx = Number(i.duracao) || 1;
-    if (!confirm(`Retirar a inspeção ${numero} e os lançamentos dela` +
+    if (!confirm(`Confirma a exclusão da inspeção ${numero} e dos lançamentos dela` +
         (durEx > 1 ? `, inclusive os dos ${durEx} dias de inspeção (${execTxt(durEx)})` : '') +
-        `? Depois de retirada, ela não volta.`)) return;
+        `? Esta ação não poderá ser desfeita.`)) return;
     try {
       const n = await excluirInspecao360(i);
       showAlert('ok', `Inspeção <strong>${escHtml(numero)}</strong> retirada (${n} lançamento(s)).`);
@@ -1107,7 +1106,7 @@
     $('faixa-acesso').innerHTML = podeSalvar
       ? alerta('ok', 'As inspeções salvas aqui geram lançamentos de produção ' +
           'que vão para a Conferência. Enquanto o CVS continuar em uso, a mesma ' +
-          'inspeção pode chegar também pela importação do CVS — o gestor homologa uma e recusa a outra.')
+          'inspeção pode chegar também pela importação do CVS — a gerência homologa uma e devolve a outra.')
       : alerta('info', '<strong>Modo familiarização.</strong> Fique à vontade para preencher e ver o cálculo da produção. ' +
           'O salvamento está liberado apenas para fiscais.');
 
@@ -1192,7 +1191,7 @@
     $('f-pdf360').addEventListener('change', escolherPdf);
     $('pdf360-status').addEventListener('click', (ev) => {
       if (!ev.target.closest('#btn-pdf-retirar')) return;
-      if (!confirm('Retirar o PDF anexado a esta inspeção?')) return;
+      if (!confirm('Remover o PDF anexado a esta inspeção?')) return;
       _pdfRetirar = true; atualizarStatusPdf(); agendarCalculo();
     });
     // Qualquer mudança no formulário reativa o Salvar depois de um salvamento.

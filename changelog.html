@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Changelog — RMPF</title>
+  <title>Histórico de versões — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -35,12 +35,31 @@
   <nav class="app-sidebar nao-imprimir" id="sidebar"></nav>
 
   <main class="app-main">
-    <div class="page-title">📜 Changelog</div>
+    <div class="page-title">📜 Histórico de versões</div>
 
     <div class="card" style="max-width:760px">
       <div class="card-title">Histórico de Versões</div>
 
       <ul class="changelog-list">
+
+        <li class="changelog-item">
+          <div class="changelog-version">
+            <span class="badge-version">v1.61.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 2): glossário único de rótulos</div>
+          <ul class="changelog-changes">
+            <li><strong>Situação do lançamento</strong> &mdash; um só vocabulário em todas as telas, gerado em um lugar (<code>rotuloSituacao</code>/<code>badge</code>): &ldquo;Aguardando homologação&rdquo; (antes Enviado), &ldquo;Aguardando autorização&rdquo; (Pendente), &ldquo;Homologado&rdquo; (Aceito), &ldquo;Devolvido&rdquo; (Recusado), &ldquo;Competência fechada&rdquo; (Fechado), &ldquo;Em nova conferência&rdquo; (Reaberto) e &ldquo;Lançado no RMPF&rdquo; (Atividade). Valor desconhecido aparece como &ldquo;&mdash;&rdquo;, nunca cru.</li>
+            <li><strong>Gerência</strong> &mdash; nas mensagens, avisos, notificações e janelas, quem homologa, devolve, autoriza e orienta é a &ldquo;gerência&rdquo; (antes chefia, chefe, gestor, administrador). &ldquo;Fale com a chefia&rdquo; passa a &ldquo;procure a gerência&rdquo;. Textos já gravados pela importação também aparecem com &ldquo;gerência&rdquo;. O perfil de acesso continua &ldquo;Administrador&rdquo;, e o <strong>PDF do fechamento não muda</strong>.</li>
+            <li><strong>Conferência</strong> &mdash; título &ldquo;Conferência e homologação de lançamentos&rdquo;; colunas &ldquo;Nº de controle&rdquo;, &ldquo;Nº da OS&rdquo;, &ldquo;Documento lavrado&rdquo;, &ldquo;Grau de complexidade&rdquo;, &ldquo;Equipe&rdquo;, &ldquo;Pontuação requerida&rdquo;, &ldquo;Pontuação homologada&rdquo; e &ldquo;Situação&rdquo;; modal com &ldquo;Pontuação a homologar&rdquo;, &ldquo;&#10003; Homologar&rdquo;, &ldquo;&#10007; Devolver&rdquo;, &ldquo;&#8617; Devolver à fila de homologação&rdquo; e &ldquo;Motivo da devolução&rdquo;; &ldquo;Homologar em lote&rdquo; em cor neutra, com aviso de que a decisão vale para os demais fiscais do documento; &ldquo;&#9999;&#65039; Reanalisar&rdquo;.</li>
+            <li><strong>Ocorrências</strong> &mdash; &ldquo;Deferir&rdquo; e &ldquo;Indeferir&rdquo; (antes Aceitar e Rejeitar), situação &ldquo;Em análise / Deferida / Indeferida&rdquo; (antes saía &ldquo;Homologado&rdquo; para ocorrência aceita), &ldquo;Tipo de afastamento&rdquo;, &ldquo;Data de início/término&rdquo;, &ldquo;Parecer da gerência&rdquo;; notificação &ldquo;Ocorrência indeferida &mdash; competência MM/AAAA&rdquo;.</li>
+            <li><strong>Meus lançamentos, Lançar atividade e Lançamento 360</strong> &mdash; mesmas colunas da Conferência; &ldquo;Excluir&rdquo; (antes Retirar) com &ldquo;Esta ação não poderá ser desfeita&rdquo;; &ldquo;Pontuação requerida&rdquo;, &ldquo;Item da tabela de pontuação&rdquo;, &ldquo;Grau de complexidade&rdquo;, &ldquo;Documento comprobatório&rdquo;; no 360, &ldquo;Data da inspeção&rdquo;, &ldquo;Atividade econômica principal (CNAE)&rdquo;, &ldquo;Atividades secundárias inspecionadas&rdquo;, &ldquo;Equipe fiscal&rdquo;, &ldquo;+ Incluir fiscal&rdquo;, &ldquo;Cálculo da pontuação&rdquo;, &ldquo;Nº de fiscais&rdquo;, &ldquo;Nº da inspeção (360)&rdquo;. &ldquo;Carregar&rdquo; passa a &ldquo;Consultar&rdquo;.</li>
+            <li><strong>Painel, Administração, Parametrização e moldura</strong> &mdash; &ldquo;Painel&rdquo; (Dashboard), &ldquo;Histórico de versões&rdquo; (Changelog), &ldquo;Administração&rdquo; (Admin), &ldquo;Percentual apurado&rdquo;, &ldquo;Atualização dos dados do CVS&rdquo;, &ldquo;Boas-vindas ao RMPF&rdquo;, sem &#127881;; selos de notificação &ldquo;Habilitadas / Bloqueadas no aparelho / Convite recusado / Falha no registro&rdquo;; &ldquo;Forma de acesso: Aplicativo instalado&rdquo;; &ldquo;Competência vigente&rdquo;; &ldquo;Excluir&rdquo; e &ldquo;Reoferecer&rdquo;; simulação da importação com &ldquo;Nº de controle&rdquo;, data dd/mm/aaaa e situação por extenso.</li>
+            <li><strong>Termos</strong> &mdash; competência &ldquo;dezembro/2026&rdquo;; tipo de atividade por extenso a partir de uma fonte única (<code>rotuloTipoAtividade</code>); &ldquo;Manifestação do fiscal autuante&rdquo; (termo da lei); &ldquo;regulado&rdquo; no lugar de &ldquo;estabelecimento&rdquo; nas telas; &ldquo;🖼️ Imagem&rdquo;; &ldquo;Complexidade reclassificada pela tabela de pontuação&rdquo;; login com &ldquo;Acesso não autorizado &hellip; Solicite a habilitação à gerência&rdquo;.</li>
+            <li>Só rótulos e textos: nada muda no cálculo, na pontuação nem nos campos gravados.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code> (<code>rotuloSituacao</code>, <code>rotuloSituacaoOcorrencia</code>, <code>rotuloTipoAtividade</code>, <code>fmtCompetencia</code>, <code>badge</code>, <code>_TROCAS_TEXTO_GRAVADO</code>), <code>js/fechamento.js</code>, <code>js/insp360.js</code>, <code>js/firestore.js</code>, <code>js/notifications.js</code>, <code>js/diagnostico-360.js</code>, <code>js/visa-import.js</code> (só mensagem de progresso), páginas HTML, <code>docs/README.md</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.61.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.61.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
 
         <li class="changelog-item">
           <div class="changelog-version">
@@ -2108,7 +2127,7 @@
     </div>
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -2124,22 +2143,22 @@
 <script>
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
-      ['dashboard.html','📊','Dashboard'],
-      ['lancamento.html','✏️','Lançar Atividade'],
+      ['dashboard.html','📊','Painel'],
+      ['lancamento.html','✏️','Lançar atividade'],
       ['lancamento-360.html','🔄','Lançamento 360'],
-      ['meus-lancamentos.html','📋','Meus Lançamentos'],
+      ['meus-lancamentos.html','📋','Meus lançamentos'],
       ['ocorrencias.html','📌','Ocorrências'],
     ] : [
-      ['dashboard.html','📊','Dashboard'],
+      ['dashboard.html','📊','Painel'],
       ['conferencia.html','🔍','Conferência'],
       ['ocorrencias.html','📌','Ocorrências'],
       ['fechamento.html','🔒','Fechamento'],
     ];
     if (perfil === 'Administrador') {
-      links.push(['admin.html','⚙️','Admin']);
+      links.push(['admin.html','⚙️','Administração']);
       links.push(['parametrizacao.html','🔧','Parametrização']);
     }
-    links.push(['changelog.html','📜','Changelog']);
+    links.push(['changelog.html','📜','Histórico de versões']);
     const cur = location.pathname.split('/').pop();
     return links.map(([href,icon,label]) =>
       `<a href="${href}" class="sidebar-link${cur===href?' active':''}"><span class="icon">${icon}</span>${label}</a>`

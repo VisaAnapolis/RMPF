@@ -285,7 +285,7 @@
       achar('INS-13', homolog360 && homologCvs ? 'erro' : 'info',
         `A mesma visita também veio do CVS (controle ${ctrls.join(', ') || '—'}; ${cvsDia.length} lançamento(s) não recusado(s)). ` +
         (homolog360 && homologCvs ? 'CVS e 360 HOMOLOGADOS ao mesmo tempo — pontuação em dobro; recusar um dos dois.'
-          : 'Esperado na transição: o gestor homologa um e recusa o outro.'),
+          : 'Esperado na transição: a gerência homologa um e devolve o outro.'),
         { cvs_controles: ctrls, correcao: homolog360 && homologCvs ? 'revisar' : null });
     }
 
@@ -396,7 +396,7 @@
       const st = idx >= 2 && !autorizado ? 'pendente' : 'enviado';
       if (l.status !== st) {
         achar('LAN-05', 'erro', `${_nomeL(l)} (${idx + 1}º fiscal) · CNAE ${l.visa_cnae}: status "${l.status}", esperado "${st}"` +
-          (idx >= 2 ? (autorizado ? (l.terceiro_liberacao ? ' (3º liberado automaticamente)' : ' (3º autorizado pela chefia)') : ' (3º em diante aguarda "🔔 Autorizar")') : '') + '.',
+          (idx >= 2 ? (autorizado ? (l.terceiro_liberacao ? ' (3º liberado automaticamente)' : ' (3º autorizado pela gerência)') : ' (3º em diante aguarda "🔔 Autorizar")') : '') + '.',
           { ...docLanc(l), campo: 'status', gravado: l.status ?? null, esperado: st, correcao: 'atualizar_campo' });
       }
       if (st === 'pendente' && !l.motivo_pendencia) {
@@ -420,7 +420,7 @@
       } else if (dele.some(l => l.terceiro_liberacao)) {
         achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): liberado automaticamente (Parametrização › inspeção com mais de dois fiscais).`);
       } else if (dele.some(l => l.terceiro_autorizado === true)) {
-        achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): já autorizado pela chefia.`);
+        achar('LAN-05', 'info', `${f.nome} (${idx + 1}º fiscal): já autorizado pela gerência.`);
       }
     }
 
@@ -471,7 +471,7 @@
         achar('LAN-07', _travado(l) ? 'warn' : 'erro',
           `${_nomeL(l)} · CNAE ${l.visa_cnae}: gravado ${_r2(l.pontos).toFixed(2)} pts, com as regras do dia de hoje seriam ${_r2(e.pontos).toFixed(2)}` +
           (e.zeradoMotivo ? ` (${e.zeradoMotivo})` : ' (conflito do dia deixou de existir)') +
-          (_travado(l) ? ' — já decidido pelo gestor.' : ' — a revalidação do mês deve ajustar.'),
+          (_travado(l) ? ' — já decidido pela gerência.' : ' — a revalidação do mês deve ajustar.'),
           { ...docLanc(l), campo: 'pontos', gravado: _num(l.pontos), esperado: _r2(e.pontos),
             esperado_zerado_motivo: e.zeradoMotivo || null, correcao: _travado(l) ? 'revisar' : 'revalidar_mes' });
       }

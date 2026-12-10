@@ -1029,7 +1029,7 @@ async function db_validateDeadlineReleaseDate(dataISO) {
     prazoDias: config.dias_prazo,
     mensagem: !permitido
       ? `A data ${window.fmtData ? window.fmtData(dataISO) : dataISO} passou do prazo de ${config.dias_prazo} dia(s) para lançamento ` +
-        'definido pela gerência. Se a atividade precisa mesmo entrar, fale com a chefia.'
+        'definido pela gerência. Se a atividade precisa mesmo entrar, procure a gerência.'
       : '',
   };
 }

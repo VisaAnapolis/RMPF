@@ -75,7 +75,7 @@
   <nav class="app-sidebar nao-imprimir" id="sidebar"></nav>
 
   <main class="app-main">
-    <div class="page-title">🔍 Conferência de Atividades</div>
+    <div class="page-title">🔍 Conferência e homologação de lançamentos</div>
     <div id="alert-area"></div>
     <div id="alert-competencia"></div>
 
@@ -87,14 +87,14 @@
       <label>Competência:</label>
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
-      <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
+      <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
     </div>
 
     <!-- Metric summary -->
     <div class="metrics-grid" id="metrics-wrap" style="display:none">
-      <div class="metric-card amar"><div class="metric-label">Pts Enviados</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Aguardando homologação</div></div>
-      <div class="metric-card autorizacao"><div class="metric-label">🔔 Aguardando Autorização</div><div class="metric-value" id="m-aut">—</div><div class="metric-desc">3º fiscal em diante — não somam em Enviados</div></div>
-      <div class="metric-card azul"><div class="metric-label">PP — Pontos Positivos</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Aceitos/homologados (enviados não entram)</div></div>
+      <div class="metric-card amar"><div class="metric-label">Aguardando homologação</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Pontos ainda não computados</div></div>
+      <div class="metric-card autorizacao"><div class="metric-label">🔔 Aguardando autorização</div><div class="metric-value" id="m-aut">—</div><div class="metric-desc">Equipe com mais de dois fiscais (3º fiscal em diante); não somam em “Aguardando homologação”</div></div>
+      <div class="metric-card azul"><div class="metric-label">PP — Pontos positivos</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Lançamentos homologados</div></div>
       <div class="metric-card verm"><div class="metric-label">PN — Glosas</div><div class="metric-value" id="m-pn">—</div><div class="metric-desc">Pontos negativos</div></div>
       <div class="metric-card amar"><div class="metric-label">PV — Pontos Válidos</div><div class="metric-value" id="m-pv">—</div><div class="metric-desc">PP − PN (teto 1.000)</div></div>
       <div class="metric-card verde"><div class="metric-label">Apuração</div><div class="metric-value" id="m-apur">—</div><div class="metric-desc">% da produtividade (a partir de 250 PV)</div></div>
@@ -109,20 +109,20 @@
             <th>Data</th>
             <th>Tipo</th>
             <th class="th-num">Pontos</th>
-            <th class="th-center">Status</th>
+            <th class="th-center">Situação</th>
           </tr>
         </thead>
         <tbody id="tbody-conf-resumo"></tbody>
       </table>
-      <div class="conf-resumo-legenda">✅ Homologado · ⏳ Pendente · ❌ Recusado — toque na linha para ir ao lançamento</div>
+      <div class="conf-resumo-legenda">✅ Homologado · ⏳ Aguardando decisão · ❌ Devolvido — toque na linha para ir ao lançamento</div>
     </div>
 
     <div class="card">
       <div class="card-title">📋 Lançamentos
         <!-- Homologar todos (RN-CNF-011): só Administrador, só com lançamentos
              aguardando homologação. Abre um modal de confirmação antes. -->
-        <button class="btn btn-danger btn-sm nao-imprimir" id="btn-hom-todos" style="display:none;margin-left:auto"
-                title="Homologa de uma vez os lançamentos aguardando homologação deste fiscal (pede confirmação)">✓ Homologar todos <span id="hom-todos-qtd">(0)</span></button>
+        <button class="btn btn-outline btn-sm nao-imprimir" id="btn-hom-todos" style="display:none;margin-left:auto"
+                title="Homologa de uma vez os lançamentos aguardando homologação deste fiscal (pede confirmação)">✓ Homologar em lote <span id="hom-todos-qtd">(0)</span></button>
       </div>
       <div class="table-wrap">
         <table class="rmpf-table rmpf-table--lancamentos">
@@ -150,18 +150,18 @@
           </colgroup>
           <thead>
             <tr>
-              <th>Controle</th>
+              <th title="Número de controle no CVS">Nº de controle</th>
               <th>Data</th>
               <th class="td-center" title="Tipo de atividade">Tipo</th>
               <th class="td-center" title="Origem da demanda">Origem</th>
-              <th>OS</th>
-              <th>Documento</th>
-              <th class="td-center">Complexidade</th>
-              <th class="td-center">Fiscais</th>
+              <th title="Ordem de Serviço">Nº da OS</th>
+              <th>Documento lavrado</th>
+              <th class="td-center">Grau de complexidade</th>
+              <th class="td-center" title="Equipe fiscal">Equipe</th>
               <th>Descrição</th>
-              <th class="td-num">Pontos Requeridos</th>
-              <th class="td-num">Pontos Homologados</th>
-              <th>Status</th>
+              <th class="td-num">Pontuação requerida</th>
+              <th class="td-num">Pontuação homologada</th>
+              <th>Situação</th>
               <th class="td-center nao-imprimir">Anexo</th>
               <th class="nao-imprimir" id="th-acoes">Ações</th>
             </tr>
@@ -177,7 +177,7 @@
     <div id="modal-hom" class="modal-backdrop" style="display:none">
       <div class="modal">
         <div class="modal-header">
-          <span id="modal-title">Homologar Lançamento</span>
+          <span id="modal-title">Homologar lançamento</span>
           <button class="modal-close" id="modal-close">✕</button>
         </div>
         <div class="modal-body">
@@ -192,15 +192,15 @@
           </div>
           <div class="form-row cols-2">
             <div class="form-group">
-              <label class="form-label">Pts Solicitados</label>
+              <label class="form-label">Pontuação requerida</label>
               <input class="form-control" id="hom-pts-req" disabled>
             </div>
             <div class="form-group">
-              <label class="form-label required" for="hom-pts-hom">Pts Homologados</label>
+              <label class="form-label required" for="hom-pts-hom">Pontuação a homologar</label>
               <input type="number" class="form-control" id="hom-pts-hom" min="0">
               <div class="form-hint" id="hom-aceitar-hint" style="display:none">
-                Lançamento já aceito — altere os Pts Homologados para habilitar “✓ Aceitar”,
-                ou use “↩ Pendente” para devolvê-lo à fila de homologação.
+                Lançamento já homologado — altere a pontuação a homologar para habilitar “✓ Homologar”,
+                ou use “↩ Devolver à fila de homologação”.
               </div>
             </div>
           </div>
@@ -215,8 +215,8 @@
                 <thead>
                   <tr>
                     <th>Fiscal</th><th>CNAE</th>
-                    <th style="text-align:right">Pts atuais</th>
-                    <th style="text-align:right">Receberá</th>
+                    <th style="text-align:right">Pontuação atual</th>
+                    <th style="text-align:right">Pontuação após a decisão</th>
                     <th>Situação</th>
                   </tr>
                 </thead>
@@ -229,25 +229,25 @@
             <div><strong>Pendência de autorização:</strong> <span id="hom-pendencia-texto"></span></div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="hom-motivo">Motivo (obrigatório para Recusar)</label>
-            <input type="text" class="form-control" id="hom-motivo" placeholder="Ex: Documento insuficiente…">
+            <label class="form-label" for="hom-motivo">Motivo da devolução (obrigatório para devolver)</label>
+            <input type="text" class="form-control" id="hom-motivo" placeholder="Ex.: Documento insuficiente…">
           </div>
           <div id="hom-alert"></div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-default" id="modal-close2">Cancelar</button>
-          <button class="btn btn-warn" id="btn-pendente" style="display:none" title="Devolve o lançamento à fila de homologação">↩ Pendente</button>
-          <button class="btn btn-danger" id="btn-recusar">✗ Recusar</button>
-          <button class="btn btn-primary" id="btn-aceitar">✓ Aceitar</button>
+          <button class="btn btn-warn" id="btn-pendente" style="display:none" title="Devolve o lançamento à fila de homologação">↩ Devolver à fila de homologação</button>
+          <button class="btn btn-danger" id="btn-recusar">✗ Devolver</button>
+          <button class="btn btn-primary" id="btn-aceitar">✓ Homologar</button>
         </div>
       </div>
     </div>
 
-    <!-- Modal: Dados do Regulado (abre ao clicar na Descrição) -->
+    <!-- Modal: Dados do regulado (abre ao clicar na Descrição) -->
     <div id="modal-regulado" class="modal-backdrop" style="display:none">
       <div class="modal">
         <div class="modal-header">
-          <span>Dados do Regulado</span>
+          <span>Dados do regulado</span>
           <button class="modal-close" id="reg-close">✕</button>
         </div>
         <div class="modal-body">
@@ -268,7 +268,7 @@
 
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -431,9 +431,9 @@
     // pontuação do documento.
     if (Number(alvo.pontos) === 0 && alvo.zerado_motivo) return 'sem pontuação — ' + window.suavizarCaixaAlta(window.semCitacaoLegal(alvo.zerado_motivo).texto);
     if (alvo.status === 'pendente') return 'pendente de autorização — será autorizado';
-    if (alvo.status === 'recusado') return 'recusado hoje';
+    if (alvo.status === 'recusado') return 'devolvido hoje';
     if (alvo.status === 'aceito' || alvo.status === 'homologado') {
-      return 'aceito hoje com ' + formatPontos(alvo.pontos_homologado || 0) + ' pt';
+      return 'homologado hoje com ' + formatPontos(alvo.pontos_homologado || 0) + ' pontos';
     }
     return 'aguardando homologação';
   }
@@ -452,7 +452,7 @@
         `Este lançamento <strong>não faz mais parte deste documento</strong> ` +
         `(inspeção ${escHtml(_homRefInspecao(_homDocAberto))}): a decisão vale ` +
         `apenas para ele, não altera os demais participantes e <strong>não admite ` +
-        `pontuação</strong> — aceite com zero para encerrá-lo, ou recuse.`;
+        `pontuação</strong> — homologue com zero para encerrá-lo, ou devolva-o.`;
       document.getElementById('hom-grupo-corpo').innerHTML = '';
       document.getElementById('hom-grupo-tabela').style.display = 'none';
       return;
@@ -533,13 +533,13 @@
 
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
-      ['dashboard.html','📊','Dashboard'],
-      ['lancamento.html','✏️','Lançar Atividade'],
+      ['dashboard.html','📊','Painel'],
+      ['lancamento.html','✏️','Lançar atividade'],
       ['lancamento-360.html','🔄','Lançamento 360'],
-      ['meus-lancamentos.html','📋','Meus Lançamentos'],
+      ['meus-lancamentos.html','📋','Meus lançamentos'],
       ['ocorrencias.html','📌','Ocorrências'],
     ] : [
-      ['dashboard.html','📊','Dashboard'],
+      ['dashboard.html','📊','Painel'],
       ['conferencia.html','🔍','Conferência'],
       ['ocorrencias.html','📌','Ocorrências'],
       ['fechamento.html','🔒','Fechamento'],
@@ -549,10 +549,10 @@
       `<a href="${href}" class="sidebar-link${cur===href?' active':''}"><span class="icon">${icon}</span>${label}</a>`
     ).join('');
     const admin = perfil === 'Administrador'
-      ? `<a href="admin.html" class="sidebar-link${cur==='admin.html'?' active':''}"><span class="icon">⚙️</span>Admin</a>`
+      ? `<a href="admin.html" class="sidebar-link${cur==='admin.html'?' active':''}"><span class="icon">⚙️</span>Administração</a>`
         + `<a href="parametrizacao.html" class="sidebar-link${cur==='parametrizacao.html'?' active':''}"><span class="icon">🔧</span>Parametrização</a>`
       : '';
-    const changelog = `<a href="changelog.html" class="sidebar-link${cur==='changelog.html'?' active':''}"><span class="icon">📜</span>Changelog</a>`;
+    const changelog = `<a href="changelog.html" class="sidebar-link${cur==='changelog.html'?' active':''}"><span class="icon">📜</span>Histórico de versões</a>`;
     const versao = `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
     return base + admin + changelog + visaAppSidebarLink() + versao;
   }
@@ -610,7 +610,7 @@
 
     try {
       const _timeout = new Promise((_, rej) =>
-        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Carregar para tentar novamente.')), 15000));
+        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Consultar para tentar novamente.')), 15000));
       _manuais = (await Promise.race([db_getManuais(fiscalEmail, mes, ano), _timeout])).filter(m => m.status !== 'rascunho');
       // Lançamentos 360 gravados antes da marca do documento não entregue (📭):
       // preenche a partir da inspeção 360, em segundo plano, e redesenha.
@@ -687,7 +687,7 @@
     if (m.status === 'aceito' || m.status === 'homologado')
       return { icone: '✅', titulo: 'Homologado', homologado: true };
     if (m.status === 'recusado')
-      return { icone: '❌', titulo: 'Recusado' + (m.motivo_recusa ? ': ' + escHtml(m.motivo_recusa) : '') };
+      return { icone: '❌', titulo: 'Devolvido' + (m.motivo_recusa ? ': ' + escHtml(m.motivo_recusa) : '') };
     return { icone: '⏳', titulo: m.status === 'rascunho' ? 'Pendente (rascunho)' : 'Pendente' };
   }
 
@@ -770,7 +770,7 @@
         } else if (m.status === 'pendente') {
           acoes = `<button class="btn btn-default btn-sm" onclick="abrirHom('${m.id}')" title="Aguarda autorização de fiscais">🔔 Autorizar</button>`;
         } else if (m.status === 'aceito' || m.status === 'recusado' || m.status === 'homologado') {
-          acoes = `<button class="btn btn-default btn-sm" onclick="abrirHom('${m.id}')">✏️ Rever</button>`;
+          acoes = `<button class="btn btn-default btn-sm" onclick="abrirHom('${m.id}')">✏️ Reanalisar</button>`;
         }
       }
 
@@ -779,19 +779,19 @@
 
 
       return `<tr id="lanc-${escHtml(m.id)}">
-        <td data-label="Controle" class="c-ctrl td-controle"><span class="ctrl-num" title="${escHtml(m.controle||'—')}">${escHtml(m.controle||'—')}</span></td>
+        <td data-label="Nº de controle" class="c-ctrl td-controle"><span class="ctrl-num" title="${escHtml(m.controle||'—')}">${escHtml(m.controle||'—')}</span></td>
         <td data-label="Data" class="c-data td-nowrap">${fmtData(m.data)}</td>
         <td data-label="Tipo" class="c-tipo td-center">${window.tipoBalaoHtml ? window.tipoBalaoHtml(m) : escHtml(tipo.nome || m.tipo_codigo || '—')}</td>
-        <td data-label="Origem da Demanda" class="c-origem td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
-        <td data-label="OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}${window.duracao360Html ? window.duracao360Html(m) : ''}</td>
-        <td data-label="Documento" class="c-doc${String(m.documento || '').trim() ? '' : ' vazio'}">${window.documentoComLink360Html ? window.documentoComLink360Html(m)
+        <td data-label="Origem da demanda" class="c-origem td-center td-nowrap">${window.origemBalaoHtml ? window.origemBalaoHtml(m) : escHtml(m.motivo_os || '—')}${window.prazoWarningHtml(m)}</td>
+        <td data-label="Nº da OS" class="c-os${m.os_numero ? '' : ' vazio'} td-nowrap">${escHtml(m.os_numero || '—')}${window.duracao360Html ? window.duracao360Html(m) : ''}</td>
+        <td data-label="Documento lavrado" class="c-doc${String(m.documento || '').trim() ? '' : ' vazio'}">${window.documentoComLink360Html ? window.documentoComLink360Html(m)
           : window.documentoComNumeroHtml ? window.documentoComNumeroHtml(m) : escHtml(m.documento || '—')}</td>
-        <td data-label="Complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${window.complexidadeHtml ? window.complexidadeHtml(m) : (m.complexidade || '—')}${window.cnaeAltaIndicadaHtml ? window.cnaeAltaIndicadaHtml(m, isAdmin) : ''}</td>
-        <td data-label="Fiscais" class="c-fisc td-center td-nowrap">${window.fiscaisCountHtml(m)}${window.fiscaisAlertaHtml(m)}</td>
+        <td data-label="Grau de complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${window.complexidadeHtml ? window.complexidadeHtml(m) : (m.complexidade || '—')}${window.cnaeAltaIndicadaHtml ? window.cnaeAltaIndicadaHtml(m, isAdmin) : ''}</td>
+        <td data-label="Equipe" class="c-fisc td-center td-nowrap">${window.fiscaisCountHtml(m)}${window.fiscaisAlertaHtml(m)}</td>
         <td data-label="Descrição" class="c-desc${(m.codigo || m.razao) ? '' : ' c-desc-ativ'}">${(m.codigo || m.razao) ? `<a href="#" class="link-regulado" onclick="abrirRegulado('${escHtml(m.id)}');return false">${escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao)||'—')}</a>` : escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao)||'—')}</td>
-        <td data-label="Pontos Requeridos" class="c-preq td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m)}</td>
-        <td data-label="Pontos Homologados" class="c-phom td-num">${m.pontos_homologado!=null?formatPontos(m.pontos_homologado):'—'}</td>
-        <td data-label="Status" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status)), [window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : '', window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
+        <td data-label="Pontuação requerida" class="c-preq td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m)}</td>
+        <td data-label="Pontuação homologada" class="c-phom td-num">${m.pontos_homologado!=null?formatPontos(m.pontos_homologado):'—'}</td>
+        <td data-label="Situação" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status)), [window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : '', window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
         <td data-label="Anexo" class="c-anexo${m.anexo_url ? '' : ' vazio'} td-center nao-imprimir">${anexoCell}</td>
         <td data-label="Ações" class="c-acoes${acoes === '—' ? ' vazio' : ''} nao-imprimir" style="white-space:nowrap">${acoes}</td>
       </tr>`;
@@ -862,7 +862,7 @@
     await _homCarregarGrupo(m);
     _homPendente = m.status === 'pendente';
     document.getElementById('hom-id').value        = id;
-    document.getElementById('hom-info').value      = `${m.controle||id} — ${m.tipo_nome||m.tipo_codigo}`;
+    document.getElementById('hom-info').value      = `${m.controle||id} — ${rotuloTipoAtividade(m.tipo_codigo, m.tipo_nome)}`;
     document.getElementById('hom-desc').value      = window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : (m.descricao || '');
     document.getElementById('hom-pts-req').value   = m.pontos != null ? formatPontos(m.pontos) : '';
     const motivoOSNorm = (m.motivo_os || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
@@ -927,8 +927,8 @@
     }
     // Adaptar modal conforme contexto: autorização de pendência vs. homologação
     const isPendente = _homPendente;
-    document.getElementById('modal-title').textContent   = isPendente ? 'Autorizar Lançamento' : 'Homologar Lançamento';
-    document.getElementById('btn-aceitar').textContent   = isPendente ? '✓ Autorizar' : '✓ Aceitar';
+    document.getElementById('modal-title').textContent   = isPendente ? 'Autorizar lançamento' : 'Homologar lançamento';
+    document.getElementById('btn-aceitar').textContent   = isPendente ? '✓ Autorizar' : '✓ Homologar';
     // Ocultar campo de pontos homologados na autorização (não faz parte desse passo)
     document.getElementById('hom-pts-hom').closest('.form-group').style.display = isPendente ? 'none' : '';
     // ── Rever um lançamento já decidido ───────────────────────────────────
@@ -1101,7 +1101,7 @@
     if (status === 'aceito' && _homAbertoForaDoDoc && Number(ponHom) !== 0) {
       document.getElementById('hom-alert').innerHTML = alerta('warn',
         'Este lançamento não faz mais parte do documento e não admite pontuação. ' +
-        'Aceite com zero para encerrá-lo, ou recuse. Se a remoção no WCVS foi engano, ' +
+        'Homologue com zero para encerrá-lo, ou devolva-o. Se a remoção no CVS foi engano, ' +
         'corrija lá e a importação traz o lançamento de volta com a pontuação.');
       return;
     }
@@ -1242,11 +1242,11 @@
             // A recusa é definitiva perante a importação: mexer no WCVS depois
             // dela não reabre mais o lançamento (mudou na v1.29.0), e o fiscal
             // precisa saber disso junto com o motivo — daí push E e-mail.
-            const tituloRec = '📝 Lançamento devolvido pela chefia';
+            const tituloRec = '📝 Lançamento devolvido pela gerência';
             const corpoRec =
-              `O lançamento ${controle} foi devolvido. Observação da chefia: ${motivo}. ` +
+              `O lançamento ${controle} foi devolvido. Motivo da devolução: ${motivo}. ` +
               `Se for uma atividade extra inspeção, é só ajustar e reenviar em Meus Lançamentos; ` +
-              `se veio do CVS, converse com a chefia para a reavaliação.`;
+              `se veio do CVS, procure a gerência para a reavaliação.`;
             // A marca `recusa_notificada_em` só é gravada se algum canal confirmar.
             // Falhando os dois (sem PAT, aba fechada antes do fetch, rede), o
             // lançamento fica SEM marca e o job manual notify-recusas.yml o
@@ -1281,14 +1281,14 @@
             window.dispararNotificacaoFiscal(
               emailFiscal,
               '🔄 Lançamento em nova conferência',
-              `O lançamento ${controle} voltou para a fila de conferência e será reavaliado pela chefia. Não é preciso fazer nada.`
+              `O lançamento ${controle} voltou para a fila de conferência e será reavaliado pela gerência. Não é preciso fazer nada.`
             );
           } else if (statusFinal === 'aceito' && (anteriores.has('aceito') || anteriores.has('recusado'))) {
             // Revisão de lançamento já avaliado — sobrescrita
             const total = docsFiscal.reduce((soma, d) => soma + _homPontosDoAlvo(d, ponHom), 0);
             window.dispararNotificacaoFiscal(
               emailFiscal,
-              '✅ Lançamento revisado pela chefia',
+              '✅ Lançamento revisado pela gerência',
               `O lançamento ${controle} foi revisado e está homologado (${round2(total)} pts).`
             );
           }
@@ -1350,7 +1350,7 @@
     const reab = alvos.find(d => d.reaberto_motivo);
     if (reab) {
       return { ids, motivo: `lançamento de ${nomeCurto(reab.fiscal_nome || reab.fiscal_email)} no documento ` +
-        `foi reaberto pelo WCVS 🔄 — confira o motivo antes de homologar` };
+        `retornou à conferência por alteração no CVS 🔄 — confira o motivo antes de homologar` };
     }
     if (!alvos.length) return { ids, motivo: 'nada a homologar neste documento' };
 
@@ -1442,8 +1442,8 @@
     const n = _loteCandidatos().length;
     if (!n) return;
     const ok = confirm(
-      `Confirma que TODOS os ${n} lançamento(s) em aberto deste fiscal foram conferidos?\n\n` +
-      `Eles serão homologados (aceitos) com a pontuação requerida. Lançamentos que pedem ` +
+      `Confirma que todos os ${n} lançamento(s) em aberto deste fiscal foram conferidos?\n\n` +
+      `Eles serão homologados com a pontuação requerida; a decisão vale também para os demais fiscais dos mesmos documentos. Lançamentos que pedem ` +
       `conferência individual ficam de fora e serão listados ao final.`);
     if (!ok) return;
 
@@ -1456,7 +1456,7 @@
       lote = await analisarLoteHomologacao(fiscalEmail);
     } catch (e) {
       btn.disabled = false;
-      btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
+      btn.innerHTML = '✓ Homologar em lote <span id="hom-todos-qtd"></span>';
       _loteAtualizarBotao();
       document.getElementById('alert-area').innerHTML +=
         alerta('danger', 'Não foi possível analisar os lançamentos: ' + escHtml((e && e.message) || String(e)));
@@ -1485,7 +1485,7 @@
       }
     }
     btn.disabled = false;
-    btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
+    btn.innerHTML = '✓ Homologar em lote <span id="hom-todos-qtd"></span>';
 
     const _scrollY = window.scrollY;
     await loadConferencia();
@@ -1493,7 +1493,7 @@
     const totalLanc = sucesso.reduce((s, a) => s + a.alvos.length, 0);
     if (sucesso.length) {
       area.innerHTML += alerta('ok', `Homologação em lote: <strong>${sucesso.length}</strong> documento(s) — ` +
-        `<strong>${totalLanc}</strong> lançamento(s) <strong>aceito(s)</strong>` +
+        `<strong>${totalLanc}</strong> lançamento(s) <strong>homologado(s)</strong>` +
         `${totalLanc > n ? ' (inclui os demais fiscais dos mesmos documentos)' : ''}.`);
     }
     const pend = fora.concat(falhas);
@@ -1513,7 +1513,7 @@
 
   document.getElementById('btn-hom-todos').addEventListener('click', homologarTodos);
 
-  // ── Modal "Dados do Regulado" (abre ao clicar na Descrição) ──
+  // ── Modal "Dados do regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
     const m = _manuais.find(x => x.id === id);
     if (!m) return;

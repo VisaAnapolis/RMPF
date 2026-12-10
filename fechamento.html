@@ -104,19 +104,19 @@
     </div>
   </header>
   <nav class="app-sidebar nao-imprimir" id="sidebar">
-    <a href="dashboard.html"  class="sidebar-link"><span class="icon">📊</span>Dashboard</a>
+    <a href="dashboard.html"  class="sidebar-link"><span class="icon">📊</span>Painel</a>
     <a href="conferencia.html"class="sidebar-link"><span class="icon">🔍</span>Conferência</a>
     <a href="ocorrencias.html"class="sidebar-link"><span class="icon">📌</span>Ocorrências</a>
     <a href="fechamento.html" class="sidebar-link active"><span class="icon">🔒</span>Fechamento</a>
     <span id="sidebar-admin-link"></span>
     <span id="sidebar-param-link"></span>
-    <a href="changelog.html"  class="sidebar-link"><span class="icon">📜</span>Changelog</a>
+    <a href="changelog.html"  class="sidebar-link"><span class="icon">📜</span>Histórico de versões</a>
     <span id="sidebar-visa-link"></span>
     <div class="sidebar-version">v<span id="sidebar-version"></span></div>
   </nav>
 
   <main class="app-main">
-    <div class="page-title nao-imprimir">🔒 Fechamento Mensal</div>
+    <div class="page-title nao-imprimir">🔒 Fechamento mensal</div>
     <div id="alert-area" class="nao-imprimir"></div>
 
     <!-- ===== VISÃO GERAL: todos os fiscais na competência ===== -->
@@ -180,7 +180,7 @@
       <label for="sel-mes">Competência:</label>
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
-      <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
+      <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
     </div>
     <div id="comp-fiscal-info" class="nao-imprimir"></div>
 
@@ -318,7 +318,7 @@
     </div><!-- /detalhe-wrap -->
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -849,7 +849,7 @@
     const tbodyAtiv = document.getElementById('tbody-ativ');
     tbodyAtiv.innerHTML = aceitas.length ? aceitas.map(m =>
       `<tr><td data-label="Data">${fmtData(m.data)}</td>
-       <td data-label="Tipo de atividade">${escHtml(m.tipo_nome||m.tipo_codigo||'—')}</td><td data-label="Descrição">${escHtml(descLanc(m)||'—')}${avisoPrazo(m)}</td>
+       <td data-label="Tipo de atividade">${escHtml(rotuloTipoAtividade(m.tipo_codigo, m.tipo_nome))}</td><td data-label="Descrição">${escHtml(descLanc(m)||'—')}${avisoPrazo(m)}</td>
        <td data-label="Pontos" class="td-num">${formatPontos(m.pontos_homologado??m.pontos)}</td></tr>`
     ).join('') : '<tr class="empty-row"><td colspan="4">Nenhuma atividade homologada na competência.</td></tr>';
 
@@ -999,7 +999,7 @@
     document.getElementById('header-nome').textContent = nomeCurto(user.nome||user.email);
 
     document.getElementById('sidebar-admin-link').innerHTML =
-      '<a href="admin.html" class="sidebar-link"><span class="icon">⚙️</span>Admin</a>';
+      '<a href="admin.html" class="sidebar-link"><span class="icon">⚙️</span>Administração</a>';
     document.getElementById('sidebar-param-link').innerHTML =
       '<a href="parametrizacao.html" class="sidebar-link"><span class="icon">🔧</span>Parametrização</a>';
 
