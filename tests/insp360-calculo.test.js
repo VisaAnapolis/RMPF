@@ -840,7 +840,7 @@ test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a
   assert.ok(manuais.some(m => m.id === idBase + '_r2') && manuais.some(m => m.id === idBase + '_r3'));
   assert.deepEqual(manuais.filter(m => m.fiscal_email === A.email && m.visa_cnae === '1111-1/01')
     .map(m => [m.insp360_repeticao, m.insp360_duracao]).sort(), [[1, 3], [2, 3], [3, 3]]);
-  assert.ok(manuais.every(m => / \(repetição [123]\/3\)$/.test(m.descricao)));
+  assert.ok(manuais.every(m => / \(dia de inspeção [123] de 3\)$/.test(m.descricao)));
   // Uma repetição por dia útil a partir da data do documento (qua 04/11).
   assert.deepEqual(manuais.filter(m => m.fiscal_email === A.email && m.visa_cnae === '1111-1/01')
     .sort((a, b) => a.insp360_repeticao - b.insp360_repeticao).map(m => [m.data, m.mes, m.insp360_data_documento]),
@@ -855,7 +855,7 @@ test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a
   assert.equal(r1.removidos, base * 2);
   manuais = db.todos('manuais');
   assert.equal(manuais.length, base);
-  assert.ok(manuais.every(m => m.insp360_repeticao === 1 && m.insp360_duracao === 1 && !/repetição/.test(m.descricao)));
+  assert.ok(manuais.every(m => m.insp360_repeticao === 1 && m.insp360_duracao === 1 && !/dia de inspeção/.test(m.descricao)));
   assert.equal((await db_getInsp360(r.numero)).duracao, 1);
 
   // Sem OS válida a duração escolhida não vale: grava uma vez só.
@@ -911,7 +911,9 @@ test('Duração da Inspeção: repetição segue o original (só ele é editado/
   assert.equal(ehRepeticao360({ origem: 'visa_csv', insp360_repeticao: 2 }), false);
   assert.equal(idOriginal360(rep), orig.id);
   assert.equal(idOriginal360(orig), orig.id);
-  assert.match(repeticaoSegueHtml(rep), /Segue o original \(04\/12\/2026\)/);
+  assert.match(repeticaoSegueHtml(rep), /Segue o 1º dia \(04\/12\/2026\)/);
+  assert.match(repeticaoSegueHtml(rep), /Dia de inspeção 3 de 5 da inspeção/);
+  assert.doesNotMatch(repeticaoSegueHtml(rep), /[Rr]epetição|original/);
   assert.equal(repeticaoSegueHtml(orig), '');
 });
 
@@ -921,10 +923,23 @@ test('balão da Duração da Inspeção (Conferência e Meus Lançamentos)', () 
   const html = duracao360Html(m);
   assert.match(html, /class="badge duracao360"/);
   assert.match(html, />🔁 2\/3</);
-  assert.match(html, /não é lançamento duplicado/);
+  assert.match(html, /execução prevista em 3 dias úteis, conforme procedimento específico/);
+  assert.match(html, /dia de inspeção 2 de 3/);
+  assert.match(html, /não se trata de lançamento em duplicidade/);
+  assert.doesNotMatch(html, /[Rr]epetição|durou/);
   assert.equal(duracao360Html({ ...m, insp360_duracao: 1, insp360_repeticao: 1 }), '');
   assert.equal(duracao360Html({ ...m, insp360_duracao: undefined }), '', 'lançamento antigo, sem duração');
   assert.equal(duracao360Html({ ...m, origem: 'visa_csv' }), '');
+});
+
+test('descrição gravada antes da v1.59.2: "(repetição N/X)" é exibida como dia de inspeção', () => {
+  const d = 'CNAE 4644-3/01 — Comercio atacadista de medicamentos e drogas de uso humano';
+  assert.equal(descricaoLancamentoTxt({ descricao: d + ' (repetição 4/5)' }), d + ' (dia de inspeção 4 de 5)');
+  assert.equal(descricaoLancamentoTxt({ descricao: d + ' (dia de inspeção 4 de 5)' }), d + ' (dia de inspeção 4 de 5)');
+  assert.equal(descricaoLancamentoTxt({ descricao: d }), d);
+  assert.equal(descricaoLancamentoTxt({}), '');
+  assert.equal(duracaoDiasTxt(1), '1 dia útil');
+  assert.equal(duracaoDiasTxt(5), '5 dias úteis');
 });
 
 test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização da 1ª', async () => {

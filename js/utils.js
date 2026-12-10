@@ -100,45 +100,63 @@ window.logRolavelAppend = logRolavelAppend;
 
 // Coluna OS (Conferência e Meus Lançamentos): balão "🔁 N/X" no lançamento 360
 // gravado com Duração da Inspeção acima de 1 (insp360_duracao/insp360_repeticao,
-// js/insp360.js). Separa a repetição pedida pelo fiscal de um lançamento
-// digitado em duplicidade por engano. Clicar mostra a explicação (celular).
-// "1 dia" / "N dias": a Duração da Inspeção (360) é contada em dias.
+// js/insp360.js). Separa o dia de inspeção previsto de um lançamento digitado
+// em duplicidade. Clicar mostra a explicação (celular).
+// Vocabulário (v1.59.2): "execução prevista em N dias úteis, conforme
+// procedimento específico"; cada lançamento é o "dia de inspeção N de X"; o
+// 1º dia é o que se edita e decide. Sem "repetição" e sem verbo no passado.
+// "1 dia útil" / "N dias úteis": a Duração da Inspeção (360) é contada em dias
+// úteis (sábado, domingo e feriado são pulados).
 function duracaoDiasTxt(n) {
   const d = Math.trunc(Number(n)) || 1;
-  return `${d} dia${d > 1 ? 's' : ''}`;
+  return d > 1 ? `${d} dias úteis` : '1 dia útil';
 }
 window.duracaoDiasTxt = duracaoDiasTxt;
+
+// "execução prevista em 5 dias úteis, conforme procedimento específico"
+function execucaoPrevista360Txt(n) {
+  return `execução prevista em ${duracaoDiasTxt(n)}, conforme procedimento específico`;
+}
+window.execucaoPrevista360Txt = execucaoPrevista360Txt;
+
+// Descrição do lançamento: os do 360 gravados antes da v1.59.2 terminam em
+// "(repetição N/X)"; na tela aparecem como "(dia de inspeção N de X)".
+function descricaoLancamentoTxt(m) {
+  return String((m && m.descricao) || '')
+    .replace(/\(repetição (\d+)\/(\d+)\)\s*$/, '(dia de inspeção $1 de $2)');
+}
+window.descricaoLancamentoTxt = descricaoLancamentoTxt;
 
 function duracao360Html(m) {
   const dur = Number(m && m.insp360_duracao);
   if (!m || m.origem !== 'insp360' || !(dur > 1)) return '';
   const rep = Math.min(Math.max(Number(m.insp360_repeticao) || 1, 1), dur);
-  const txt = `Duração da Inspeção: ${duracaoDiasTxt(dur)} (OS ${m.os_numero || '—'}). Este é o lançamento ${rep} de ${dur} ` +
-    `(um por dia útil): o fiscal informou que a inspeção ${m.insp360_numero || m.controle || ''} durou ${duracaoDiasTxt(dur)} ` +
-    `e confirmou a repetição — ` +
-    'não é lançamento duplicado por engano.';
+  const insp = m.insp360_numero || m.controle || '';
+  const txt = `Inspeção ${insp}${m.os_numero ? ' (OS ' + m.os_numero + ')' : ''} com ${execucaoPrevista360Txt(dur)}. ` +
+    `Este lançamento corresponde ao dia de inspeção ${rep} de ${dur}, com um lançamento por dia útil ` +
+    'de execução — não se trata de lançamento em duplicidade.';
   return ` <span class="badge duracao360" title="${escHtml(txt)}" aria-label="${escHtml(txt)}" ` +
     `onclick="alert(this.title)" role="button" tabindex="0">🔁 ${rep}/${dur}</span>`;
 }
 window.duracao360Html = duracao360Html;
 
-// Repetição da Duração da Inspeção (2ª em diante): segue o lançamento
-// ORIGINAL (repetição 1). Só o original é editado, excluído, aceito ou
-// homologado; a decisão e a edição se refletem nas repetições.
+// Dia de inspeção subsequente (2º em diante) da Duração da Inspeção: segue o
+// lançamento do 1º dia (insp360_repeticao 1). Só o 1º dia é editado,
+// excluído, aceito ou homologado; a decisão e a edição se estendem aos demais.
 function ehRepeticao360(m) {
   return !!m && m.origem === 'insp360' && Number(m.insp360_repeticao) > 1;
 }
-// Id do original: o da repetição sem o sufixo _rN (firestore.js › insp360DocId).
+// Id do 1º dia: o do dia subsequente sem o sufixo _rN (firestore.js › insp360DocId).
 function idOriginal360(m) {
   return String((m && m.id) || '').replace(/_r\d+$/, '');
 }
 function repeticaoSegueHtml(m, extra) {
   if (!ehRepeticao360(m)) return '';
   const dt = m.insp360_data_documento ? fmtData(m.insp360_data_documento) : '';
-  const txt = `Repetição ${Number(m.insp360_repeticao)}/${Number(m.insp360_duracao) || '?'} da inspeção ` +
-    `${m.insp360_numero || m.controle || ''}. Segue o lançamento original${dt ? ' de ' + dt : ''}: ` +
-    'editar, excluir, aceitar ou homologar só pelo original, e o que for feito nele vale para as repetições.';
-  return `<span class="repeticao-segue" title="${escHtml(txt)}">🔁 Segue o original${dt ? ' (' + escHtml(dt) + ')' : ''}</span>` +
+  const txt = `Dia de inspeção ${Number(m.insp360_repeticao)} de ${Number(m.insp360_duracao) || '?'} da inspeção ` +
+    `${m.insp360_numero || m.controle || ''}, vinculado ao lançamento do 1º dia de inspeção${dt ? ' (' + dt + ')' : ''}. ` +
+    'Edição, exclusão, aceite e homologação são feitos somente no 1º dia e se estendem a todos os dias de inspeção.';
+  return `<span class="repeticao-segue" title="${escHtml(txt)}">🔁 Segue o 1º dia${dt ? ' (' + escHtml(dt) + ')' : ''}</span>` +
     (extra || '');
 }
 window.ehRepeticao360 = ehRepeticao360;
@@ -700,7 +718,7 @@ function pontosHomologadosReplicados(docAberto, valorDigitado, alvo, regra30hAti
 function motivoForaDoLoteHomologacao(m) {
   if (!m) return 'lançamento inexistente';
   if (m.status !== 'enviado') return 'não está aguardando homologação';
-  if (ehRepeticao360(m)) return 'repetição da Duração da Inspeção — segue o original';
+  if (ehRepeticao360(m)) return 'dia de inspeção subsequente — decidido pelo lançamento do 1º dia';
   if (m.reaberto_tipo === 'orfao' || m.reaberto_tipo === 'fiscal_removido') {
     return 'não faz mais parte do documento (fiscal removido da inspeção no WCVS)';
   }

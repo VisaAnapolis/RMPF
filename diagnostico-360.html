@@ -211,7 +211,7 @@
       String(a.visa_cnae || '').localeCompare(String(b.visa_cnae || ''))
     ).map(l => `<tr>
         <td>${escHtml(nomeCurto(l.fiscal_nome || l.fiscal_email || '—'))}</td>
-        <td>${escHtml(l.visa_cnae || '—')}<br><span class="d360-meta">${escHtml(String(l.descricao || '').replace(/^CNAE [^—]+— /, ''))}</span></td>
+        <td>${escHtml(l.visa_cnae || '—')}<br><span class="d360-meta">${escHtml(String((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(l) : l.descricao) || '').replace(/^CNAE [^—]+— /, ''))}</span></td>
         <td>${escHtml(l.cnae_origem || '—')}</td>
         <td>${escHtml(l.complexidade || '—')}</td>
         <td class="num">${pts(l.pontos)}${l.pontos_nominal != null && Number(l.pontos_nominal) !== Number(l.pontos) ? `<br><span class="d360-meta">nominal ${pts(l.pontos_nominal)}</span>` : ''}</td>

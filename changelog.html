@@ -44,6 +44,23 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.59.2</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Duração da Inspeção (360): redação técnica &mdash; &ldquo;execução prevista&rdquo; e &ldquo;dia de inspeção&rdquo;</div>
+          <ul class="changelog-changes">
+            <li><strong>Novo vocabulário</strong> &mdash; sai &ldquo;repetição&rdquo; e sai o verbo no passado (&ldquo;durou&rdquo;), já que os dias de inspeção costumam ser futuros na data do lançamento. Frase-base: <em>&ldquo;Inspeção com execução prevista em X dias úteis, conforme procedimento específico&rdquo;</em>; cada lançamento é o <em>&ldquo;dia de inspeção N de X&rdquo;</em>; os demais são <em>&ldquo;dias de inspeção subsequentes&rdquo;</em>, e o que se edita e decide é o <em>&ldquo;1º dia de inspeção&rdquo;</em> (antes, &ldquo;original&rdquo;).</li>
+            <li><strong>Balão &#128257; N/X</strong> (Conferência e Meus Lançamentos) &mdash; &ldquo;Inspeção 360-… (OS …) com execução prevista em 5 dias úteis, conforme procedimento específico. Este lançamento corresponde ao dia de inspeção 4 de 5, com um lançamento por dia útil de execução — não se trata de lançamento em duplicidade.&rdquo;</li>
+            <li><strong>Descrição do lançamento</strong> &mdash; termina com &ldquo;(dia de inspeção 4 de 5)&rdquo;. Os já gravados com &ldquo;(repetição 4/5)&rdquo; aparecem no formato novo na Conferência, em Meus Lançamentos, no Fechamento (inclusive o relatório impresso) e no Diagnóstico 360; o banco não é alterado.</li>
+            <li><strong>Lançamento 360</strong> &mdash; combo &ldquo;Duração da Inspeção (execução prevista, em dias úteis)&rdquo; com &ldquo;1 dia útil&rdquo; a &ldquo;5 dias úteis&rdquo;; nota, prévia do cálculo, janelas de confirmação (salvar, reduzir, retirar), mensagem de &ldquo;Pronto!&rdquo;, aviso do 3º fiscal e lista (&ldquo;5 dias úteis&rdquo; no lugar de ×5; &ldquo;&#128257; Dias de inspeção subsequentes&rdquo; e &ldquo;&#11013; Ver 1º dia&rdquo;) reescritos.</li>
+            <li><strong>Conferência, Homologar todos, Dashboard e Diagnóstico 360</strong> &mdash; &ldquo;&#128257; Segue o 1º dia&rdquo;, &ldquo;&#11014; Ir ao 1º dia&rdquo;, motivo &ldquo;dia de inspeção subsequente — decidido pelo lançamento do 1º dia&rdquo;, chip do calendário e explicação do diagnóstico no mesmo padrão. Mensagens de validação em dias úteis.</li>
+            <li>Só textos: nada muda no que é calculado, na pontuação nem nos campos gravados (<code>insp360_duracao</code>, <code>insp360_repeticao</code>, ids <code>_rN</code>).</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code> (<code>duracaoDiasTxt</code>, <code>execucaoPrevista360Txt</code>, <code>descricaoLancamentoTxt</code>, <code>duracao360Html</code>, <code>repeticaoSegueHtml</code>), <code>js/insp360.js</code>, <code>js/diagnostico-360.js</code>, <code>lancamento-360.html</code>, <code>conferencia.html</code>, <code>meus-lancamentos.html</code>, <code>fechamento.html</code>, <code>dashboard.html</code>, <code>diagnostico-360.html</code>, <code>docs/lancamento-360.md</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.59.2; <code>service-worker.js</code> &mdash; <code>rmpf-v1.59.2</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.59.1</span>
             <span class="badge-date">10/12/2026</span>
           </div>
