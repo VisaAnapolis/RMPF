@@ -545,7 +545,7 @@ function prazoEfetivo(prazoISO, feriadosSet) {
 }
 
 // Regra única de "cumprida fora do prazo", usada tanto na importação
-// (visa-import.js / sim-import.js) quanto na exibição do alerta.
+// (visa-import.js; sim-import.js até a v1.58.0) quanto na exibição do alerta.
 function cumpridoForaDoPrazo(prazoISO, cumprimentoISO, feriadosSet) {
   if (!prazoISO || !cumprimentoISO) return false;
   return cumprimentoISO > prazoEfetivo(prazoISO, feriadosSet);
@@ -724,7 +724,7 @@ function normalizarNome(nome) {
 }
 
 // ── Alerta "cumprida fora do prazo" (⚠️) + modal de detalhe ──
-// A importação (visa-import.js / sim-import.js) grava em cada lançamento
+// A importação (visa-import.js; sim-import.js até a v1.58.0) grava em cada lançamento
 // `fora_do_prazo` (bool) e `prazo_os` (ISO). O ícone aparece nas tabelas de
 // lançamentos e, ao ser clicado, abre um modal com a redação detalhada.
 // O modal é injetado uma única vez e controlado por delegação de eventos,

@@ -30,7 +30,7 @@
 let _feriasSyncRodando = false;
 let _feriasSyncIniciado = false;
 
-// ── Toast discreto (canto inferior direito) — espelha sim-auto-import.js ──
+// ── Toast discreto (canto inferior direito) ──
 let _feriasSyncMsgs = [];
 
 function _feriasSyncEls() {

@@ -877,8 +877,8 @@
         } catch (e2) {
           // Rules que não aceitam o 3º fiscal gravado 'enviado' pelo próprio
           // fiscal: grava pendente, como antes; com a liberação automática
-          // ligada, a próxima verificação automática libera (até ~1 h com a chefia
-          // conectada, ou no horário agendado: 8h, 12h ou 17h).
+          // ligada, a importação automática seguinte libera (8h25 a 18h25 de 2 em
+          // 2 horas nos dias úteis, e 1h25).
           if (!_terceiroAuto || !/permission/i.test(String(e2 && e2.message))) throw e2;
           r = await salvarInspecao360({ insp, calc, existente: editando, usuario: user, herdarAutorizacao: false, liberarTerceiro: false });
           semHeranca = true; semLiberacao = true;
@@ -897,8 +897,8 @@
           '(não precisa aguardar a autorização da chefia).';
       } else if (semLiberacao && temTerceiro) {
         msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
-          'na próxima verificação automática (8h, 12h ou 17h nos dias úteis, ou em até 1 hora se a chefia ' +
-          'estiver conectada), sem você precisar fazer nada.';
+          'na próxima importação automática (a cada 2 horas, às 8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis), ' +
+          'sem você precisar fazer nada.';
       } else if (semHeranca) {
         tipoAlerta = 'warn';
         msg += '<br>⏳ As repetições do 3º fiscal em diante ficaram <strong>aguardando a autorização da chefia</strong> ' +

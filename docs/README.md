@@ -43,8 +43,8 @@ vem de `data/uso_storage.json`, medido 1×/dia pelo `sync-storage.yml` do VISA.
 
 | Porta de entrada | Origem (`manuais.origem`) | Quem dispara |
 |---|---|---|
-| Importação das inspeções do WCVS (CSVs de `garrado/VISA`, privado, via API do GitHub) | `visa_csv` | automática em sessão de Administrador (~1 hora) **e** pelo workflow agendado `auto-import-visa.yml` (8h, 12h e 17h, dias úteis, sem ninguém logado); só reimporta se os CSVs mudaram — `js/visa-auto-import.js`, `.github/scripts/auto-import-visa.js` |
-| Importação das auditorias do SIM (`ordens_servico`) | `sim_csv` | automática em sessão de Administrador — `js/sim-auto-import.js` |
+| Importação das inspeções do WCVS (CSVs de `garrado/VISA`, privado, via API do GitHub) | `visa_csv` | automática, sem ninguém logado: o workflow `auto-import-visa.yml` roda logo depois de cada envio do WCVS (8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis, e 1h25 todos os dias); só reimporta se os CSVs mudaram — `js/visa-auto-import.js`, `.github/scripts/auto-import-visa.js` |
+| Importação das auditorias do SIM (`ordens_servico`) | `sim_csv` | **aposentada na v1.59.0**; lançamentos antigos seguem exibidos |
 | Lançamento manual do 360 (inspeção feita no 360, lançada no RMPF) | `insp360` | fiscal habilitado (todos) — `lancamento-360.html` |
 | Lançamento manual (PLT, CUR, SRV, OPF) | (sem origem) | fiscal — `lancamento.html` |
 | Ocorrências aceitas (afastamentos) e férias sincronizadas | `ocorrencia` | Administrador / `js/ferias-auto-sync.js` |

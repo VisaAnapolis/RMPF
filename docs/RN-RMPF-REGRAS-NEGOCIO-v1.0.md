@@ -120,7 +120,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-IMP-001** Fonte: CSVs do repositório **privado** `garrado/VISA`, lidos pela API do GitHub com o token salvo em `app_config/github_token`: `inspecoes.csv`, `inspecoes_cnae.csv`, `inspecoes_fiscais.csv`, `cnae.csv`, `regulados.csv`, `taxa.csv`, `requerimento.csv`, `oficio.csv`, `denuncia.csv`, `tramitacao.csv`, `feriados.csv`. *Evidência: `js/firestore.js` (`fetchGitHubCSV`), `js/visa-import.js`.*
 
-**RN-IMP-002** **Automática**, em sessão de Administrador (Conferência/Parametrização abertas), a cada ~1 hora (10 min até a v1.57.0), só quando os CSVs mudam (SHA do último commit, `app_config/import_state`); protegida por **lock distribuído** com *heartbeat*. Desde a v1.57.0 roda **também sem ninguém logado**, pelo workflow agendado `.github/workflows/auto-import-visa.yml` (8h15, 12h15 e 17h15 de Brasília, seg–sex — depois do envio dos CSVs pelo servidor do WCVS, que termina até ~:10), que executa o mesmo código no Node com a conta de serviço; cada rodada grava `app_config/import_state.visa_verificacao` (hora e desfecho) e as importações registram `origem` (`github-actions` ou `navegador`) em `runs[]`. Importação manual e **simulação** (só leitura, relatório de divergências) ficam em Parametrização. *Evidência: `js/visa-auto-import.js`.*
+**RN-IMP-002** **Automática, logo depois de cada envio do WCVS** (desde a v1.59.0): o workflow `.github/workflows/auto-import-visa.yml` roda às **8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 (seg–sex) e à 1h25 (todos os dias)** e executa o mesmo código do app no Node com a conta de serviço. Os horários seguem os envios completos do WCVS a `garrado/VISA` (`data/exportador_config.ini`: 8h, 10h, 12h, 14h, 16h, 18h e 1h), que terminam até ~:10; :25 dá folga e bate com o "Próximo upload ~hh25" do dashboard. Só reimporta quando algum CSV mudou (SHA de cada arquivo, `app_config/import_state`); as mudanças da sincronização "leve" de 30 em 30 min entram no envio completo seguinte. Protegida por **lock distribuído** com *heartbeat*. Cada rodada grava `app_config/import_state.visa_verificacao` (hora e desfecho) e as importações registram `origem` (`github-actions` ou `navegador`, a manual) em `runs[]`; o dashboard mostra "RMPF importado" a partir desses dados. **Não roda mais no navegador** do administrador (até a v1.58.0 rodava com a Conferência/Parametrização abertas). Importação manual e **simulação** (só leitura, relatório de divergências) ficam em Parametrização. *Evidência: `js/visa-auto-import.js`, `.github/scripts/auto-import-visa.js`.*
 
 **RN-IMP-003** Período mínimo: **abril/2026**. Só a **competência aberta**; competência fechada é intocável. *Evidência: `js/visa-import.js` (`VISA_IMPORT_INICIO_*`, `visaMesAberto`).*
 
@@ -151,6 +151,8 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 ---
 
 ## 6. IMPORTAÇÃO DO SIM — AUDITORIAS (RN-SIM)
+
+> **Aposentada na v1.59.0** (10/12/2026): a importação das auditorias do SIM deixou de existir (sem automática e sem botão manual; `js/sim-import.js` e `js/sim-auto-import.js` removidos). Os lançamentos `sim_csv` já gravados continuam exibidos e podem ser apagados pelo botão "Apagar Lançamentos Importados" da Parametrização. As regras abaixo ficam como registro histórico.
 
 **RN-SIM-001** Fonte: coleção `ordens_servico` (Firestore), OS com `statusOs` "Concluída" e `dataCumprimento` no mês; fiscal pelo `fiscalEmail` da OS (só perfil Fiscal). *Evidência: `js/sim-import.js`.*
 

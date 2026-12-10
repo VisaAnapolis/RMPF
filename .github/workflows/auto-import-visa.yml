@@ -9,22 +9,23 @@ name: Importação automática — Inspeções do VISA
 # app_config/import_state); senão termina em segundos. A trava
 # visa_import_locks evita corrida com um administrador logado.
 #
-# Horário: 3 vezes por dia útil — 8h15, 12h15 e 17h15 (Brasília, UTC−3), seg–sex.
-# Minuto 15: o servidor do WCVS (commits "Auto-sync data" do VISAM Server em
-# garrado/VISA) envia os CSVs perto da hora cheia e termina até ~:10 (medição
-# de 16/10 a 09/12/2026: mediana :05, 95% até :09, máximo :10). Rodar antes
-# disso pegaria o envio pela metade.
-# Espaçado de propósito: cada mudança nos CSVs dispara uma importação completa
-# (relê os lançamentos do mês); verificar menos vezes junta várias mudanças
-# numa importação só. O cron do GitHub é em UTC e pode atrasar alguns minutos.
+# Horário: logo depois de cada envio completo do WCVS ao repositório VISA
+# (data/exportador_config.ini do VISA: H1–H7 = 8h, 10h, 12h, 14h, 16h, 18h e
+# 1h; HW = 1h no fim de semana). O envio termina até ~:10 (commits de 16/10 a
+# 09/12/2026); :25 dá folga para isso e para atrasos do agendamento do GitHub,
+# e bate com o "Próximo upload ~hh25" do dashboard.
+#   - 8h25, 10h25, 12h25, 14h25, 16h25 e 18h25, seg–sex;
+#   - 1h25 todos os dias (envio noturno, inclusive fim de semana).
+# Os crons são em UTC (Brasília = UTC−3).
 
 on:
   schedule:
-    - cron: '15 11,15,20 * * 1-5'
+    - cron: '25 11,13,15,17,19,21 * * 1-5'
+    - cron: '25 4 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Simular sem gravar (recomendado na primeira execução)'
+        description: 'Simular sem gravar'
         type: boolean
         default: true
 

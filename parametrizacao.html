@@ -203,12 +203,14 @@
       <div id="workflow-notify-log" style="margin-top:12px"></div>
     </div>
 
-    <!-- ── Importação VISA e SIM ── -->
+    <!-- ── Importação VISA (o SIM foi aposentado na v1.59.0) ── -->
     <div class="card" id="card-import-visa-sim">
-      <div class="card-title">📥 Importação VISA e SIM</div>
+      <div class="card-title">📥 Importação VISA</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Importe inspeções do VISA e auditorias do SIM para todos os fiscais em uma competência
-        específica, ou apague todos os lançamentos importados de um mês.
+        A importação é automática, logo depois de cada envio do WCVS: às 8h25, 10h25, 12h25, 14h25, 16h25
+        e 18h25 nos dias úteis e à 1h25 todos os dias. Aqui você pode importar manualmente as inspeções do VISA para todos os fiscais
+        em uma competência específica, ou apagar todos os lançamentos importados de um mês (VISA e os
+        antigos do SIM).
         Lançamentos realizados pelos próprios fiscais <strong>não são apagados</strong>.
       </p>
       <div class="form-row cols-2" style="max-width:320px;margin-bottom:14px">
@@ -224,9 +226,6 @@
       <div class="btn-group" style="flex-wrap:wrap">
         <button class="btn btn-outline" id="param-btn-import-visa-todos" type="button">
           📥 Importar Todos os Fiscais
-        </button>
-        <button class="btn btn-outline" id="param-btn-import-sim-todos" type="button">
-          📥 Importar SIM — Todos os Fiscais
         </button>
         <button class="btn btn-outline" id="param-btn-auditar-visa" type="button"
                 title="Simula a importação e mostra as divergências entre o CSV do WCVS e os lançamentos — sem gravar nada">
@@ -250,16 +249,6 @@
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="param-import-progress-fill"></div>
-        </div>
-      </div>
-      <div id="param-import-sim-log" style="margin-top:8px"></div>
-      <div id="param-import-sim-progress-wrap" class="progress-wrap" style="display:none">
-        <div class="progress-header">
-          <span class="progress-label" id="param-import-sim-progress-label">Processando…</span>
-          <span class="progress-pct" id="param-import-sim-progress-pct">0%</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="param-import-sim-progress-fill"></div>
         </div>
       </div>
     </div>
@@ -560,8 +549,8 @@
         <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
         <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
         <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
-          verificação automática (8h, 12h e 17h nos dias úteis, e a cada ~1 hora com o Administrador
-          conectado), na competência aberta e no mês corrente.</li>
+          importação automática (8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis e 1h25 todos os
+          dias), na competência aberta e no mês corrente.</li>
       </ul>
       <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
         Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
@@ -699,9 +688,7 @@
 <script src="js/plantao-escala.js"></script>
 <script src="js/notifications.js"></script>
 <script src="js/visa-import.js"></script>
-<script src="js/sim-import.js"></script>
 <script src="js/visa-auto-import.js"></script>
-<script src="js/sim-auto-import.js"></script>
 <script src="js/ferias-auto-sync.js"></script>
 <script>
 // ── Situação da importação automática do VISA ──
@@ -717,7 +704,7 @@ async function renderStatusImportAuto() {
     const d = new Date(iso);
     return isNaN(d) ? '—' : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   };
-  const ORIGEM = { 'github-actions': 'GitHub Actions (agendado)', 'navegador': 'navegador de administrador' };
+  const ORIGEM = { 'github-actions': 'automática (GitHub Actions)', 'navegador': 'manual (Parametrização)' };
   const STATUS = {
     importado: 'CSVs alterados — importados', sem_mudanca: 'sem mudança nos CSVs',
     mes_fechado: 'competência fechada', em_andamento: 'outra importação em andamento',
@@ -727,13 +714,14 @@ async function renderStatusImportAuto() {
   const v = st.visa_verificacao;
   if (v && v.ts) {
     const horas = (Date.now() - new Date(v.ts).getTime()) / 36e5;
-    // Sexta 19h → segunda 7h são ~60 h sem rodada prevista.
-    const atraso = horas > 72
-      ? ' <strong style="color:var(--verm)">— há mais de 3 dias sem rodar; confira a aba Actions do GitHub</strong>' : '';
-    partes.push('🕒 <strong>Verificação automática</strong> (GitHub Actions, 8h, 12h e 17h, dias úteis): ' +
+    // Há rodada à 1h25 todos os dias (inclusive fim de semana): mais de 30 h
+    // sem verificação indica workflow parado ou falhando (token, GitHub).
+    const atraso = horas > 30
+      ? ' <strong style="color:var(--verm)">— há mais de 30 horas sem rodar; confira a aba Actions do GitHub</strong>' : '';
+    partes.push('🕒 <strong>Verificação automática</strong> (8h25 a 18h25 de 2 em 2 horas nos dias úteis, e 1h25): ' +
       `${fmt(v.ts)} — ${escHtml(STATUS[v.status] || v.status || '—')}${atraso}`);
   } else {
-    partes.push('🕒 <strong>Verificação automática</strong>: o workflow agendado ainda não rodou.');
+    partes.push('🕒 <strong>Verificação automática</strong>: o workflow ainda não rodou.');
   }
   const ultima = (Array.isArray(st.runs) ? st.runs : []).filter(r => r && r.tipo === 'visa').at(-1);
   if (ultima) {
@@ -787,16 +775,9 @@ async function renderStatusImportAuto() {
     document.getElementById('header-nome').textContent = nomeCurto(user.nome || user.email);
     document.getElementById('sidebar').innerHTML = buildSidebar(user.perfil);
 
-    // Importação automática do VISA (todos os fiscais) enquanto o admin estiver
-    // nesta página: ao carregar e por polling, quando o CSV mudar.
-    if (typeof window.iniciarAutoImportVISA === 'function') {
-      window.iniciarAutoImportVISA(user);
-    }
-    // Importação automática do SIM (auditorias concluídas, todos os fiscais)
-    // enquanto o admin estiver nesta página: ao carregar e por polling.
-    if (typeof window.iniciarAutoImportSIM === 'function') {
-      window.iniciarAutoImportSIM(user);
-    }
+    // A importação automática do VISA não roda mais aqui (v1.59.0): o workflow
+    // auto-import-visa.yml roda logo depois de cada envio do WCVS (às :25).
+    // O SIM foi aposentado. Aqui fica só a importação manual (botões).
     // Sincronização automática das férias do VISA (Administrador): cria as
     // ocorrências de "Férias" (pendentes) da competência aberta a partir do
     // doc ferias/escala mantido pela gestão no VISA.
@@ -2206,7 +2187,6 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       })();
 
       const btnVisaTodos  = document.getElementById('param-btn-import-visa-todos');
-      const btnSimTodos   = document.getElementById('param-btn-import-sim-todos');
       const btnApagarTodos = document.getElementById('param-btn-apagar-todos');
 
       function atualizarBtnsImport() {
@@ -2223,11 +2203,6 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               ? 'Simula a importação e mostra as divergências entre o CSV do WCVS e os lançamentos — sem gravar nada'
               : 'Mês anterior a Abril/2026 — impossível auditar';
           }
-        }
-        if (typeof simMesAberto === 'function') {
-          const aberto = simMesAberto(mes, ano);
-          btnSimTodos.disabled = !aberto;
-          btnSimTodos.title = aberto ? 'Importar auditorias do SIM para todos os fiscais' : 'Mês anterior a Abril/2026 — impossível importar';
         }
       }
       selM.addEventListener('change', atualizarBtnsImport);
@@ -2272,23 +2247,6 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         progressFill.style.width   = '0%';
       }
 
-      const simProgressWrap  = document.getElementById('param-import-sim-progress-wrap');
-      const simProgressLabel = document.getElementById('param-import-sim-progress-label');
-      const simProgressPct   = document.getElementById('param-import-sim-progress-pct');
-      const simProgressFill  = document.getElementById('param-import-sim-progress-fill');
-
-      function mostrarProgressoSim(atual, total) {
-        if (!total) return;
-        simProgressWrap.style.display = '';
-        const pct = Math.round((atual / total) * 100);
-        simProgressFill.style.width  = pct + '%';
-        simProgressPct.textContent   = pct + '%';
-        simProgressLabel.textContent = `Processando auditoria ${atual} de ${total}…`;
-      }
-      function ocultarProgressoSim() {
-        simProgressWrap.style.display = 'none';
-        simProgressFill.style.width   = '0%';
-      }
 
       btnVisaTodos.addEventListener('click', async () => {
         const mes = Number(selM.value);
@@ -2420,31 +2378,6 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         } finally {
           btnAuditar.disabled = false;
           ocultarProgresso();
-        }
-      });
-
-      btnSimTodos.addEventListener('click', async () => {
-        const mes = Number(selM.value);
-        const ano = Number(selA.value);
-        const mesNome = selM.options[selM.selectedIndex]?.text || mes;
-        if (!confirm(`Importar auditorias do SIM para TODOS os fiscais em ${mesNome}/${ano}?\n\nEsta ação pode criar ou atualizar lançamentos de múltiplos fiscais.`)) return;
-        const logEl = document.getElementById('param-import-sim-log');
-        btnSimTodos.disabled = true;
-        logEl.innerHTML = '';
-        ocultarProgressoSim();
-        const msgs = [];
-        const onProgress = (msg, type) => {
-          msgs.push(alerta(type, msg));
-          logRolavelAppend(logEl, msgs[msgs.length - 1]);   // todas ficam; a caixa rola
-        };
-        try {
-          const allFiscais = await db_getTodosFiscais();
-          await importarAuditoriasSIM({ fiscalEmail: null, mes, ano, allFiscais, onProgress, onProgressBar: mostrarProgressoSim });
-        } catch(e) {
-          logRolavelAppend(logEl, alerta('danger', '🚨 Erro inesperado: ' + escHtml(e.message)));
-        } finally {
-          btnSimTodos.disabled = typeof simMesAberto === 'function' && !simMesAberto(mes, ano);
-          ocultarProgressoSim();
         }
       });
 
