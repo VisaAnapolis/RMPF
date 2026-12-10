@@ -88,6 +88,11 @@
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
       <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
+      <!-- Homologar todos os fiscais (extensão do RN-CNF-011): só Administrador.
+           Faz, fiscal por fiscal, o mesmo que o "Homologar em lote" do cartão
+           de lançamentos, na competência selecionada. Pede confirmação. -->
+      <button class="btn btn-outline btn-sm nao-imprimir" id="btn-hom-todos-geral" style="display:none"
+              title="Homologa de uma vez os lançamentos aguardando homologação de TODOS os fiscais na competência selecionada (pede confirmação)">✓ Homologar todos os fiscais</button>
     </div>
 
     <!-- Metric summary -->
@@ -1513,6 +1518,145 @@
 
   document.getElementById('btn-hom-todos').addEventListener('click', homologarTodos);
 
+  // ── Homologar todos os fiscais (extensão do RN-CNF-011) ────────────────
+  // Percorre TODOS os fiscais do seletor e, para cada um, faz exatamente o que
+  // o "Homologar em lote" faz para o fiscal carregado: carrega os lançamentos
+  // dele (loadConferencia), analisa o lote (analisarLoteHomologacao) e grava
+  // por documento, em transação, com o mesmo patch (_homPatchDecisao) — os
+  // dois botões não podem divergir. Cada fiscal é recarregado do Firestore:
+  // o que já foi homologado como co-signatário de um documento anterior não
+  // está mais 'enviado' e não é decidido de novo (RN-CNF-009). O que pede
+  // conferência individual fica de fora e é listado ao final, com o fiscal.
+  async function homologarTodosGeral() {
+    const sel = document.getElementById('sel-fiscal');
+    const fiscais = Array.from(sel.options)
+      .filter(o => o.value)
+      .map(o => ({ email: o.value, nome: o.textContent }));
+    if (!fiscais.length) return;
+
+    const selMes = document.getElementById('sel-mes');
+    const comp = `${(selMes.selectedOptions[0] || {}).textContent || selMes.value}/` +
+      document.getElementById('sel-ano').value;
+    const ok = confirm(
+      `Confirma que todos os lançamentos em aberto de TODOS os fiscais (${fiscais.length}) ` +
+      `na competência ${comp} foram conferidos?\n\n` +
+      `Cada fiscal é processado com a mesma regra do "Homologar em lote": pontuação requerida, ` +
+      `e a decisão vale também para os demais fiscais dos mesmos documentos. Lançamentos que ` +
+      `pedem conferência individual ficam de fora e serão listados ao final.`);
+    if (!ok) return;
+
+    const fiscalOriginal = sel.value;
+    const btn = document.getElementById('btn-hom-todos-geral');
+    const btnCarregar = document.getElementById('btn-carregar');
+    const rotulo = btn.innerHTML;
+    btn.disabled = true; btnCarregar.disabled = true; sel.disabled = true;
+
+    let docs = 0, lanc = 0, fiscaisHomologados = 0;
+    const pend = [], ressalvas = [], erros = [];
+    const pendVistos = new Set();
+
+    try {
+      for (let k = 0; k < fiscais.length; k++) {
+        const f = fiscais[k];
+        const etapa = `Fiscal ${k + 1} de ${fiscais.length}: ${nomeCurto(f.nome)}`;
+        btn.textContent = etapa + '…';
+        sel.value = f.email;
+        // Sentinela: se a carga falhar (tempo limite), loadConferencia não
+        // reatribui _manuais — sem isto o lote usaria a lista do fiscal anterior.
+        _manuais = null;
+        await loadConferencia();
+        if (_manuais === null) {
+          _manuais = [];
+          erros.push(`${nomeCurto(f.nome)}: não foi possível carregar os lançamentos — fiscal não processado`);
+          continue;
+        }
+        if (!_loteCandidatos().length) continue;
+
+        let lote;
+        try {
+          lote = await analisarLoteHomologacao(f.email);
+        } catch (e) {
+          erros.push(`${nomeCurto(f.nome)}: ${msgErro('analisar os lançamentos', e)}`);
+          continue;
+        }
+
+        let homologouAlgo = false;
+        for (let i = 0; i < lote.aptos.length; i++) {
+          const a = lote.aptos[i];
+          btn.textContent = `${etapa} — documento ${i + 1} de ${lote.aptos.length}…`;
+          try {
+            // Mesma gravação do homologarTodos: uma transação por documento.
+            await db_decidirManuais(a.alvos.map(alvo => ({
+              id: alvo.id,
+              esperado: { status: alvo.status, revisao_fiscal: alvo.revisao_fiscal || 0 },
+              patch: _homPatchDecisao(alvo, 'aceito', '', a.pontos.get(alvo.id)),
+            })));
+            docs++; lanc += a.alvos.length; homologouAlgo = true;
+            a.ressalvas.forEach(r => ressalvas.push(`<strong>${escHtml(_loteRef(a.doc))}</strong>: ${escHtml(r)}`));
+          } catch (e) {
+            lote.fora.push({ m: a.doc, motivo: (e && e.code === 'LANCAMENTO_ALTERADO')
+              ? 'alterado depois da análise (pelo fiscal ou pela importação) — nada gravado neste documento'
+              : 'erro ao gravar: ' + ((e && e.message) || e) });
+          }
+        }
+        if (homologouAlgo) fiscaisHomologados++;
+        for (const p of lote.fora) {
+          if (pendVistos.has(p.m.id)) continue;
+          pendVistos.add(p.m.id);
+          pend.push(p);
+        }
+      }
+    } finally {
+      btn.disabled = false; btnCarregar.disabled = false; sel.disabled = false;
+      btn.innerHTML = rotulo;
+      sel.value = fiscalOriginal;
+    }
+
+    // Volta à tela que estava aberta. loadConferencia limpa a área de
+    // alertas, por isso o resultado é escrito depois.
+    const _scrollY = window.scrollY;
+    if (fiscalOriginal) {
+      await loadConferencia();
+    } else {
+      _manuais = [];
+      document.getElementById('alert-area').innerHTML = '';
+      document.getElementById('metrics-wrap').style.display = 'none';
+      document.getElementById('btn-hom-todos').style.display = 'none';
+      renderResumo([]);
+      document.getElementById('tbody-conferencia').innerHTML =
+        '<tr class="empty-row"><td colspan="14">Selecione um fiscal e competência</td></tr>';
+    }
+
+    const area = document.getElementById('alert-area');
+    if (lanc) {
+      area.innerHTML += alerta('ok', `Homologação de todos os fiscais (${escHtml(comp)}): ` +
+        `<strong>${docs}</strong> documento(s) — <strong>${lanc}</strong> lançamento(s) ` +
+        `<strong>homologado(s)</strong>, de <strong>${fiscaisHomologados}</strong> fiscal(is).`);
+    } else if (!pend.length && !erros.length) {
+      area.innerHTML += alerta('ok', `Nenhum lançamento aguardando homologação em ${escHtml(comp)}.`);
+    }
+    if (pend.length) {
+      area.innerHTML += alerta('warn', `<strong>Ficaram para conferência individual (${pend.length}):</strong>` +
+        `<ul style="margin:.4rem 0 0;padding-left:1.2rem">` +
+        pend.map(f => `<li>${escHtml(nomeCurto(f.m.fiscal_nome || f.m.fiscal_email || '—'))} · ` +
+          `${fmtData(f.m.data)} · <strong>${escHtml(_loteRef(f.m))}</strong> — ${escHtml(f.motivo)}</li>`).join('') +
+        `</ul>`);
+    }
+    if (ressalvas.length) {
+      area.innerHTML += alerta('warn', `<strong>A decisão não valeu igual para todos os signatários destes documentos.</strong> ` +
+        `O que ficou de fora, e por quê:<ul style="margin:.4rem 0 0;padding-left:1.2rem">` +
+        ressalvas.map(r => `<li>${r}</li>`).join('') + `</ul>`);
+    }
+    if (erros.length) {
+      area.innerHTML += alerta('danger', `<strong>Fiscais não processados (${erros.length}):</strong>` +
+        `<ul style="margin:.4rem 0 0;padding-left:1.2rem">` +
+        erros.map(e => `<li>${escHtml(e)}</li>`).join('') + `</ul>`);
+    }
+    requestAnimationFrame(() => window.scrollTo(0, _scrollY));
+  }
+
+  document.getElementById('btn-hom-todos-geral').addEventListener('click', homologarTodosGeral);
+
   // ── Modal "Dados do regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
     const m = _manuais.find(x => x.id === id);
@@ -1576,6 +1720,9 @@
     } else {
       try {
         await loadFiscais();
+        if (user.perfil === 'Administrador') {
+          document.getElementById('btn-hom-todos-geral').style.display = '';
+        }
       } catch (e) {
         console.warn('[Conferencia] Falha ao carregar fiscais:', e);
         document.getElementById('alert-area').innerHTML = alerta('warn', 'Não foi possível carregar a lista de fiscais. Recarregue a página.');
