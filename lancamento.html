@@ -201,15 +201,8 @@
     });
   }
 
-  const TIPO_LABELS_OCR = {
-    ferias: 'Férias',
-    licenca_premio_pre_lc548: 'Licença-prêmio anterior à LC 548',
-    licenca_medica: 'Licença Médica',
-    licenca_gestante: 'Licença Gestante',
-    cargo_comissao: 'Cargo em Comissão',
-    afastamento_legal: 'Outros afastamentos funcionais imperativos',
-    outros: 'Outros afastamentos funcionais imperativos',
-  };
+  // Rótulo do tipo de afastamento: fonte única em js/utils.js (TIPOS_OCORRENCIA).
+  const rotuloAfastamento = (tipo) => (typeof labelOcorrencia === 'function' ? labelOcorrencia(tipo) : tipo);
   /**
    * Verifica se a data selecionada está coberta por alguma ocorrência aceita.
    * Retorna a ocorrência conflitante ou null.
@@ -488,7 +481,7 @@
     // ── Bloquear lançamento em dia com ocorrência aceita ──────
     const validacaoOcorr = await validarLimitePontosOcorrenciaDia(user.email, mes, ano, data);
     if (!validacaoOcorr.ok) {
-      const tipoLabel = TIPO_LABELS_OCR[validacaoOcorr.ocorrencia.tipo] || validacaoOcorr.ocorrencia.tipo;
+      const tipoLabel = rotuloAfastamento(validacaoOcorr.ocorrencia.tipo);
       showAlert('info',
         `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
         `já registrado, então esse dia não recebe outros lançamentos. Se a data da ocorrência ` +
@@ -645,7 +638,7 @@
 
       const ocorrConflito = await verificarOcorrenciaParaData(user.email, mes, ano, data);
       if (ocorrConflito) {
-        const tipoLabel = TIPO_LABELS_OCR[ocorrConflito.tipo] || ocorrConflito.tipo;
+        const tipoLabel = rotuloAfastamento(ocorrConflito.tipo);
         alertDataEl.innerHTML = alerta('info',
           `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
           `já registrado, então esse dia não recebe outros lançamentos.`

@@ -313,13 +313,13 @@ function fechAvisoCompetenciaGeral(g) {
   const ant  = g.anterior ? fechCompLabel(g.anterior) : null;
   const avancou = !g.anterior || fechCompIdx(g.mes, g.ano) > fechCompIdx(g.anterior.mes, g.anterior.ano);
   if (!avancou) {
-    return { tipo: 'info', html: `↩️ A competência ativa voltou para <strong>${novo}</strong> (havia fiscal ativo com ${novo} aberto).` };
+    return { tipo: 'info', html: `A competência vigente retornou para <strong>${novo}</strong>, porque há fiscal ativo com essa competência em aberto.` };
   }
-  const efeito = 'a importação do CVS, as férias, o Dashboard e a Conferência já trabalham nela.';
+  const efeito = 'a importação do CVS, as férias, o Painel e a Conferência passam a utilizá-la.';
   if (g.corrigido) {
-    return { tipo: 'ok', html: `🔄 A competência ativa estava em <strong>${ant || '—'}</strong>, mas todos os fiscais ativos já fecharam esse mês — avançada automaticamente para <strong>${novo}</strong>; ${efeito}` };
+    return { tipo: 'ok', html: `A competência vigente estava em <strong>${ant || '—'}</strong>, já fechada para todos os fiscais ativos, e foi atualizada automaticamente para <strong>${novo}</strong>; ${efeito}` };
   }
-  return { tipo: 'ok', html: `🎉 ${ant ? `<strong>${ant}</strong> fechado para todos os fiscais ativos. ` : ''}A competência ativa passou automaticamente para <strong>${novo}</strong> — ${efeito}` };
+  return { tipo: 'ok', html: `${ant ? `Competência <strong>${ant}</strong> fechada para todos os fiscais ativos. ` : ''}A competência vigente passou automaticamente para <strong>${novo}</strong>; ${efeito}` };
 }
 
 Object.assign(window, {

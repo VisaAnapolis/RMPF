@@ -157,7 +157,7 @@
           (<span class="comp-chip ok" style="cursor:default">verde</span> é a competência selecionada,
           <span class="comp-chip atraso" style="cursor:default">vermelho</span> ficou para trás — feche-a antes; toque no mês para abri-lo).
           <strong>Aguardando decisão</strong>: ⏳ enviados para homologação · 🔔 autorização de 3º fiscal ·
-          ⚠️ recusados · 📝 rascunhos. Enviados e autorizações ficam <strong>fora do PP</strong> se a competência for fechada antes da decisão.
+          ↩️ devolvidos · 📝 rascunhos. Lançamentos ainda não homologados <strong>não são computados no PP</strong> se a competência for fechada antes da decisão.
           Apuração em itálico = prévia com PN 0.
         </div>
         <div class="fech-rodape" id="visao-rodape" style="display:none">
@@ -187,27 +187,27 @@
     <!-- Summary -->
     <div id="summary-wrap" style="display:none">
       <div class="metrics-grid nao-imprimir">
-        <div class="metric-card amar"><div class="metric-label">Pts Enviados</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Aguardando homologação</div></div>
-        <div class="metric-card azul"><div class="metric-label">PP — Pontos Positivos</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Aceitos/homologados (enviados não entram)</div></div>
+        <div class="metric-card amar"><div class="metric-label">Aguardando homologação</div><div class="metric-value" id="m-env">—</div><div class="metric-desc">Pontos ainda não computados</div></div>
+        <div class="metric-card azul"><div class="metric-label">PP — Pontos positivos</div><div class="metric-value" id="m-pp">—</div><div class="metric-desc">Lançamentos homologados</div></div>
         <div class="metric-card verm"><div class="metric-label">PN — Glosas</div><div class="metric-value" id="m-pn">—</div><div class="metric-desc">Pontos negativos</div></div>
-        <div class="metric-card amar"><div class="metric-label">PV — Pontos Válidos</div><div class="metric-value" id="m-pv">—</div><div class="metric-desc">PP − PN (teto 1.000)</div></div>
-        <div class="metric-card verde"><div class="metric-label">PV Limitado</div><div class="metric-value" id="m-pvlim">—</div><div class="metric-desc">PV após o teto de 1.000</div></div>
-        <div class="metric-card verde"><div class="metric-label">Apuração Final</div><div class="metric-value" id="m-apur">—</div><div class="metric-desc">% da produtividade (a partir de 250 PV)</div></div>
+        <div class="metric-card amar"><div class="metric-label">PV — Pontos válidos</div><div class="metric-value" id="m-pv">—</div><div class="metric-desc">PP − PN</div></div>
+        <div class="metric-card verde"><div class="metric-label">Pontos válidos limitados</div><div class="metric-value" id="m-pvlim">—</div><div class="metric-desc">PV após o teto de 1.000</div></div>
+        <div class="metric-card verde"><div class="metric-label">Percentual apurado</div><div class="metric-value" id="m-apur">—</div><div class="metric-desc">Produtividade apurada (a partir de 250 pontos válidos)</div></div>
       </div>
 
       <!-- Glosas override -->
       <div class="card nao-imprimir" id="admin-controls" style="display:none">
-        <div class="card-title">⚙️ Configurações de Fechamento</div>
+        <div class="card-title">⚙️ Glosas e observações do fechamento</div>
         <div id="ja-fechado-banner" style="display:none"></div>
         <div id="admin-form-fields">
           <div class="form-row cols-2">
             <div class="form-group">
-              <label class="form-label" for="pn-extra">Glosas / PN Extra</label>
+              <label class="form-label" for="pn-extra">Glosas adicionais (pontos)</label>
               <input type="number" class="form-control" id="pn-extra" min="0" value="0">
               <div class="form-hint">Pontos negativos adicionais a deduzir do PV.</div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="f-obs">Observações do Chefe</label>
+              <label class="form-label" for="f-obs">Observações da chefia</label>
               <textarea class="form-control" id="f-obs" rows="3" placeholder="Observações que constarão no relatório…"></textarea>
             </div>
           </div>
@@ -215,19 +215,19 @@
           <div id="pend-alert"></div>
           <div class="btn-group mt-2">
             <button class="btn btn-warn" id="btn-recalc">🔄 Recalcular</button>
-            <button class="btn btn-primary" id="btn-fechar">🔒 Fechar Competência e Gerar Relatório</button>
+            <button class="btn btn-primary" id="btn-fechar">🔒 Fechar competência e emitir relatório</button>
           </div>
         </div>
       </div>
 
       <!-- Preview atividades -->
       <div class="card nao-imprimir">
-        <div class="card-title">📋 Atividades Aceitas</div>
+        <div class="card-title">📋 Atividades homologadas</div>
         <div class="table-wrap">
           <table class="rmpf-table" id="tbl-atividades">
             <thead>
               <tr>
-                <th>Data</th><th>Tipo</th><th style="width:45%">Descrição</th><th class="td-num">Pontos</th>
+                <th>Data</th><th>Tipo de atividade</th><th style="width:45%">Descrição</th><th class="td-num">Pontos</th>
               </tr>
             </thead>
             <tbody id="tbody-ativ"></tbody>
@@ -256,12 +256,12 @@
         </div>
 
         <div class="rel-section">
-          <h3>1. Atividades Homologadas</h3>
+          <h3>1. Atividades homologadas</h3>
           <table class="rel-table">
             <thead>
               <tr>
                 <th style="width:70px">Data</th>
-                <th style="width:120px">Tipo</th>
+                <th style="width:120px">Tipo de atividade</th>
                 <th>Descrição</th>
                 <th style="width:55px;text-align:right">Pontos</th>
               </tr>
@@ -273,23 +273,23 @@
         <div class="rel-section">
           <h3>2. Apuração</h3>
           <div class="calc-box">
-            <div class="calc-row"><span class="calc-label">PP — Pontos Positivos</span><span class="calc-val" id="rel-pp">—</span></div>
+            <div class="calc-row"><span class="calc-label">PP — Pontos positivos</span><span class="calc-val" id="rel-pp">—</span></div>
             <div class="calc-row"><span class="calc-label">PN — Glosas</span><span class="calc-val" id="rel-pn">—</span></div>
-            <div class="calc-row"><span class="calc-label">PV = PP − PN (mín. 0)</span><span class="calc-val" id="rel-pv">—</span></div>
-            <div class="calc-row"><span class="calc-label">PV Limitado (máx. 1.000)</span><span class="calc-val" id="rel-pvlim">—</span></div>
-            <div class="calc-row"><span class="calc-label">Bruto = (PV Lim − 250) × 0,2666</span><span class="calc-val" id="rel-bruto">—</span></div>
-            <div class="calc-row total"><span class="calc-label">Apuração Final = máx(0, teto(200%))</span><span class="calc-val" id="rel-apur">—</span></div>
+            <div class="calc-row"><span class="calc-label">PV — Pontos válidos = PP − PN (mín. 0)</span><span class="calc-val" id="rel-pv">—</span></div>
+            <div class="calc-row"><span class="calc-label">Pontos válidos limitados (máx. 1.000)</span><span class="calc-val" id="rel-pvlim">—</span></div>
+            <div class="calc-row"><span class="calc-label">Valor intermediário = (PV limitado − 250) × 0,2666</span><span class="calc-val" id="rel-bruto">—</span></div>
+            <div class="calc-row total"><span class="calc-label">Percentual apurado (de 0% a 200%)</span><span class="calc-val" id="rel-apur">—</span></div>
           </div>
         </div>
 
         <div class="rel-section" id="rel-ocorrs-section" style="display:none">
-          <h3>3. Ocorrências</h3>
+          <h3>3. Afastamentos (art. 11 da Lei Complementar nº 548/2023)</h3>
           <table class="rel-table">
             <thead>
               <tr>
-                <th>Tipo</th>
+                <th>Tipo de afastamento</th>
                 <th>Período</th>
-                <th>Observação</th>
+                <th>Parecer da chefia</th>
               </tr>
             </thead>
             <tbody id="rel-tbody-ocorrs"></tbody>
@@ -297,13 +297,13 @@
         </div>
 
         <div class="rel-section" id="rel-obs-section" style="display:none">
-          <h3>Observações</h3>
+          <h3 id="rel-obs-titulo">3. Observações da chefia</h3>
           <p id="rel-obs-text" style="font-size:.85rem;line-height:1.7"></p>
         </div>
 
         <div class="signature-block" style="margin-top:48px">
           <div>
-            <div class="signature-line">Gerência de Vigilância Sanitária</div>
+            <div class="signature-line">Gerente de Vigilância Sanitária</div>
           </div>
         </div>
         <p class="rel-footer">
@@ -356,7 +356,8 @@
   let _visaoComp = null;
   let _filtro    = 'todos';
 
-  const TIPO_LABELS = { ferias:'Férias', licenca_premio_pre_lc548:'Lic.-prêmio pré-LC 548', licenca_medica:'Lic. Médica', licenca_gestante:'Lic. Gestante', cargo_comissao:'Cargo Comissão', afastamento_legal:'Outros afast. imperativos', outros:'Outros afast. imperativos' };
+  // Rótulo do tipo de afastamento: fonte única em js/utils.js (TIPOS_OCORRENCIA).
+  const rotuloAfastamento = (tipo) => (typeof labelOcorrencia === 'function' ? labelOcorrencia(tipo) : tipo);
 
   function buildSels(mesId, anoId) {
     const selM = document.getElementById(mesId);
@@ -431,7 +432,7 @@
     const label = fechCompLabel(comp);
     const pct = r.total ? Math.round(r.fechadas.length * 100 / r.total) : 0;
     const nomes = ls => ls.map(l => escHtml(nomeAbrev(l.nome))).join(', ');
-    let h = `<div class="fech-banner-titulo">${escHtml(label)} — ${r.fechadas.length} de ${r.total} fiscais fechados
+    let h = `<div class="fech-banner-titulo">${escHtml(label)} — competência fechada para ${r.fechadas.length} de ${r.total} fiscais
       <small>(${pct}%)</small></div>
       <div class="fech-progresso" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
 
@@ -443,7 +444,7 @@
     if (!r.aptas.length && !r.aguardando.length && r.total) {
       const prox = fechProxComp(comp.mes, comp.ano);
       const ativa = cache || fechCompetenciaGeral(_base.fiscais, _base.ultimos) || prox;
-      h += alerta('ok', `✅ <strong>${escHtml(label)}</strong> está fechado para todos os fiscais. Competência ativa: <strong>${escHtml(fechCompLabel(ativa))}</strong>.`)
+      h += alerta('ok', `Competência <strong>${escHtml(label)}</strong> fechada para todos os fiscais. Competência vigente: <strong>${escHtml(fechCompLabel(ativa))}</strong>.`)
         + `<div class="btn-group"><button class="btn btn-outline btn-sm" type="button" data-ir="${prox.mes}-${prox.ano}">Ver ${escHtml(fechCompLabel(prox))} →</button></div>`;
     } else {
       if (r.aptas.length) {
@@ -453,8 +454,8 @@
       }
       if (r.comPend.length) {
         h += alerta('warn',
-          `⏳ ${r.comPend.length} fiscal(is) com <strong>${r.pendLanc} lançamento(s) aguardando decisão</strong> (${formatPontos(r.pendPts)} pts): ${nomes(r.comPend)} — `
-          + `Se fechar agora, esses pontos ficam fora do PP. <a href="conferencia.html">Abrir Conferência</a>`);
+          `⏳ ${r.comPend.length} fiscal(is) com <strong>${r.pendLanc} lançamento(s) aguardando decisão</strong> (${formatPontos(r.pendPts)} pontos): ${nomes(r.comPend)}. `
+          + `Se a competência for fechada agora, essa pontuação não será computada no PP. <a href="conferencia.html">Abrir Conferência</a>`);
       }
       if (r.aguardando.length) {
         h += alerta('warn',
@@ -472,10 +473,10 @@
     const geral = fechCompetenciaGeral(_base.fiscais, _base.ultimos);
     if (geral) {
       const igual = cache && Number(cache.mes) === geral.mes && Number(cache.ano) === geral.ano;
-      h += `<div class="fech-sub" style="margin-top:10px">Competência geral (importações e telas): <strong>${escHtml(fechCompLabel(cache || geral))}</strong>`
+      h += `<div class="fech-sub" style="margin-top:10px">Competência vigente do sistema: <strong>${escHtml(fechCompLabel(cache || geral))}</strong>`
         + (igual ? ' — de acordo com os fechamentos.' :
-          ` — pelos fechamentos deveria ser <strong>${escHtml(fechCompLabel(geral))}</strong>. `
-          + `<button class="btn btn-outline btn-sm" id="btn-ajustar-geral" type="button">Ajustar</button>`)
+          ` — pelos fechamentos, deveria ser <strong>${escHtml(fechCompLabel(geral))}</strong>. `
+          + `<button class="btn btn-outline btn-sm" id="btn-ajustar-geral" type="button">Atualizar para ${escHtml(fechCompLabel(geral))}</button>`)
         + `</div>`;
     }
 
@@ -488,12 +489,14 @@
     }));
     document.getElementById('btn-fechar-restantes')?.addEventListener('click', () => fecharRestantes(r));
     document.getElementById('btn-ajustar-geral')?.addEventListener('click', async e => {
+      if (!confirm(`Atualizar a competência vigente do sistema para ${fechCompLabel(geral)}?\n\nEla passa a ser a competência padrão das importações e das telas.`)) return;
       e.target.disabled = true;
       try {
         await fechSincronizarCompetenciaGeral(_base);
         await carregarVisao(false);
       } catch (err) {
-        document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao ajustar: ' + escHtml(err.message));
+        document.getElementById('alert-area').innerHTML = alerta('danger', 'Não foi possível atualizar a competência vigente. Verifique a conexão e tente novamente.');
+        console.error('[Fechamento] competência vigente:', err);
       }
     });
 
@@ -556,7 +559,7 @@
     const p = l.pend, it = [];
     if (p.qtdEnviados)    it.push(`<span class="badge badge-enviado" title="Enviados aguardando homologação">⏳ ${p.qtdEnviados}${p.enviados ? ` · ${formatPontos(p.enviados)} pts` : ''}</span>`);
     if (p.qtdAutorizacao) it.push(`<span class="badge badge-pendente" title="Aguardando autorização de 3º fiscal">🔔 ${p.qtdAutorizacao}</span>`);
-    if (p.qtdRecusados)   it.push(`<span class="badge badge-recusado" title="Recusados">⚠️ ${p.qtdRecusados}</span>`);
+    if (p.qtdRecusados)   it.push(`<span class="badge badge-recusado" title="Devolvidos ao fiscal">↩️ ${p.qtdRecusados}</span>`);
     if (p.qtdRascunhos)   it.push(`<span class="badge badge-rascunho" title="Rascunhos não enviados">📝 ${p.qtdRascunhos}</span>`);
     return it.length ? `<div class="fech-pend">${it.join('')}</div>` : '—';
   }
@@ -591,11 +594,11 @@
     const comp = _visaoComp, label = fechCompLabel(comp);
     let msg = `Fechar ${label} para ${r.aptas.length} fiscal(is)?\n\n` + r.aptas.map(l => `• ${l.nome}`).join('\n');
     if (r.comPend.length) {
-      msg += `\n\n⚠️ ${r.pendLanc} lançamento(s) (${formatPontos(r.pendPts)} pts) ainda aguardam decisão e ficarão FORA do PP:\n`
-        + r.comPend.map(l => `• ${l.nome}: ${l.pend.qtdAguardando} lanç. (${formatPontos(l.pend.ptsAguardando)} pts)`).join('\n');
+      msg += `\n\n${r.pendLanc} lançamento(s) (${formatPontos(r.pendPts)} pontos) ainda aguardam decisão e não serão computados no PP:\n`
+        + r.comPend.map(l => `• ${l.nome}: ${l.pend.qtdAguardando} lançamento(s) (${formatPontos(l.pend.ptsAguardando)} pontos)`).join('\n');
     }
     if (r.aguardando.length) msg += `\n\n${r.aguardando.length} fiscal(is) com mês anterior aberto não serão fechados.`;
-    msg += `\n\nPN = 0 e sem observação. A competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
+    msg += `\n\nFechamento sem glosas e sem observações. A competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
     if (!confirm(msg)) return;
 
     const btn = document.getElementById('btn-fechar-restantes');
@@ -609,7 +612,8 @@
       alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, `fechada`, label))
         + avisoGeralHtml(res.competenciaGeral) + await limparPdfs360Mes(comp.mes, comp.ano);
     } catch (e) {
-      alertEl.innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
+      alertEl.innerHTML = alerta('danger', 'Não foi possível concluir o fechamento em lote. Verifique a conexão e tente novamente.');
+      console.error('[Fechamento] fechar em lote:', e);
     }
     window.scrollTo(0, 0);
     await carregarVisao(true);
@@ -634,7 +638,7 @@
     const comp = _visaoComp, label = fechCompLabel(comp);
     if (!r.reabriveis.length) return;
     if (!confirm(`Reabrir ${label} para ${r.reabriveis.length} fiscal(is)?\n\n` + r.reabriveis.map(l => `• ${l.nome}`).join('\n')
-      + `\n\nOs lançamentos fechados voltam a "aceito" e os fechamentos (com PN e observação) são removidos.`)) return;
+      + `\n\nOs lançamentos voltarão à situação “Homologado”; as glosas e observações dos fechamentos serão excluídas e os relatórios já emitidos perderão a validade. Esta ação não poderá ser desfeita.`)) return;
     const btn = document.getElementById('btn-reabrir-todos');
     const alertEl = document.getElementById('alert-area');
     btn.disabled = true;
@@ -645,7 +649,8 @@
       alertEl.innerHTML = alerta(res.erros.length || res.ignorados.length ? 'warn' : 'ok', relatorioLote(res, 'reaberta', label))
         + avisoGeralHtml(res.competenciaGeral);
     } catch (e) {
-      alertEl.innerHTML = alerta('danger', 'Erro ao reabrir: ' + escHtml(e.message));
+      alertEl.innerHTML = alerta('danger', 'Não foi possível concluir a reabertura em lote. Verifique a conexão e tente novamente.');
+      console.error('[Fechamento] reabrir em lote:', e);
     }
     btn.disabled = false;
     window.scrollTo(0, 0);
@@ -781,14 +786,14 @@
     const p = _linhaDet?.pend;
     if (!p) { el.innerHTML = ''; return; }
     const it = [];
-    if (p.qtdEnviados)    it.push(`⏳ ${p.qtdEnviados} enviado(s) aguardando homologação (${formatPontos(p.enviados)} pts)`);
-    if (p.qtdAutorizacao) it.push(`🔔 ${p.qtdAutorizacao} aguardando autorização de 3º fiscal (${formatPontos(p.autorizacao)} pts)`);
-    if (p.qtdRecusados)   it.push(`⚠️ ${p.qtdRecusados} recusado(s)`);
+    if (p.qtdEnviados)    it.push(`⏳ ${p.qtdEnviados} enviado(s) aguardando homologação (${formatPontos(p.enviados)} pontos)`);
+    if (p.qtdAutorizacao) it.push(`🔔 ${p.qtdAutorizacao} aguardando autorização (equipe com mais de dois fiscais; ${formatPontos(p.autorizacao)} pontos)`);
+    if (p.qtdRecusados)   it.push(`↩️ ${p.qtdRecusados} devolvido(s) ao fiscal`);
     if (p.qtdRascunhos)   it.push(`📝 ${p.qtdRascunhos} rascunho(s) não enviado(s)`);
-    if (!it.length) { el.innerHTML = alerta('ok', '✅ Nenhum lançamento aguardando decisão nesta competência.'); return; }
+    if (!it.length) { el.innerHTML = alerta('ok', 'Nenhum lançamento aguardando decisão nesta competência.'); return; }
     const conf = `<a href="${linkConferencia(_linhaDet.chave, document.getElementById('sel-mes').value, document.getElementById('sel-ano').value)}">Abrir na Conferência</a>`;
     el.innerHTML = alerta(p.qtdAguardando ? 'warn' : 'info',
-      `${it.join('<br>')}${p.qtdAguardando ? '<br><strong>Enviados e autorizações pendentes ficam fora do PP se fechar agora.</strong>' : ''} ${conf}`);
+      `${it.join('<br>')}${p.qtdAguardando ? '<br><strong>Lançamentos ainda não homologados não serão computados se a competência for fechada agora.</strong>' : ''} ${conf}`);
   }
 
   function mostrarJaFechado(rec) {
@@ -805,8 +810,8 @@
     const dt = rec.fechado_em?.toDate?.()?.toLocaleString('pt-BR') || '—';
     const por = rec.fechado_por_nome || rec.fechado_por || '—';
     document.getElementById('ja-fechado-banner').innerHTML =
-      alerta('info', `✅ Competência fechada em <strong>${dt}</strong> por <strong>${escHtml(por)}</strong>. Apuração: <strong>${rec.apuracao}%</strong>.`) +
-      `<div class="btn-group mt-2"><button class="btn btn-warn" id="btn-reabrir">🔓 Reabrir Competência</button></div>`;
+      alerta('info', `Competência fechada em <strong>${dt}</strong> por <strong>${escHtml(por)}</strong>. Percentual apurado: <strong>${rec.apuracao}%</strong>.`) +
+      `<div class="btn-group mt-2"><button class="btn btn-warn" id="btn-reabrir">🔓 Reabrir competência</button></div>`;
     document.getElementById('ja-fechado-banner').style.display = '';
     document.getElementById('admin-form-fields').style.display = 'none';
 
@@ -815,6 +820,7 @@
     if (rec.obs) {
       document.getElementById('rel-obs-section').style.display = '';
       document.getElementById('rel-obs-text').textContent = rec.obs;
+      numerarObsRelatorio();
     }
 
     document.getElementById('print-btn-wrap').style.display = 'flex';
@@ -843,9 +849,9 @@
     const tbodyAtiv = document.getElementById('tbody-ativ');
     tbodyAtiv.innerHTML = aceitas.length ? aceitas.map(m =>
       `<tr><td data-label="Data">${fmtData(m.data)}</td>
-       <td data-label="Tipo">${escHtml(m.tipo_nome||m.tipo_codigo||'—')}</td><td data-label="Descrição">${escHtml(descLanc(m)||'—')}${avisoPrazo(m)}</td>
+       <td data-label="Tipo de atividade">${escHtml(m.tipo_nome||m.tipo_codigo||'—')}</td><td data-label="Descrição">${escHtml(descLanc(m)||'—')}${avisoPrazo(m)}</td>
        <td data-label="Pontos" class="td-num">${formatPontos(m.pontos_homologado??m.pontos)}</td></tr>`
-    ).join('') : '<tr class="empty-row"><td colspan="4">Nenhuma atividade aceita</td></tr>';
+    ).join('') : '<tr class="empty-row"><td colspan="4">Nenhuma atividade homologada na competência.</td></tr>';
 
     document.getElementById('summary-wrap').style.display = '';
     if (_user.perfil === 'Administrador') {
@@ -854,14 +860,15 @@
 
     // Fill print report
     const nomeFiscal = _fiscalSel?.nome || document.getElementById('sel-fiscal').value;
-    document.getElementById('rel-comp').textContent = `Competência: ${MESES[mes-1]} / ${ano}`;
-    document.getElementById('rel-fiscal-nome').textContent = `Fiscal: ${nomeFiscal}`;
+    document.getElementById('rel-comp').textContent = `Competência: ${MESES[mes-1].toLowerCase()}/${ano}`;
+    const matFiscal = _fiscalSel?.matricula ? ` — Matrícula nº ${_fiscalSel.matricula}` : '';
+    document.getElementById('rel-fiscal-nome').textContent = `Autoridade sanitária: ${nomeFiscal}${matFiscal}`;
 
     document.getElementById('rel-pp').textContent    = formatPontos(_result.pp);
     document.getElementById('rel-pn').textContent    = formatPontos(_result.pn);
     document.getElementById('rel-pv').textContent    = formatPontos(_result.pv);
     document.getElementById('rel-pvlim').textContent = formatPontos(_result.pvLim);
-    document.getElementById('rel-bruto').textContent = _result.bruto.toFixed(2);
+    document.getElementById('rel-bruto').textContent = formatPontos(_result.bruto);
     document.getElementById('rel-apur').textContent  = `${_result.apuracao}%`;
 
     document.getElementById('rel-tbody-ativ').innerHTML = aceitas.length ? aceitas.map(m =>
@@ -869,7 +876,7 @@
        <td style="border:1px solid #ccc;padding:4px 7px">${escHtml(m.tipo_nome||m.tipo_codigo||'—')}</td>
        <td style="border:1px solid #ccc;padding:4px 7px">${escHtml(descLanc(m)||'—')}${avisoPrazo(m)}</td>
        <td style="border:1px solid #ccc;padding:4px 7px;text-align:right">${formatPontos(m.pontos_homologado??m.pontos)}</td></tr>`
-    ).join('') : '<tr><td colspan="4" style="padding:8px;text-align:center;color:#999">Sem atividades</td></tr>';
+    ).join('') : '<tr><td colspan="4" style="padding:8px;text-align:center;color:#999">Nenhuma atividade homologada na competência.</td></tr>';
 
     // Always reset the occurrences section before conditionally repopulating it,
     // so that switching to a different fiscal never leaves stale data visible.
@@ -879,13 +886,21 @@
     if (ocorrsAceitas.length) {
       document.getElementById('rel-ocorrs-section').style.display = '';
       document.getElementById('rel-tbody-ocorrs').innerHTML = [...ocorrsAceitas].sort((a, b) => (a.data_inicio || '').localeCompare(b.data_inicio || '')).map(o =>
-        `<tr><td style="border:1px solid #ccc;padding:4px 7px">${TIPO_LABELS[o.tipo]||o.tipo}</td>
-         <td style="border:1px solid #ccc;padding:4px 7px">${fmtData(o.data_inicio)}${o.data_fim?' — '+fmtData(o.data_fim):''}</td>
-         <td style="border:1px solid #ccc;padding:4px 7px">${o.obs_admin||o.descricao||'—'}</td></tr>`
+        `<tr><td style="border:1px solid #ccc;padding:4px 7px">${escHtml(rotuloAfastamento(o.tipo))}` +
+         (typeof dispositivoLegalOcorrencia === 'function' ? `<br><small style="color:#555">${escHtml(dispositivoLegalOcorrencia(o.tipo))}</small>` : '') + `</td>
+         <td style="border:1px solid #ccc;padding:4px 7px">${fmtData(o.data_inicio)}${o.data_fim?' a '+fmtData(o.data_fim):''}</td>
+         <td style="border:1px solid #ccc;padding:4px 7px">${escHtml(o.obs_admin||o.descricao||'—')}</td></tr>`
       ).join('');
     }
 
+    numerarObsRelatorio();
     document.getElementById('rel-dt-geracao').textContent = new Date().toLocaleString('pt-BR');
+  }
+
+  // "Observações da chefia" é a seção 4 quando há afastamentos (seção 3); senão, a 3.
+  function numerarObsRelatorio() {
+    const temAfast = document.getElementById('rel-ocorrs-section').style.display !== 'none';
+    document.getElementById('rel-obs-titulo').textContent = `${temAfast ? 4 : 3}. Observações da chefia`;
   }
 
   // Alerta destacado quando a competência ativa (geral) muda — fechar o último
@@ -910,7 +925,7 @@
     const ano  = Number(document.getElementById('sel-ano').value);
     const label = fechCompLabel({ mes, ano });
 
-    if (!confirm(`Reabrir a competência ${label} para ${_fiscalSel?.nome||fiscalEmail}?\n\nOs lançamentos fechados voltarão ao status "aceito" e o fechamento será removido.`)) return;
+    if (!confirm(`Reabrir a competência ${label} para ${_fiscalSel?.nome||fiscalEmail}?\n\nOs lançamentos voltarão à situação “Homologado”; as glosas e observações do fechamento serão excluídas e o relatório já emitido perderá a validade. Esta ação não poderá ser desfeita.`)) return;
 
     try {
       const r = await reabrirCompetenciaFiscal(_fiscalSel || { email: fiscalEmail }, mes, ano);
@@ -929,7 +944,8 @@
         : alerta('info', `A competência <strong>${escHtml(label)}</strong> já não estava fechada.`);
       window.scrollTo(0, 0);
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao reabrir: ' + escHtml(e.message));
+      document.getElementById('alert-area').innerHTML = alerta('danger', 'Não foi possível reabrir a competência. Verifique a conexão e tente novamente.');
+      console.error('[Fechamento] reabrir:', e);
     }
   }
 
@@ -944,7 +960,7 @@
 
     let msg = `Fechar a competência ${label} para ${_fiscalSel?.nome||fiscalEmail}?`;
     if (p && p.qtdAguardando) {
-      msg += `\n\n⚠️ ${p.qtdAguardando} lançamento(s) (${formatPontos(p.ptsAguardando)} pts) ainda aguardam decisão e ficarão FORA do PP.`;
+      msg += `\n\n${p.qtdAguardando} lançamento(s) (${formatPontos(p.ptsAguardando)} pontos) ainda aguardam decisão e não serão computados no PP se a competência for fechada agora.`;
     }
     msg += `\n\nA competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
     if (!confirm(msg)) return;
@@ -965,10 +981,11 @@
       const extra = await aposAlterarFechamento();
       await loadFechamento();
       const pdfs = await limparPdfs360Mes(mes, ano);
-      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada! <strong>Apuração: ${_result.apuracao}%</strong>. Clique em "Imprimir" para salvar o relatório.`) + extra + pdfs;
+      document.getElementById('alert-area').innerHTML = alerta('ok', `Competência fechada. <strong>Percentual apurado: ${_result.apuracao}%</strong>. Use “Imprimir / Salvar PDF” para emitir o relatório.`) + extra + pdfs;
       window.scrollTo(0, 0);
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao fechar: ' + escHtml(e.message));
+      document.getElementById('alert-area').innerHTML = alerta('danger', 'Não foi possível fechar a competência. Verifique a conexão e tente novamente.');
+      console.error('[Fechamento] fechar:', e);
     }
   }
 

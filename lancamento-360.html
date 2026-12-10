@@ -306,7 +306,9 @@
     $('cnae-sugestoes').innerHTML = ativ === null
       ? '⚠️ Não foi possível carregar as atividades cadastradas — escolha o regulado de novo em instantes.'
       : ativ.length
-      ? `As opções são as ${ativ.length === 1 ? 'a única atividade' : ativ.length + ' atividades'} do cadastro deste regulado no CVS — só elas são aceitas.`
+      ? (ativ.length === 1
+        ? 'A opção é a única atividade do cadastro deste regulado no CVS — somente ela é aceita.'
+        : `As opções são as ${ativ.length} atividades do cadastro deste regulado no CVS — somente elas são aceitas.`)
       : 'Este regulado não tem atividade cadastrada no CVS: digite o CNAE (vale qualquer um da tabela de competência).';
     agendarCalculo();
   }
@@ -892,8 +894,9 @@
         `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da chefia.`;
       if (dur > 1) msg += `<br>🔁 Inspeção com ${escHtml(execTxt(dur))}: cada lançamento foi registrado nos ${dur} dias de inspeção (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
-        msg += `<br>🔒 ${r.preservados.length} lançamento(s) já ${[...new Set(r.preservados.map(p => p.status))].join('/')} ` +
-          'já conferidos ficaram como estavam.';
+        const rotSit = { aceito: 'homologado', homologado: 'homologado', recusado: 'devolvido', fechado: 'com competência fechada' };
+        const sits = [...new Set(r.preservados.map(p => rotSit[p.status] || 'conferido'))].join(' ou ');
+        msg += `<br>🔒 ${r.preservados.length} lançamento(s) já conferido(s) pela chefia (${sits}) foram mantidos sem alteração.`;
       }
       let tipoAlerta = 'ok';
       if (_terceiroAuto && temTerceiro && !semLiberacao) {

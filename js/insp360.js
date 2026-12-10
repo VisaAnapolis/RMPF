@@ -529,9 +529,9 @@
     return null;
   }
   function msgDuplicada360(o) {
-    const quem = o.criado_por || o.alterado_por || '';
-    return `Esta inspeção já foi lançada no 360 (nº ${o.numero}${quem ? ', por ' + quem : ''}): ` +
-      'mesmo regulado, data, documento e nº do documento. Para corrigir, use "Editar" nela em vez de lançar de novo.';
+    // Só o nº da inspeção: o autor gravado é o e-mail, que não deve aparecer na tela.
+    return `Esta inspeção já consta no 360 (nº ${o.numero}): mesmo regulado, data, documento e nº do documento. ` +
+      'Para corrigi-la, use "Editar" na inspeção já registrada, em vez de lançá-la novamente.';
   }
 
   // `herdarAutorizacao` (padrão true): as repetições 2..N do 3º fiscal herdam a
@@ -706,7 +706,8 @@
       const atual = await window.db_getManualPorId(id);
       if (!atual) continue;
       if (ehTravado(atual)) {
-        throw new Error(`O lançamento de ${atual.fiscal_nome || atual.fiscal_email} já foi conferido pela chefia (${atual.status}), então a inspeção fica registrada. Se precisar de ajuste, fale com a chefia.`);
+        const rotSit = { aceito: 'homologado', homologado: 'homologado', recusado: 'devolvido', fechado: 'competência fechada' };
+        throw new Error(`O lançamento de ${atual.fiscal_nome || 'um dos fiscais da equipe'} já foi conferido pela chefia (${rotSit[atual.status] || 'conferido'}); por isso, a inspeção não pode ser excluída. Em caso de dúvida, procure a gerência.`);
       }
       ids.push(id);
     }
