@@ -83,7 +83,7 @@
       </div>
 
       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
-        ⚠️ <strong>Atenção:</strong> Esta operação altera diretamente o Firestore em produção.
+        ⚠️ <strong>Atenção:</strong> Esta operação altera diretamente registros oficiais.
         O escopo é <strong>por fiscal</strong>: o plantão de um fiscal só zera as vistorias dele.
         Vistorias já <strong>homologadas</strong> (<code>aceito</code>/<code>fechado</code>) são
         <strong>ignoradas</strong> e apenas reportadas no log. Vistorias com
@@ -250,7 +250,7 @@
           log(`[ZERAR] ${m.id}  ${nomeCurto(m.fiscal_nome)}  ${fmtData(m.data)}  pontos: ${motivo}`, 'log-ok');
           afetados++;
         } else {
-          log(`[SKIP]  ${m.id}  ${nomeCurto(m.fiscal_nome)}  ${fmtData(m.data)}  → ${motivo}`, 'log-skip');
+          log(`[IGNORADO]  ${m.id}  ${nomeCurto(m.fiscal_nome)}  ${fmtData(m.data)}  → ${motivo}`, 'log-skip');
           skip++;
         }
       }
@@ -262,7 +262,7 @@
 
       if (afetados > 0) {
         document.getElementById('btn-executar').style.display = 'inline-flex';
-        log(`\n[INFO] ${afetados} vistoria(s) serão zeradas. Clique em "Executar Correção" para confirmar.`, 'log-info');
+        log(`\n[INFO] ${afetados} vistoria(s) terá(ão) a pontuação zerada. Clique em "Executar Correção" para confirmar.`, 'log-info');
       } else {
         log('\n[INFO] Nenhuma vistoria a zerar.', 'log-info');
       }
@@ -295,7 +295,7 @@
       for (const m of alvos) {
         const { acao, motivo } = classificar(m);
         if (acao === 'skip') {
-          log(`[SKIP]  ${m.id}  → ${motivo}`, 'log-skip');
+          log(`[IGNORADO]  ${m.id}  → ${motivo}`, 'log-skip');
           skip++;
           continue;
         }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Diagnóstico do Lançamento manual do 360 — RMPF</title>
+  <title>Diagnóstico do Lançamento 360 — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
   <meta name="theme-color" content="#1565c0">
@@ -41,12 +41,12 @@
   <header class="app-header nao-imprimir">
     <div>
       <div class="logo-text">🏛️ RMPF</div>
-      <div class="logo-sub">Diagnóstico do Lançamento manual do 360</div>
+      <div class="logo-sub">Diagnóstico do Lançamento 360</div>
     </div>
   </header>
   <main class="app-main">
     <div class="page-header">
-      <h1 class="page-title">🩺 Diagnóstico do Lançamento manual do 360</h1>
+      <h1 class="page-title">🩺 Diagnóstico do Lançamento 360</h1>
       <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
         Mostra, para cada inspeção digitada no 360, <strong>o que foi gravado</strong> e <strong>por quê</strong>:
         quantos lançamentos ela gerou (um por fiscal do 360 × CNAE, como a importação do CVS), se os
@@ -214,7 +214,7 @@
         <td>${escHtml(l.visa_cnae || '—')}<br><span class="d360-meta">${escHtml(String((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(l) : l.descricao) || '').replace(/^CNAE [^—]+— /, ''))}</span></td>
         <td>${escHtml(l.cnae_origem || '—')}</td>
         <td>${escHtml(l.complexidade || '—')}</td>
-        <td class="num">${pts(l.pontos)}${l.pontos_nominal != null && Number(l.pontos_nominal) !== Number(l.pontos) ? `<br><span class="d360-meta">nominal ${pts(l.pontos_nominal)}</span>` : ''}</td>
+        <td class="num">${pts(l.pontos)}${l.pontos_nominal != null && Number(l.pontos_nominal) !== Number(l.pontos) ? `<br><span class="d360-meta">referência ${pts(l.pontos_nominal)}</span>` : ''}</td>
         <td>${badge(l.status)}${l.pontos_homologado != null ? `<br><span class="d360-meta">hom. ${pts(l.pontos_homologado)}</span>` : ''}</td>
         <td>${fmtTs(l.created_at)}${Number(l.revisao_fiscal) ? `<br><span class="d360-meta">✏️ rev. ${Number(l.revisao_fiscal)}</span>` : ''}</td>
       </tr>`).join('');
@@ -289,7 +289,8 @@
         <td>${f.pendentes ? `<span style="color:#58a6ff;font-weight:600">⏳ ${pts(f.pendentes)}</span><br><span class="d360-meta">3º fiscal — 🔔 Autorizar na Conferência</span>` : '—'}</td></tr>`).join('')}</tbody></table></div>
       <p class="d360-meta" style="margin-top:6px">"Enviados" não inclui o 3º fiscal em diante enquanto pendente: os pontos
       dele existem e passam a contar depois do "🔔 Autorizar" na Conferência (vale para todos os pendentes da inspeção).</p>
-      <p class="d360-meta" style="margin-top:8px">"Nominal" = pontuação sem as regras do dia (plantão, OPF, ocorrência).
+      <p class="d360-meta" style="margin-top:8px">"Referência" = pontuação sem as regras do dia (plantão, escala, relatório de alta,
+      ocorrência; operação fiscal só quando a não cumulatividade com a inspeção estiver ativada na Parametrização).
       LAN-07 refaz as regras do dia com os lançamentos, a escala e as ocorrências de hoje de cada fiscal.
       O recálculo usa a tabela de CNAE de hoje.</p>`;
     $('btn-copiar').addEventListener('click', async () => {
@@ -373,7 +374,7 @@
       const mostrar = $('f-so-alerta').checked ? itens.filter(i => i.d.nivelMax !== 'ok') : itens;
       $('lista').innerHTML = mostrar.length
         ? `<div class="card">${mostrar.map(i => renderInsp(i.insp, i.lancs, i.d)).join('')}</div>`
-        : '<div class="card">Nenhuma inspeção com alerta. 🎉</div>';
+        : '<div class="card">Nenhuma inconsistência encontrada.</div>';
       $('status').textContent = `Concluído: ${insps.length} inspeção(ões) — ${new Date().toLocaleTimeString('pt-BR')}.`;
     } catch (e) {
       console.error(e);

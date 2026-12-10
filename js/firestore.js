@@ -1043,7 +1043,7 @@ async function db_validateDeadlineReleaseDate(dataISO) {
  */
 async function fetchGitHubCSV(filePath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/contents/${filePath}`;
 
   const controller = new AbortController();
@@ -1066,7 +1066,7 @@ async function fetchGitHubCSV(filePath) {
     clearTimeout(timeoutId);
   }
 
-  if (resp.status === 401) throw new Error('Token do GitHub inválido ou expirado. Atualize-o em Parametrização → 🔑 Token do GitHub.');
+  if (resp.status === 401) throw new Error('Token do GitHub inválido ou expirado. Atualize-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   if (resp.status === 403) throw new Error('Acesso negado ao repositório VISA. Verifique as permissões do token do GitHub.');
   if (resp.status === 404) return null;
   if (!resp.ok) throw new Error('Não foi possível acessar o arquivo do repositório VISA: HTTP ' + resp.status);
@@ -1082,7 +1082,7 @@ async function fetchGitHubCSV(filePath) {
  */
 async function fetchGitHubFileCommitSha(filePath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/commits?path=${encodeURIComponent(filePath)}&per_page=1`;
 
   const controller = new AbortController();
@@ -1124,7 +1124,7 @@ async function fetchGitHubFileCommitSha(filePath) {
  */
 async function fetchGitHubDirBlobShas(dirPath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/contents/${dirPath}`;
 
   const controller = new AbortController();

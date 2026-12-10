@@ -1345,11 +1345,11 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
     // nacionais (fixos e móveis), nunca para "sem feriado nenhum".
     const feriadosSet = await window.carregarFeriadosMunicipais();
 
-    onProgress('🔄 Buscando CSV de inspeções do VISA...', 'info');
+    onProgress('🔄 Obtendo a base de inspeções do CVS…', 'info');
 
     const text = await window.fetchGitHubCSV('data/inspecoes.csv');
     if (text === null) {
-      onProgress('❌ Arquivo data/inspecoes.csv não encontrado no repositório VISA. Verifique se o arquivo existe.', 'danger');
+      onProgress('❌ Base de inspeções do CVS indisponível (arquivo inspecoes.csv não encontrado no repositório do APP VISA).', 'danger');
       return { criados: 0, atualizados: 0, ignorados: 0, excluidos: 0, erros: 0 };
     }
 
@@ -1884,11 +1884,11 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         regraAreaAtiva: regraAreaAlimentacaoAtiva,
         resolverArea: () => resolverAreaRegulado(codigoRegulado),
         onCnaeSemCompetencia: (cnaeExtra) => onProgress(
-          `⚠️ CONTROLE ${controleVisa}: CNAE extra ${cnaeExtra} sem competência no cnae.csv — ignorado.`, 'warn'),
+          `⚠️ Controle nº ${controleVisa}: CNAE extra ${cnaeExtra} sem competência no cnae.csv — ignorado.`, 'warn'),
       });
       if (alvos.length === 0) {
         ignorados++;
-        onProgress(`⚠️ CONTROLE ${controleVisa}: regulado ${codigoRegulado || '—'} sem CNAE de competência, ignorado.`, 'warn');
+        onProgress(`⚠️ Controle nº ${controleVisa}: regulado ${codigoRegulado || '—'} sem CNAE de competência, ignorado.`, 'warn');
         continue;
       }
 
@@ -1919,7 +1919,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               ? await _sincronizarInformativos(legacy, dadosDocumentoDaRodada.get(controleVisa))
               : false;
             if (!_sincLegado) ignorados++;
-            onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: já homologado (legado), preservado.`, 'warn');
+            onProgress(`⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: já homologado (legado), preservado.`, 'warn');
             continue;
           }
         } catch (_) { /* sem registro legado — segue para a expansão normal */ }
@@ -1963,7 +1963,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               plantaoFiscalOS: motivoOSNorm === 'PLANTAO FISCAL',
               estadoPontos, alvo,
               onZerada: (sufixo) => onProgress(
-                `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: vistoria zerada — ${sufixo}.`, 'warn'),
+                `⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: vistoria zerada — ${sufixo}.`, 'warn'),
             });
             const pontosFiscal = _regraDia.pontosFiscal;
             const zeradoMotivo = _regraDia.zeradoMotivo;
@@ -1982,7 +1982,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               if (_dataCobertaOcorrVisa(dataISO, ocorrAceitas)) {
                 ignorados++;
                 onProgress(
-                  `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: dia ${dataISO} coberto por ` +
+                  `⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: dia ${fmtData(dataISO)} coberto por ` +
                   `ocorrência aceita. Importação ignorada.`,
                   'warn'
                 );
@@ -2055,7 +2055,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               // Mês fechado é intocável: nem comparado, nem sinalizado.
               if (existing.status === 'fechado') {
                 ignorados++;
-                onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: competência fechada, ignorado.`, 'warn');
+                onProgress(`⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: competência fechada, ignorado.`, 'warn');
                 continue;
               }
               const updateData = _montarUpdateData();
@@ -2087,7 +2087,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                         recusa_alterado_em: new Date().toISOString(),
                       });
                       onProgress(
-                        `⛔ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: alterado no WCVS DEPOIS da ` +
+                        `⛔ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: alterado no CVS depois da ` +
                         `recusa (${_diffRec.map(d => d.label).join(', ')}) — recusa mantida, alerta sinalizado.`, 'warn');
                       // Só quando a marca muda: repetir o aviso a cada rodada da
                       // importação (~10 min) transformaria o alerta em ruído.
@@ -2107,7 +2107,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                       recusa_alterado_em: null,
                     });
                     onProgress(
-                      `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção voltou ao que era na ` +
+                      `✅ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção voltou ao que era na ` +
                       `recusa — alerta de alteração removido.`, 'info');
                   }
                 }
@@ -2119,7 +2119,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                   data: dataISO, status_atual: existing.status, alterado: _recusaAlterada,
                 });
                 if (!_recusaAlterada) {
-                  onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: recusado pelo gestor — preservado. Reavaliação apenas pela Conferência.`, 'warn');
+                  onProgress(`⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: devolvido pela gerência — preservado. Reavaliação apenas pela Conferência.`, 'warn');
                 }
                 continue;
               }
@@ -2159,11 +2159,11 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                   controle: controleVisa, fiscal: emailFiscal, cnae: alvo.cnae, data: dataISO,
                   status_atual: existing.status,
                   motivo: 'Operação fiscal do dia convertida em Serviços técnicos: pontuação devida (' +
-                          updateData.pontos + ' pt) gravada e homologada (correção da transição 360)',
+                          updateData.pontos + ' pontos) gravada e homologada (correção da transição 360)',
                 });
                 onProgress(
-                  `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: operação fiscal do dia virou ` +
-                  `Serviços técnicos — vistoria homologada com ${updateData.pontos} pt.`, 'info');
+                  `✅ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: operação fiscal do dia virou ` +
+                  `Serviços técnicos — vistoria homologada com ${updateData.pontos} pontos.`, 'info');
               } else if (_homologado) {
                 const _diff = visaDiffOrigem(existing, updateData);
                 if (!_diff.length) {
@@ -2194,7 +2194,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 if (fontesIncompletas) {
                   ignorados++;
                   onProgress(
-                    `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: divergência detectada, mas ` +
+                    `⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: divergência detectada, mas ` +
                     `os CSVs de apoio falharam nesta rodada. Homologação mantida por segurança.`, 'warn');
                   continue;
                 }
@@ -2216,7 +2216,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                   status_atual: existing.status, tipo: _tipoReab, diff: _diff,
                 });
                 onProgress(
-                  `🔄 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: alterado na origem depois de ` +
+                  `🔄 Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: alterado na origem depois de ` +
                   `homologado (${_diff.map(d => d.label).join(', ')}) — reaberto para nova conferência.`, 'warn');
               } else if (existing.reaberto_tipo) {
                 // Reaparecendo no CSV / voltando a bater: some a marca de reabertura.
@@ -2267,14 +2267,14 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                     ? window.MOTIVO_EQUIPE_ALTERADA
                     : MOTIVO_PENDENCIA_CVS;
                   onProgress(_equipeMudou
-                    ? `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: equipe alterada no WCVS depois da autorização — volta a pendente.`
-                    : `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
+                    ? `⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: equipe alterada no CVS depois da autorização — volta a pendente.`
+                    : `⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
                 } else if (existing.status === 'pendente') {
                   updateData.status = 'enviado';
                   updateData.motivo_pendencia = null;
                   onProgress(liberadoAuto
-                    ? `🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: 3º fiscal liberado automaticamente (Parametrização), restaurado para enviado.`
-                    : `✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
+                    ? `🔓 Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: 3º fiscal liberado automaticamente (Parametrização), restaurado para enviado.`
+                    : `✅ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: autorização de fiscais confirmada, restaurado para enviado.`, 'info');
                 }
               } else if (existing.status === 'pendente') {
                 // Fiscal1 e Fiscal2 nunca dependem de autorização. Se o
@@ -2286,7 +2286,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 // sempre — inclusive com o texto de uma versão antiga.
                 updateData.status = 'enviado';
                 updateData.motivo_pendencia = null;
-                onProgress(`✅ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: não é mais terceiro fiscal, pendência removida.`, 'info');
+                onProgress(`✅ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: não é mais terceiro fiscal, pendência removida.`, 'info');
               }
               await escrever.upsert(controleVisa, emailFiscal, updateData, existing.id, false, alvo.cnae);
               _aplicarManualNoMapaPontosVisa(estadoPontos.byDia, existing, -1);
@@ -2300,7 +2300,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               const fechamento = await window.db_getFechamento(emailFiscal, mes, ano);
               if (fechamento) {
                 ignorados++;
-                onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: competência fechada, ignorado.`, 'warn');
+                onProgress(`⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: competência fechada, ignorado.`, 'warn');
                 continue;
               }
               // Determinar status inicial considerando autorização de mais de dois fiscais
@@ -2310,11 +2310,11 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
               if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap) && _terceiroAuto) {
                 // Liberação automática (Parametrização): entra enviado, já autorizado.
                 marcaAutoNovo = _marcaTerceiroAuto(nomesParticipantes);
-                onProgress(`🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais, liberado automaticamente (Parametrização).`, 'info');
+                onProgress(`🔓 Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais, liberado automaticamente (Parametrização).`, 'info');
               } else if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
                 statusInicial = 'pendente';
                 motivoPendencia = MOTIVO_PENDENCIA_CVS;
-                onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
+                onProgress(`⚠️ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
               }
               const _duplaReducaoVisCreate = alvo.qtd_fiscais != null;
               anota('criar', {
@@ -2369,7 +2369,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
             }
           } catch(e) {
             erros++;
-            onProgress('🚨 Erro CONTROLE ' + controleVisa + ': ' + e.message, 'danger');
+            onProgress('🚨 Erro no controle nº ' + controleVisa + ': ' + e.message, 'danger');
           }
         }
       }
@@ -2434,7 +2434,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         if (reclassificado && (homologado || jaSinalizadoReclass)) {
           if (fontesIncompletas) {
             onProgress(
-              `⚠️ CONTROLE ${m.visa_controle} — CNAE ${m.visa_cnae} ausente do CSV, mas os arquivos ` +
+              `⚠️ Controle nº ${m.visa_controle} — CNAE ${m.visa_cnae} ausente do CSV, mas os arquivos ` +
               `de apoio falharam nesta rodada. Homologação mantida por segurança.`, 'warn');
             continue;
           }
@@ -2474,9 +2474,9 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                       (destinoDecidido ? ' (destino já apreciado — sem alerta)' : ''),
             });
             onProgress(
-              `🔁 CONTROLE ${m.visa_controle} — CNAE ${m.visa_cnae} reclassificado no WCVS: ` +
+              `🔁 Controle nº ${m.visa_controle} — CNAE ${m.visa_cnae} reclassificado no CVS: ` +
               `homologação migrada para o CNAE ${destino.visa_cnae} ` +
-              `(${destino.pontos == null ? '—' : destino.pontos} pt) e versão antiga removida.`, 'warn');
+              `(${destino.pontos == null ? '—' : destino.pontos} pontos) e versão antiga excluída.`, 'warn');
             continue;
           }
           // Sem destino (CNAE atual sem competência ou fora do teto de 48): nada
@@ -2498,7 +2498,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
           // fica visível, zerado, aguardando decisão do administrador.
           if (fontesIncompletas) {
             onProgress(
-              `⚠️ CONTROLE ${m.visa_controle} — ausente do CSV, mas os arquivos de apoio falharam ` +
+              `⚠️ Controle nº ${m.visa_controle} — ausente do CSV, mas os arquivos de apoio falharam ` +
               `nesta rodada. Homologação mantida por segurança.`, 'warn');
             continue;
           }
@@ -2530,13 +2530,13 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
           });
           onProgress(
             reclassificado
-              ? `🔄 CONTROLE ${m.visa_controle} — CNAE ${m.visa_cnae} reclassificado no WCVS: versão ` +
+              ? `🔄 Controle nº ${m.visa_controle} — CNAE ${m.visa_cnae} reclassificado no CVS: versão ` +
                 `antiga zerada (o lançamento atual da inspeção segue valendo).`
               : (fiscalRemovido
-                  ? `🔄 CONTROLE ${m.visa_controle} — ${nomeCurto(m.fiscal_nome || m.fiscal_email || '')} ` +
-                    `não consta mais entre os participantes da inspeção no WCVS: pontuação zerada e ` +
+                  ? `🔄 Controle nº ${m.visa_controle} — ${nomeCurto(m.fiscal_nome || m.fiscal_email || '')} ` +
+                    `não consta mais entre os participantes da inspeção no CVS: pontuação zerada e ` +
                     `devolvido à conferência.`
-                  : `🔄 CONTROLE ${m.visa_controle} — homologado, mas alterado no WCVS depois disso (data do ` +
+                  : `🔄 Controle nº ${m.visa_controle} — homologado, mas alterado no CVS depois disso (data do ` +
                     `documento fora desta competência): pontuação zerada e devolvido à conferência.`), 'warn');
         } else {
           await escrever.remover(m.id);
@@ -2545,7 +2545,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
             controle: m.visa_controle, fiscal: m.fiscal_email, cnae: m.visa_cnae,
             data: m.data, status_atual: m.status,
           });
-          onProgress(`🗑️ CONTROLE ${m.visa_controle} — não encontrado no CSV, lançamento excluído.`, 'info');
+          onProgress(`🗑️ Controle nº ${m.visa_controle} — não encontrado no CSV, lançamento excluído.`, 'info');
         }
       }
     } catch(e) {
@@ -2619,7 +2619,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
     }
     if (migrados) {
       onProgress(
-        `🔁 ${migrados} lançamento(s) com CNAE reclassificado no WCVS: a homologação passou para o ` +
+        `🔁 ${migrados} lançamento(s) com CNAE reclassificado no CVS: a homologação passou para o ` +
         `lançamento do CNAE atual (com a pontuação dele) e a versão antiga foi removida — o ` +
         `administrador vê o alerta na própria linha que vai homologar.`, 'warn');
     }

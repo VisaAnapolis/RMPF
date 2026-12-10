@@ -108,9 +108,288 @@
       <a class="btn btn-primary" href="fechamento.html">🔒 Abrir Fechamento</a>
     </div>
 
+    <!-- ── Importação VISA (o SIM foi aposentado na v1.59.0) ── -->
+    <div class="card" id="card-import-visa-sim">
+      <div class="card-title">📥 Importação VISA</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        A importação é automática, logo após cada envio do CVS: às 8h25, 10h25, 12h25, 14h25, 16h25
+        e 18h25 nos dias úteis e à 1h25 todos os dias. Nesta seção é possível importar manualmente as inspeções do CVS para todos os fiscais
+        em uma competência específica, ou apagar os lançamentos importados do VISA de um mês.
+        Lançamentos realizados pelos próprios fiscais <strong>não são apagados</strong>, nem os antigos
+        do SIM (aposentado), que ficam como histórico.
+      </p>
+      <div class="form-row cols-2" style="max-width:320px;margin-bottom:14px">
+        <div class="form-group">
+          <label class="form-label" for="import-param-mes">Mês</label>
+          <select class="form-control" id="import-param-mes"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="import-param-ano">Ano</label>
+          <select class="form-control" id="import-param-ano"></select>
+        </div>
+      </div>
+      <div class="btn-group" style="flex-wrap:wrap">
+        <button class="btn btn-outline" id="param-btn-import-visa-todos" type="button">
+          📥 Importar Todos os Fiscais
+        </button>
+        <button class="btn btn-outline" id="param-btn-auditar-visa" type="button"
+                title="Simula a importação e mostra as divergências entre a base do CVS e os lançamentos, sem gravar alterações">
+          🔍 Auditar Divergências (simulação)
+        </button>
+        <button class="btn btn-outline" id="param-btn-apagar-todos" type="button"
+                style="color:var(--verm);border-color:var(--verm)"
+                title="Excluir os lançamentos importados do CVS no mês — os lançamentos dos fiscais e os antigos do SIM não são excluídos">
+          🗑️ Excluir lançamentos importados do CVS
+        </button>
+      </div>
+      <!-- Situação da importação automática (app_config/import_state): última
+           verificação do workflow agendado auto-import-visa.yml e última importação. -->
+      <div id="param-import-auto-status" class="form-hint" style="margin-top:12px"></div>
+      <div id="param-auditoria-visa" style="margin-top:12px"></div>
+      <div id="param-import-visa-log" style="margin-top:12px"></div>
+      <div id="param-import-progress-wrap" class="progress-wrap" style="display:none">
+        <div class="progress-header">
+          <span class="progress-label" id="param-import-progress-label">Processando…</span>
+          <span class="progress-pct" id="param-import-progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="param-import-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Prazo de Lançamentos Fiscais ── -->
+    <div class="card" id="card-deadline">
+      <div class="card-title">⏰ Prazo de Lançamentos Fiscais</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Defina o número máximo de dias permitidos para que os fiscais efetuem lançamentos retroativos.
+        <strong>Não se aplica a lançamentos importados do CVS nem a ocorrências.</strong>
+        <br><br>
+        <strong>Exemplo:</strong> Se o prazo é 7 dias e hoje é 10/06, o fiscal pode lançar atividades a partir de 03/06.
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label required" for="deadline-dias">Prazo (dias)</label>
+          <input type="number" class="form-control" id="deadline-dias" min="0" max="365" value="7">
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="deadline-ativo" checked style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-deadline" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="deadline-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Produtividade — Fiscais de 30 Horas ── -->
+    <div class="card" id="card-fiscais-30h">
+      <div class="card-title">📊 Produtividade — Fiscais de 30 Horas</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Fiscais com carga horária de 30h semanais têm direito a pontuação proporcionalmente maior
+        por atividade (fator 40/30). Quando <strong>ativo</strong>, o campo "Pontuação a homologar" na
+        homologação (<code>conferencia.html</code>) já é pré-preenchido com o valor calculado para
+        os fiscais da lista fixa do sistema — a gerência ainda pode revisar e editar antes de deferir.
+      </p>
+
+      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <strong style="color:#7c5800">⚠️ Alcance da regra</strong>
+        <ul style="margin:6px 0 0;font-size:.85rem;color:#7c5800;padding-left:18px">
+          <li>O fator vale para a <strong>pontuação por atividade</strong> na homologação. Ele
+              <strong>não incide</strong> sobre o rateio das ocorrências (férias, licenças, afastamentos):
+              ali os 1000 pontos distribuídos já são o <strong>teto mensal</strong>, não uma pontuação por
+              atividade — multiplicá-los faria um mês inteiro de afastamento estourar o teto e ser cortado
+              de volta na apuração.</li>
+          <li>A mudança <strong>não é retroativa</strong>. Lançamentos já criados mantêm a pontuação
+              gravada no momento em que foram gerados. Para regravar uma competência passada, use
+              <strong>📌 Converter Ocorrências Aceitas em Pontos</strong> (acima) ou o workflow
+              <em>Backfill — Pontos de Ocorrência</em>.</li>
+        </ul>
+      </div>
+
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="fiscais-30h-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-fiscais-30h" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="fiscais-30h-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Produtividade — Pontuação por Área (Alimentos Alta Complexidade) ── -->
+    <div class="card" id="card-visa-area-alimentacao">
+      <div class="card-title">📐 Produtividade — Pontuação por Área (Alimentos Alta Complexidade)</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Na importação dos CSVs de inspeções do VISA, os CNAEs de <strong>alta complexidade</strong>
+        da área de <strong>alimentos</strong> (equipes IA/AG) têm a pontuação reduzida conforme a
+        metragem do regulado (<code>taxa.csv</code>): ≤ 100 m² → 8 pts | &gt; 100 e &lt; 400 m² → 16 pts |
+        ≥ 400 m² ou sem área cadastrada → 48 pts. Quando <strong>inativo</strong>, a regra é ignorada e
+        esses CNAEs pontuam 48 fixo, como qualquer alta complexidade (Item 1 do Anexo VII).
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="visa-area-alimentacao-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-visa-area-alimentacao" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="visa-area-alimentacao-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Alerta — Enquadramento Indicado pelo Fiscal (CNAE 9999-9/99) ── -->
+    <div class="card" id="card-cnae-alta-alerta">
+      <div class="card-title">🔷 Alerta — Enquadramento Indicado pelo Fiscal (CNAE 9999-9/99)</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Inspeções importadas do VISA com o CNAE <strong>9999-9/99</strong> (<em>Atividades de
+        Alta Complexidade</em> — enquadramento indicado pelo próprio fiscal no CVS) exibem um
+        ícone azul de alerta na coluna Complexidade em <code>meus-lancamentos.html</code> e
+        <code>conferencia.html</code>, orientando a análise do enquadramento na homologação.
+        Quando <strong>inativo</strong>, o ícone deixa de ser exibido nas duas telas.
+        <strong>Não afeta a pontuação</strong> — o CNAE continua valendo como qualquer alta
+        complexidade.
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="cnae-alta-alerta-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-cnae-alta-alerta" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="cnae-alta-alerta-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Operação Fiscal × Inspeção no mesmo dia (RN-NCU-010) ── -->
+    <div class="card" id="card-opf-vistoria">
+      <div class="card-title">🚓 Produtividade — Operação Fiscal e Inspeção no Mesmo Dia</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Quando <strong>ativo</strong> (padrão — decisão da gerência de dez/2026, RN-NCU-010), a
+        <strong>operação fiscal (OPF)</strong> e a <strong>inspeção</strong> do mesmo dia <strong>acumulam</strong>:
+        a OPF não zera a vistoria e a vistoria não impede lançar OPF. Quando <strong>inativo</strong>, volta a
+        regra do <strong>item 18 do Anexo VII</strong>: a OPF manual zera as vistorias do dia e não se lança
+        OPF em dia que já tem vistoria.
+      </p>
+      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
+        Vale para a importação do CVS, o Lançamento manual do 360, a revalidação do mês, a
+        homologação (Conferência) e o Lançar Atividade. Lançamentos não homologados se ajustam na próxima
+        importação/revalidação; os <strong>já homologados não mudam sozinhos</strong>. Plantão fiscal e
+        relatório técnico de alta seguem zerando a vistoria do dia, como sempre.
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="opf-vistoria-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo (acumulam)
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-opf-vistoria" type="button">💾 Salvar Configuração</button>
+      </div>
+      <div id="opf-vistoria-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Inspeção com mais de dois fiscais — Liberação automática ── -->
+    <div class="card" id="card-terceiro-fiscal-auto">
+      <div class="card-title">👥 Inspeção com Mais de Dois Fiscais — Liberação Automática</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Pela regra original, o <strong>3º fiscal em diante</strong> entra <strong>pendente</strong> quando a
+        OS/Ofício não consta como autorizado e aguarda o <em>🔔 Autorizar</em> na Conferência.
+        Quando <strong>ativo</strong>, esses lançamentos são <strong>liberados automaticamente</strong>
+        (seguem como <em>enviado</em> para a conferência normal):
+      </p>
+      <ul style="font-size:.85rem;color:var(--cinzaT);margin:-6px 0 14px 18px">
+        <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
+        <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
+        <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
+          importação automática (8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis e 1h25 todos os
+          dias), na competência aberta e no mês corrente.</li>
+      </ul>
+      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
+        Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
+        inspeção; competência já fechada não é alterada. <strong>Não afeta a pontuação.</strong>
+      </p>
+      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="terceiro-fiscal-auto-ativo" style="width:18px;height:18px;cursor:pointer">
+            Ativo
+          </label>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-terceiro-fiscal-auto" type="button">💾 Salvar Configuração</button>
+        <a class="btn btn-outline" href="libera-terceiro-fiscal.html">🔓 Liberar pendentes do mês…</a>
+      </div>
+      <div id="terceiro-fiscal-auto-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Notificações Push ── -->
+    <div class="card" id="card-notif-config">
+      <div class="card-title">🔔 Notificações Push</div>
+      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
+        Para quem <strong>negou</strong> as notificações, o app não pode reabrir o diálogo do
+        sistema — apenas exibe um lembrete orientando a reativação manual.
+        Para quem <strong>ainda não decidiu</strong>, o app exibe um convite para ativar.
+        Defina de quantos em quantos dias cada aviso reaparece.
+        <br><br>
+        <strong>Exemplo:</strong> 15 dias significa que, a cada 15 dias, o usuário verá o aviso uma vez.
+      </p>
+      <div class="form-row cols-2" style="max-width:420px;margin-bottom:14px;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label required" for="notif-reminder-dias">Lembrete — quem negou (dias)</label>
+          <input type="number" class="form-control" id="notif-reminder-dias" min="1" max="365" value="15">
+        </div>
+        <div class="form-group">
+          <label class="form-label required" for="notif-promo-dias">Convite — quem não decidiu (dias)</label>
+          <input type="number" class="form-control" id="notif-promo-dias" min="1" max="365" value="7">
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-save-notif-config" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-default" id="btn-reoffer-promo" type="button">📣 Reoferecer agora</button>
+        <button class="btn btn-default" id="btn-notif-diag" type="button">📊 Diagnóstico da frota</button>
+        <button class="btn btn-default" id="btn-notif-teste" type="button">🔔 Enviar teste para mim</button>
+      </div>
+      <p style="font-size:.82rem;color:var(--cinzaT);margin-top:10px">
+        <strong>Reoferecer agora:</strong> faz o convite reaparecer no próximo acesso para quem ainda não
+        decidiu <em>e também para quem recusou o convite</em> — estes seguem com a permissão do navegador em
+        <code>default</code> e podem ativar quando quiserem. Não afeta quem já aceitou nem quem bloqueou no navegador
+        (a estes o navegador não permite reabrir o diálogo; recebem o lembrete de reativação manual).
+        <br>
+        <strong>Diagnóstico da frota:</strong> mostra quantos usuários realmente têm token de push registrado —
+        é o número que explica por que uma notificação chega ou não.
+        <br>
+        <strong>Enviar teste para mim:</strong> dispara uma notificação real para os aparelhos do próprio usuário, percorrendo
+        todo o caminho (Firestore → GitHub Actions → FCM → service worker). Serve para confirmar se a falha está
+        no envio ou no cadastro dos tokens.
+      </p>
+      <div id="notif-campanha-info" style="margin-top:8px;font-size:.82rem;color:var(--cinzaT)"></div>
+      <div id="notif-config-log" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ── Manutenção técnica (recolhida): integração, índices, notificações, anexos e migrações ── -->
+    <details class="manut-tecnica" id="manutencao-tecnica">
+      <summary>🛠️ Manutenção técnica <span class="manut-tecnica-sub">— uso do responsável técnico: credencial de integração, índices, disparos manuais, anexos e migrações</span></summary>
+
     <!-- ── Token do GitHub (repositório VISA privado) ── -->
     <div class="card" id="card-github-token">
-      <div class="card-title">🔑 Token do GitHub</div>
+      <div class="card-title">🔑 Credencial de integração (token do GitHub)</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         Configure um Personal Access Token (PAT) Fine-Grained com as permissões abaixo.
         Este token é usado para importar CSVs de inspeções, auditorias e CNAE do repositório
@@ -163,7 +442,7 @@
     <div class="card" id="card-workflows-notificacao">
       <div class="card-title">📣 Disparo Manual de Notificações</div>
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Execute manualmente os workflows de notificação.
+        Disparo manual das rotinas automáticas de notificação.
       </p>
 
       <div style="font-size:.85rem;font-weight:600;color:var(--cinzaT);margin-bottom:6px">
@@ -171,28 +450,28 @@
       </div>
       <div class="btn-group" style="margin-bottom:16px">
         <button class="btn btn-outline" id="btn-run-monthly-email" type="button">
-          ✉️ Rodar Mensal por E-mail
+          ✉️ Enviar resumo mensal por e-mail
         </button>
         <button class="btn btn-outline" id="btn-run-monthly-push" type="button">
-          📲 Rodar Mensal Push
+          📲 Enviar resumo mensal por notificação
         </button>
       </div>
 
       <div style="font-size:.85rem;font-weight:600;color:var(--cinzaT);margin-bottom:6px">
-        Alertas de lançamento recusado
+        Avisos de lançamento devolvido
       </div>
       <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:10px">
         Rede de segurança do aviso que o navegador dispara na hora da recusa: varre a
-        competência aberta em busca de lançamentos <strong>recusados</strong> ainda sem
-        aviso (sem <code>recusa_notificada_em</code>) e envia push e e-mail ao fiscal.
+        competência aberta em busca de lançamentos <strong>devolvidos</strong> cuja devolução
+        ainda não foi comunicada ao fiscal e reenvia a notificação e o e-mail.
         Comece pela simulação para ver o que sairia.
       </p>
       <div class="btn-group">
         <button class="btn btn-outline" id="btn-run-recusas-dry" type="button">
-          🔍 Simular Aviso de Recusas
+          🔍 Simular aviso de devoluções
         </button>
         <button class="btn btn-outline" id="btn-run-recusas" type="button">
-          🚨 Notificar Recusas Pendentes
+          🚨 Notificar devoluções pendentes
         </button>
       </div>
       <p style="font-size:.8rem;color:var(--cinzaT);margin-top:10px">
@@ -201,56 +480,6 @@
            target="_blank" rel="noopener">ver execuções no GitHub Actions</a>.
       </p>
       <div id="workflow-notify-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Importação VISA (o SIM foi aposentado na v1.59.0) ── -->
-    <div class="card" id="card-import-visa-sim">
-      <div class="card-title">📥 Importação VISA</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        A importação é automática, logo depois de cada envio do WCVS: às 8h25, 10h25, 12h25, 14h25, 16h25
-        e 18h25 nos dias úteis e à 1h25 todos os dias. Aqui você pode importar manualmente as inspeções do VISA para todos os fiscais
-        em uma competência específica, ou apagar os lançamentos importados do VISA de um mês.
-        Lançamentos realizados pelos próprios fiscais <strong>não são apagados</strong>, nem os antigos
-        do SIM (aposentado), que ficam como histórico.
-      </p>
-      <div class="form-row cols-2" style="max-width:320px;margin-bottom:14px">
-        <div class="form-group">
-          <label class="form-label" for="import-param-mes">Mês</label>
-          <select class="form-control" id="import-param-mes"></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="import-param-ano">Ano</label>
-          <select class="form-control" id="import-param-ano"></select>
-        </div>
-      </div>
-      <div class="btn-group" style="flex-wrap:wrap">
-        <button class="btn btn-outline" id="param-btn-import-visa-todos" type="button">
-          📥 Importar Todos os Fiscais
-        </button>
-        <button class="btn btn-outline" id="param-btn-auditar-visa" type="button"
-                title="Simula a importação e mostra as divergências entre o CSV do WCVS e os lançamentos — sem gravar nada">
-          🔍 Auditar Divergências (simulação)
-        </button>
-        <button class="btn btn-outline" id="param-btn-apagar-todos" type="button"
-                style="color:var(--verm);border-color:var(--verm)"
-                title="Apagar lançamentos importados do VISA no mês — lançamentos dos fiscais e os antigos do SIM NÃO são apagados">
-          🗑️ Excluir lançamentos importados do CVS
-        </button>
-      </div>
-      <!-- Situação da importação automática (app_config/import_state): última
-           verificação do workflow agendado auto-import-visa.yml e última importação. -->
-      <div id="param-import-auto-status" class="form-hint" style="margin-top:12px"></div>
-      <div id="param-auditoria-visa" style="margin-top:12px"></div>
-      <div id="param-import-visa-log" style="margin-top:12px"></div>
-      <div id="param-import-progress-wrap" class="progress-wrap" style="display:none">
-        <div class="progress-header">
-          <span class="progress-label" id="param-import-progress-label">Processando…</span>
-          <span class="progress-pct" id="param-import-progress-pct">0%</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="param-import-progress-fill"></div>
-        </div>
-      </div>
     </div>
 
     <!-- ── Anexos dos Lançamentos do RMPF (Firebase Storage) — só manuais.anexo_* ── -->
@@ -390,230 +619,16 @@
       <div id="apagar-lancamentos-log" style="margin-top:12px"></div>
     </div>
 
-    <!-- ── Prazo de Lançamentos Fiscais ── -->
-    <div class="card" id="card-deadline">
-      <div class="card-title">⏰ Prazo de Lançamentos Fiscais</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Defina o número máximo de dias permitidos para que os fiscais efetuem lançamentos retroativos.
-        <strong>Não se aplica a lançamentos importados do CVS nem a ocorrências.</strong>
-        <br><br>
-        <strong>Exemplo:</strong> Se o prazo é 7 dias e hoje é 10/06, o fiscal pode lançar atividades a partir de 03/06.
-      </p>
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label required" for="deadline-dias">Prazo (dias)</label>
-          <input type="number" class="form-control" id="deadline-dias" min="0" max="365" value="7">
-        </div>
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="deadline-ativo" checked style="width:18px;height:18px;cursor:pointer">
-            Ativo
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-deadline" type="button">💾 Salvar Configuração</button>
-      </div>
-      <div id="deadline-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Produtividade — Fiscais de 30 Horas ── -->
-    <div class="card" id="card-fiscais-30h">
-      <div class="card-title">📊 Produtividade — Fiscais de 30 Horas</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Fiscais com carga horária de 30h semanais têm direito a pontuação proporcionalmente maior
-        por atividade (fator 40/30). Quando <strong>ativo</strong>, o campo "Pontuação a homologar" na
-        homologação (<code>conferencia.html</code>) já é pré-preenchido com o valor calculado para
-        os fiscais da lista fixa do sistema — a gerência ainda pode revisar e editar antes de deferir.
-      </p>
-
-      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <strong style="color:#7c5800">⚠️ Alcance da regra</strong>
-        <ul style="margin:6px 0 0;font-size:.85rem;color:#7c5800;padding-left:18px">
-          <li>O fator vale para a <strong>pontuação por atividade</strong> na homologação. Ele
-              <strong>não incide</strong> sobre o rateio das ocorrências (férias, licenças, afastamentos):
-              ali os 1000 pontos distribuídos já são o <strong>teto mensal</strong>, não uma pontuação por
-              atividade — multiplicá-los faria um mês inteiro de afastamento estourar o teto e ser cortado
-              de volta na apuração.</li>
-          <li>A mudança <strong>não é retroativa</strong>. Lançamentos já criados mantêm a pontuação
-              gravada no momento em que foram gerados. Para regravar uma competência passada, use
-              <strong>📌 Converter Ocorrências Aceitas em Pontos</strong> (acima) ou o workflow
-              <em>Backfill — Pontos de Ocorrência</em>.</li>
-        </ul>
-      </div>
-
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="fiscais-30h-ativo" style="width:18px;height:18px;cursor:pointer">
-            Ativo
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-fiscais-30h" type="button">💾 Salvar Configuração</button>
-      </div>
-      <div id="fiscais-30h-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Produtividade — Pontuação por Área (Alimentos Alta Complexidade) ── -->
-    <div class="card" id="card-visa-area-alimentacao">
-      <div class="card-title">📐 Produtividade — Pontuação por Área (Alimentos Alta Complexidade)</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Na importação dos CSVs de inspeções do VISA, os CNAEs de <strong>alta complexidade</strong>
-        da área de <strong>alimentos</strong> (equipes IA/AG) têm a pontuação reduzida conforme a
-        metragem do regulado (<code>taxa.csv</code>): ≤ 100 m² → 8 pts | &gt; 100 e &lt; 400 m² → 16 pts |
-        ≥ 400 m² ou sem área cadastrada → 48 pts. Quando <strong>inativo</strong>, a regra é ignorada e
-        esses CNAEs pontuam 48 fixo, como qualquer alta complexidade (Item 1 do Anexo VII).
-      </p>
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="visa-area-alimentacao-ativo" style="width:18px;height:18px;cursor:pointer">
-            Ativo
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-visa-area-alimentacao" type="button">💾 Salvar Configuração</button>
-      </div>
-      <div id="visa-area-alimentacao-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Alerta — Enquadramento Indicado pelo Fiscal (CNAE 9999-9/99) ── -->
-    <div class="card" id="card-cnae-alta-alerta">
-      <div class="card-title">🔷 Alerta — Enquadramento Indicado pelo Fiscal (CNAE 9999-9/99)</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Inspeções importadas do VISA com o CNAE <strong>9999-9/99</strong> (<em>Atividades de
-        Alta Complexidade</em> — enquadramento indicado pelo próprio fiscal no WCVS) exibem um
-        ícone azul de alerta na coluna Complexidade em <code>meus-lancamentos.html</code> e
-        <code>conferencia.html</code>, orientando a análise do enquadramento na homologação.
-        Quando <strong>inativo</strong>, o ícone deixa de ser exibido nas duas telas.
-        <strong>Não afeta a pontuação</strong> — o CNAE continua valendo como qualquer alta
-        complexidade.
-      </p>
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="cnae-alta-alerta-ativo" style="width:18px;height:18px;cursor:pointer">
-            Ativo
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-cnae-alta-alerta" type="button">💾 Salvar Configuração</button>
-      </div>
-      <div id="cnae-alta-alerta-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Operação Fiscal × Inspeção no mesmo dia (RN-NCU-010) ── -->
-    <div class="card" id="card-opf-vistoria">
-      <div class="card-title">🚓 Produtividade — Operação Fiscal e Inspeção no Mesmo Dia</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Quando <strong>ativo</strong> (padrão — decisão da gerência de dez/2026, RN-NCU-010), a
-        <strong>operação fiscal (OPF)</strong> e a <strong>inspeção</strong> do mesmo dia <strong>acumulam</strong>:
-        a OPF não zera a vistoria e a vistoria não impede lançar OPF. Quando <strong>inativo</strong>, volta a
-        regra do <strong>item 18 do Anexo VII</strong>: a OPF manual zera as vistorias do dia e não se lança
-        OPF em dia que já tem vistoria.
-      </p>
-      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
-        Vale para a importação do CVS, o Lançamento manual do 360, a revalidação do mês, a
-        homologação (Conferência) e o Lançar Atividade. Lançamentos não homologados se ajustam na próxima
-        importação/revalidação; os <strong>já homologados não mudam sozinhos</strong>. Plantão fiscal e
-        relatório técnico de alta seguem zerando a vistoria do dia, como sempre.
-      </p>
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="opf-vistoria-ativo" style="width:18px;height:18px;cursor:pointer">
-            Ativo (acumulam)
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-opf-vistoria" type="button">💾 Salvar Configuração</button>
-      </div>
-      <div id="opf-vistoria-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Inspeção com mais de dois fiscais — Liberação automática ── -->
-    <div class="card" id="card-terceiro-fiscal-auto">
-      <div class="card-title">👥 Inspeção com Mais de Dois Fiscais — Liberação Automática</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Pela regra original, o <strong>3º fiscal em diante</strong> entra <strong>pendente</strong> quando a
-        OS/Ofício não consta como autorizado e aguarda o <em>🔔 Autorizar</em> na Conferência.
-        Quando <strong>ativo</strong>, esses lançamentos são <strong>liberados automaticamente</strong>
-        (seguem como <em>enviado</em> para a conferência normal):
-      </p>
-      <ul style="font-size:.85rem;color:var(--cinzaT);margin:-6px 0 14px 18px">
-        <li><strong>Importação do CVS</strong> — o 3º fiscal já entra enviado e autorizado.</li>
-        <li><strong>Lançamento manual do 360</strong> — ao salvar, o fiscal grava o 3º fiscal em diante como enviado.</li>
-        <li><strong>Pendentes que sobrarem</strong> (gravados antes de ligar, equipe alterada) — liberados pela
-          importação automática (8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis e 1h25 todos os
-          dias), na competência aberta e no mês corrente.</li>
-      </ul>
-      <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
-        Desligar não desfaz o que já foi liberado. A autorização vale para a <strong>equipe</strong> da
-        inspeção; competência já fechada não é alterada. <strong>Não afeta a pontuação.</strong>
-      </p>
-      <div class="form-row cols-2" style="max-width:280px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label">
-            <input type="checkbox" id="terceiro-fiscal-auto-ativo" style="width:18px;height:18px;cursor:pointer">
-            Ativo
-          </label>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-terceiro-fiscal-auto" type="button">💾 Salvar Configuração</button>
-        <a class="btn btn-outline" href="libera-terceiro-fiscal.html">🔓 Liberar pendentes do mês…</a>
-      </div>
-      <div id="terceiro-fiscal-auto-log" style="margin-top:12px"></div>
-    </div>
-
-    <!-- ── Notificações Push ── -->
-    <div class="card" id="card-notif-config">
-      <div class="card-title">🔔 Notificações Push</div>
-      <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
-        Para quem <strong>negou</strong> as notificações, o app não pode reabrir o diálogo do
-        sistema — apenas exibe um lembrete orientando a reativação manual.
-        Para quem <strong>ainda não decidiu</strong>, o app exibe um convite para ativar.
-        Defina de quantos em quantos dias cada aviso reaparece.
-        <br><br>
-        <strong>Exemplo:</strong> 15 dias significa que, a cada 15 dias, o usuário verá o aviso uma vez.
-      </p>
-      <div class="form-row cols-2" style="max-width:420px;margin-bottom:14px;align-items:flex-end">
-        <div class="form-group">
-          <label class="form-label required" for="notif-reminder-dias">Lembrete — quem negou (dias)</label>
-          <input type="number" class="form-control" id="notif-reminder-dias" min="1" max="365" value="15">
-        </div>
-        <div class="form-group">
-          <label class="form-label required" for="notif-promo-dias">Convite — quem não decidiu (dias)</label>
-          <input type="number" class="form-control" id="notif-promo-dias" min="1" max="365" value="7">
-        </div>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-notif-config" type="button">💾 Salvar Configuração</button>
-        <button class="btn btn-default" id="btn-reoffer-promo" type="button">📣 Reoferecer agora</button>
-        <button class="btn btn-default" id="btn-notif-diag" type="button">📊 Diagnóstico da frota</button>
-        <button class="btn btn-default" id="btn-notif-teste" type="button">🔔 Enviar teste para mim</button>
-      </div>
-      <p style="font-size:.82rem;color:var(--cinzaT);margin-top:10px">
-        <strong>Reoferecer agora:</strong> faz o convite reaparecer no próximo acesso para quem ainda não
-        decidiu <em>e também para quem recusou o convite</em> — estes seguem com a permissão do navegador em
-        <code>default</code> e podem ativar quando quiserem. Não afeta quem já aceitou nem quem bloqueou no navegador
-        (a estes o navegador não permite reabrir o diálogo; recebem o lembrete de reativação manual).
-        <br>
-        <strong>Diagnóstico da frota:</strong> mostra quantos usuários realmente têm token de push registrado —
-        é o número que explica por que uma notificação chega ou não.
-        <br>
-        <strong>Enviar teste para mim:</strong> dispara um push real para os seus próprios aparelhos, percorrendo
-        todo o caminho (Firestore → GitHub Actions → FCM → service worker). Serve para confirmar se a falha está
-        no envio ou no cadastro dos tokens.
-      </p>
-      <div id="notif-campanha-info" style="margin-top:8px;font-size:.82rem;color:var(--cinzaT)"></div>
-      <div id="notif-config-log" style="margin-top:12px"></div>
-    </div>
+    </details>
+    <script>
+      // Link direto para um cartão da seção recolhida (#card-…) abre a seção.
+      (function () {
+        try {
+          var d = document.getElementById('manutencao-tecnica');
+          if (d && location.hash && d.querySelector(location.hash)) d.open = true;
+        } catch (_) { /* hash que não é seletor válido */ }
+      })();
+    </script>
 
   </main>
 </div>
@@ -807,7 +822,7 @@ async function renderStatusImportAuto() {
           tokenLogEl.innerHTML = alerta('ok', 'Token configurado.');
         }
       } catch(e) {
-        tokenLogEl.innerHTML = alerta('warn', 'Não foi possível carregar o token: ' + escHtml(e.message));
+        tokenLogEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar o token', e)));
       }
     })();
 
@@ -845,7 +860,7 @@ async function renderStatusImportAuto() {
         await window.db_setGitHubToken(token);
         logEl.innerHTML = alerta('ok', 'Token validado e salvo com sucesso.');
       } catch(e) {
-        logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
       } finally {
         btn.disabled = false;
       }
@@ -914,7 +929,7 @@ async function renderStatusImportAuto() {
           ? alerta('ok', 'Token com as duas permissões necessárias.' + corpo)
           : alerta('danger', 'Falta permissão no token.' + corpo);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', 'Erro ao testar o token: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('testar o token', e)));
       } finally {
         btn.disabled = false;
       }
@@ -980,13 +995,13 @@ async function renderStatusImportAuto() {
         if (_calc && (_calc.mes !== mes || _calc.ano !== ano)) {
           const atras = fechCompIdx(mes, ano) < fechCompIdx(_calc.mes, _calc.ano);
           const efeito = atras
-            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência vigente estiver nele, a importação do CVS e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
+            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência vigente estiver nele, a importação do CVS e as férias não gravam nada (e ela retorna automaticamente para ${_rot(_calc)} quando um administrador abrir o Painel, a Conferência ou esta página).`
             : `${_rot({ mes, ano })} fica à frente do mês que ainda está aberto (${_rot(_calc)}): as importações passam a gravar em ${_rot({ mes, ano })} e deixam de atualizar ${_rot(_calc)}.`;
           if (!confirm(`Pelos fechamentos, a competência vigente é ${_rot(_calc)}.
 
 ${efeito}
 
-Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
+Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) return;
         }
         btn.disabled = true;
         try {
@@ -995,7 +1010,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${label}</strong>`) + _linhaCalc();
           logEl.innerHTML = alerta('ok', `Competência ativa definida para <strong>${label}</strong>.`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao definir: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('definir a competência', e)));
         } finally {
           btn.disabled = false;
         }
@@ -1079,15 +1094,15 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             throw new Error(
               `HTTP ${resp.status} — Token sem permissão para disparar workflows no RMPF. ` +
               `Gere um novo PAT Fine-Grained com garrado/RMPF → Actions → Read and write ` +
-              `e Contents → Read and write, e salve na seção 🔑 Token do GitHub.`
+              `e Contents → Read and write, e salve em Manutenção técnica → 🔑 Credencial de integração.`
             );
           }
           throw new Error(`HTTP ${resp.status}${msg ? ` — ${msg}` : ''}`);
         }
 
-        logEl.innerHTML = alerta('ok', `Workflow disparado com sucesso: ${escHtml(label)}.`);
+        logEl.innerHTML = alerta('ok', `Solicitação enviada: ${escHtml(label)}.`);
       } catch (e) {
-        logEl.innerHTML = alerta('danger', `Erro ao disparar ${escHtml(label)}: ${escHtml(e.message)}`);
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('enviar a solicitação (' + label + ')', e)));
       } finally {
         btn.disabled = false;
       }
@@ -1105,7 +1120,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
 
     document.getElementById('btn-run-recusas-dry').addEventListener('click', async () => {
       const btn = document.getElementById('btn-run-recusas-dry');
-      await dispatchWorkflow('notify-recusas', btn, 'Simulação do Aviso de Recusas',
+      await dispatchWorkflow('notify-recusas', btn, 'Simulação do aviso de devoluções',
         { dry_run: 'true', canal: 'ambos' });
     });
 
@@ -1115,7 +1130,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       // recebe push e e-mail — daí a confirmação.
       if (!confirm('Enviar push e e-mail a todos os fiscais com recusa ainda não avisada na competência aberta?')) return;
       const btn = document.getElementById('btn-run-recusas');
-      await dispatchWorkflow('notify-recusas', btn, 'Notificar Recusas Pendentes',
+      await dispatchWorkflow('notify-recusas', btn, 'Notificação de devoluções pendentes',
         { dry_run: 'false', canal: 'ambos' });
     });
 
@@ -1154,12 +1169,12 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           throw new Error(`HTTP ${resp.status}${msg ? ` — ${msg}` : ''}`);
         }
         logEl.innerHTML = alerta('ok',
-          '✅ Workflow disparado! Acompanhe o progresso em ' +
+          '✅ Solicitação enviada. Acompanhe a execução em ' +
           '<a href="https://github.com/garrado/RMPF/actions" target="_blank" rel="noopener">GitHub Actions</a>. ' +
           'Os índices ficam ativos em alguns minutos após a conclusão.'
         );
       } catch (e) {
-        logEl.innerHTML = alerta('danger', 'Erro: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('concluir a operação', e)));
       } finally {
         btn.disabled = false;
       }
@@ -1201,14 +1216,14 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
 
         const ok1 = confirm(
           `⚠️ ATENÇÃO\n\n` +
-          `Você está prestes a converter as ocorrências aceitas de ${nomeMes}/${ano} em pontos.\n` +
-          `Para cada dia coberto, TODOS os lançamentos existentes serão APAGADOS; nos dias úteis, um novo lançamento é criado com 1000 pontos rateados pelos dias úteis do mês.\n\n` +
-          `Esta ação é IRREVERSÍVEL.\n\nDeseja continuar?`
+          `As ocorrências deferidas de ${nomeMes}/${ano} serão convertidas em pontos.\n` +
+          `Para cada dia coberto, todos os lançamentos existentes serão excluídos; nos dias úteis, um novo lançamento é criado com 1000 pontos rateados pelos dias úteis do mês.\n\n` +
+          `Esta ação não poderá ser desfeita.\n\nDeseja continuar?`
         );
         if (!ok1) return;
 
         const ok2 = confirm(
-          `✅ CONFIRMAÇÃO FINAL\n\nConverter ocorrências aceitas de ${nomeMes}/${ano}?\nOs lançamentos dos dias cobertos serão substituídos.`
+          `✅ Confirmação final\n\nConfirma a conversão das ocorrências deferidas de ${nomeMes}/${ano}?\nOs lançamentos dos dias cobertos serão substituídos.`
         );
         if (!ok2) return;
 
@@ -1304,7 +1319,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               } catch(e) {
                 totalErrosConversao++;
                 fiscalCtx.erros++;
-                log('danger', `  🚨 Erro no dia ${dia}: ${escHtml(e.message)}`);
+                log('danger', `  🚨 Dia ${fmtData(dia)}: ${escHtml(msgErroTecnico('converter', e))}`);
               }
             }
           }
@@ -1318,7 +1333,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               `<strong>${totalErros}</strong> erro(s).`
             );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro inesperado: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('concluir a operação', e)));
         } finally {
           btn.disabled = false;
         }
@@ -1394,7 +1409,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             : '';
           logEl.innerHTML = alerta('ok', `<strong>${total}</strong> lançamento(s) apagado(s) de ${escHtml(nomeFiscal)} em ${escHtml(nomeMes)}/${ano}.${fechMsg}`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao apagar lançamentos: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('excluir os lançamentos', e)));
         } finally {
           btn.disabled = false;
         }
@@ -1413,7 +1428,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         inpDias.value = config.dias_prazo;
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1435,7 +1450,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1452,7 +1467,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getFiscais30hConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1467,7 +1482,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1484,7 +1499,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getVisaAreaAlimentacaoConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1500,7 +1515,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             'Vale a partir da próxima importação do CSV de inspeções.'
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1516,11 +1531,11 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         chkAtivo.checked = (await window.db_getOpfVistoriaAcumulaConfig()).ativo;
       } catch(e) {
         chkAtivo.checked = true;
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
-        if (!ativo && !confirm('Desligar volta a regra do item 18: a operação fiscal manual passa a ZERAR as ' +
+        if (!ativo && !confirm('Ao desligar, volta a regra do item 18: a operação fiscal lançada passa a zerar as ' +
             'vistorias não homologadas do mesmo dia (na próxima importação/revalidação) e não se lança OPF em dia ' +
             'de vistoria. Confirma?')) return;
         btnSalvar.disabled = true;
@@ -1532,7 +1547,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. OPF e inspeção no mesmo dia: <strong>${ativo ? 'acumulam' : 'não acumulam (item 18)'}</strong>. ` +
             'Vale a partir da próxima importação/revalidação e para os próximos lançamentos; homologados não mudam.');
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1549,7 +1564,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getTerceiroFiscalAutoConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1574,7 +1589,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           }
           logEl.innerHTML = alerta('ok', msg);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1591,7 +1606,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const config = await window.db_getCnaeAltaAlertaConfig();
         chkAtivo.checked = config.ativo;
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
@@ -1607,7 +1622,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             'Vale no próximo carregamento das telas Meus Lançamentos e Conferência.'
           );
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1643,7 +1658,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         if (inpPromo) inpPromo.value = config.promo_dias;
         mostrarCampanha(config.promo_campaign);
       } catch(e) {
-        logEl.innerHTML = alerta('warn', 'Não foi possível carregar a configuração: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       /**
@@ -1691,7 +1706,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             `✅ Configuração salva. Quem negou verá o lembrete a cada <strong>${dias}</strong> dia(s); ` +
             `quem não decidiu verá o convite a cada <strong>${promo}</strong> dia(s).`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao salvar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
           btnSalvar.disabled = false;
         }
@@ -1735,7 +1750,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               + 'Cada um verá o convite ao abrir o Dashboard ou Meus Lançamentos — '
               + 'as duas telas que carregam o SDK de notificações.');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', 'Erro ao disparar: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('enviar a solicitação', e)));
           } finally {
             btnReoffer.disabled = false;
           }
@@ -1762,7 +1777,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
               + `⚪ <strong>${f.pendente}</strong> ainda não decidiram.<br>`
               + '<span style="font-size:.85em">O detalhe por usuário está em Administração → coluna Notificações.</span>');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', 'Erro ao levantar o diagnóstico: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('levantar o diagnóstico', e)));
           } finally {
             btnDiag.disabled = false;
           }
@@ -1786,8 +1801,8 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
 
             if (!tokens.length) {
               logEl.innerHTML = alerta('warn',
-                '⚠️ Sua conta não tem nenhum token de push registrado — por isso nada chegaria a você. '
-                + 'Abra o Dashboard e use o botão de notificações no cabeçalho para registrar este aparelho.');
+                '⚠️ A conta do usuário não tem aparelho registrado para notificações; o teste não seria entregue. '
+                + 'Abra o Painel e use o botão de notificações no cabeçalho para registrar este aparelho.');
               return;
             }
 
@@ -1803,12 +1818,12 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
             // permissão, por exemplo) — não sobrepor com uma promessa de entrega.
             if (logEl.querySelector('.alert-danger')) return;
             logEl.innerHTML += alerta('info',
-              `Seus <strong>${tokens.length}</strong> aparelho(s) registrado(s) serão testados um a um. `
+              `<strong>${tokens.length}</strong> aparelho(s) registrado(s) do usuário serão testados um a um. `
               + 'A entrega leva alguns segundos. O resultado detalhado — o que o FCM respondeu para cada '
               + 'token, e se algum foi podado por estar morto — sai no log da execução '
               + '<em>Teste de Push (FCM)</em>, na aba Actions do GitHub.');
           } catch(e) {
-            logEl.innerHTML = alerta('danger', 'Erro no teste: ' + escHtml(e.message));
+            logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('concluir o teste', e)));
           } finally {
             btnTeste.disabled = false;
           }
@@ -1926,7 +1941,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         tableSection.style.display = '';
 
       } catch(e) {
-        overviewEl.innerHTML = alerta('danger', 'Erro ao carregar dados de armazenamento: ' + escHtml(e.message));
+        overviewEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('carregar os dados de armazenamento', e)));
       }
     }
 
@@ -1956,7 +1971,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
 
     window.confirmarApagarAnexos = function(mes, ano, nomeMes) {
       const ok = confirm(
-        `Deseja apagar TODOS os anexos de ${nomeMes}/${ano}?\nEsta operação é irreversível.`
+        `Confirma a exclusão de todos os anexos de ${nomeMes}/${ano}?\nEsta ação não poderá ser desfeita.`
       );
       if (ok) apagarAnexosMes(mes, ano);
     };
@@ -2010,7 +2025,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         logEl.innerHTML = alerta('ok',
           `✅ ${apagados} anexo(s) apagado(s). Espaço liberado: ${fmtBytes(bytesLiberados)}.`);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', 'Erro ao apagar anexos: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('excluir os anexos', e)));
       } finally {
         document.querySelectorAll('#storage-tbody button').forEach(b => { b.disabled = false; });
       }
@@ -2072,20 +2087,20 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       const ateLabel = nomeMesStr(ateMes, ateAno);
 
       const confirmBackup = confirm(
-        `⚠️ ATENÇÃO — BACKUP OBRIGATÓRIO\n\n` +
-        `Você está prestes a excluir PERMANENTEMENTE todos os anexos do período:\n` +
+        `⚠️ Atenção — cópia de segurança obrigatória\n\n` +
+        `Todos os anexos do período abaixo serão excluídos definitivamente:\n` +
         `📅 De: ${deLabel}  →  Até: ${ateLabel}  (${mesesDoRange.length} competência(s))\n\n` +
         `Antes de continuar, certifique-se de ter realizado backup dos arquivos relevantes.\n` +
-        `Esta ação NÃO pode ser desfeita.\n\n` +
-        `✅ Já fiz o backup e desejo continuar com a exclusão?`
+        `Esta ação não poderá ser desfeita.\n\n` +
+        `Confirma que a cópia de segurança foi realizada e deseja prosseguir?`
       );
       if (!confirmBackup) return;
 
       const confirmFinal = confirm(
-        `🗑️ CONFIRMAÇÃO FINAL\n\n` +
-        `Serão excluídos TODOS os anexos e metadados de anexo dos lançamentos de\n` +
+        `🗑️ Confirmação final\n\n` +
+        `Serão excluídos todos os anexos e os dados de anexo dos lançamentos de\n` +
         `${deLabel} a ${ateLabel} (${mesesDoRange.length} competência(s)).\n\n` +
-        `Os arquivos no Firebase Storage e os campos de anexo no Firestore\n` +
+        `Os arquivos e os dados de anexo dos lançamentos\n` +
         `serão removidos definitivamente.\n\n` +
         `Confirma a exclusão?`
       );
@@ -2153,7 +2168,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           `✅ ${totalApagados} anexo(s) excluído(s) em ${meses.length} competência(s). ` +
           `Espaço liberado: ${fmtBytes(totalBytes)}.${erroTxt}`);
       } catch(e) {
-        logEl.innerHTML = alerta('danger', 'Erro ao excluir anexos: ' + escHtml(e.message));
+        logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('excluir os anexos', e)));
       } finally {
         document.getElementById('btn-excluir-periodo-storage').disabled = false;
         document.querySelectorAll('#storage-tbody button').forEach(b => { b.disabled = false; });
@@ -2202,7 +2217,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           if (bAud) {
             bAud.disabled = !aberto;
             bAud.title = aberto
-              ? 'Simula a importação e mostra as divergências entre o CSV do WCVS e os lançamentos — sem gravar nada'
+              ? 'Simula a importação e mostra as divergências entre a base do CVS e os lançamentos, sem gravar alterações'
               : 'Mês anterior a Abril/2026 — impossível auditar';
           }
         }
@@ -2254,7 +2269,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
         const mes = Number(selM.value);
         const ano = Number(selA.value);
         const mesNome = selM.options[selM.selectedIndex]?.text || mes;
-        if (!confirm(`Importar inspeções do VISA para TODOS os fiscais em ${mesNome}/${ano}?\n\nEsta ação pode criar ou atualizar lançamentos de múltiplos fiscais.`)) return;
+        if (!confirm(`Confirma a importação das inspeções do CVS para todos os fiscais em ${mesNome}/${ano}?\n\nEsta ação pode criar ou atualizar lançamentos de múltiplos fiscais.`)) return;
         const logEl = document.getElementById('param-import-visa-log');
         btnVisaTodos.disabled = true;
         logEl.innerHTML = '';
@@ -2291,7 +2306,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           }
         } catch(e) {
           medicaoFim(_med);
-          logRolavelAppend(logEl, alerta('danger', 'Erro inesperado: ' + escHtml(e.message)));
+          logRolavelAppend(logEl, alerta('danger', escHtml(msgErroTecnico('concluir a operação', e))));
         } finally {
           btnVisaTodos.disabled = typeof visaMesAberto === 'function' && !visaMesAberto(mes, ano);
           ocultarProgresso();
@@ -2376,7 +2391,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           alvo.innerHTML = html;
         } catch (e) {
           medicaoFim(_med);
-          alvo.innerHTML = alerta('danger', 'Erro na simulação: ' + escHtml(e.message));
+          alvo.innerHTML = alerta('danger', escHtml(msgErroTecnico('concluir a simulação', e)));
         } finally {
           btnAuditar.disabled = false;
           ocultarProgresso();
@@ -2396,8 +2411,8 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           return;
         }
 
-        if (!confirm(`⚠️ Apagar lançamentos importados do VISA de ${mesNome}/${ano}?\n\nLançamentos dos fiscais e os antigos do SIM NÃO serão apagados.\nEsta ação é IRREVERSÍVEL.`)) return;
-        if (!confirm(`Confirmação final: apagar lançamentos importados do VISA de ${mesNome}/${ano}?`)) return;
+        if (!confirm(`⚠️ Confirma a exclusão dos lançamentos importados do CVS de ${mesNome}/${ano}?\n\nOs lançamentos dos fiscais e os antigos do SIM não serão excluídos.\nEsta ação não poderá ser desfeita.`)) return;
+        if (!confirm(`Confirmação final: excluir os lançamentos importados do CVS de ${mesNome}/${ano}?`)) return;
 
         btnApagarTodos.disabled = true;
         logEl.innerHTML = alerta('info', '🗑️ Apagando lançamentos importados…');
@@ -2408,7 +2423,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           const total = await db_deleteImportadosMes(mes, ano);
           logEl.innerHTML = alerta('ok', `${total} lançamento(s) importado(s) apagado(s) em ${mesNome}/${ano}.`);
         } catch(e) {
-          logEl.innerHTML = alerta('danger', 'Erro ao apagar: ' + escHtml(e.message));
+          logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('excluir os lançamentos', e)));
         } finally {
           if (lockAcquired) await window.db_releaseVisaImportLock(mes, ano);
           btnApagarTodos.disabled = false;

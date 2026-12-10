@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Liberar Pendentes do 3º Fiscal — RMPF</title>
+  <title>Autorização em lote: equipes com mais de dois fiscais — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
   <meta name="theme-color" content="#1565c0">
@@ -49,7 +49,7 @@
 
   <main class="app-main">
     <div class="page-header">
-      <h1 class="page-title">🔓 Liberar Pendentes do 3º Fiscal em Diante</h1>
+      <h1 class="page-title">🔓 Autorização em lote: equipes com mais de dois fiscais</h1>
       <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
         Libera, de uma vez, <strong>todos os lançamentos pendentes</strong> do 3º fiscal em diante
         (inspeção com mais de dois fiscais) do mês escolhido — os <strong>importados do CVS</strong>
@@ -74,24 +74,24 @@
       </div>
 
       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
-        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Só são tocados lançamentos com status
-        <code>pendente</code> <strong>por causa do 3º fiscal</strong> (OS/Ofício sem autorização, Lançamento 360 ou
+        ⚠️ <strong>Atenção:</strong> altera registros oficiais. Só são alterados lançamentos na situação
+        “Aguardando autorização” <strong>por equipe com mais de dois fiscais</strong> (OS/Ofício sem autorização, Lançamento 360 ou
         equipe alterada). Competência <strong>fechada</strong> do fiscal é ignorada e reportada no log. A autorização
         fica gravada para a <strong>equipe</strong> atual da inspeção (como no 🔔 Autorizar). A pontuação não muda.
-        Para liberar sempre, sem este passo, ligue a <a href="parametrizacao.html#card-terceiro-fiscal-auto">liberação
+        Para autorizar sempre, sem este passo, ative a <a href="parametrizacao.html#card-terceiro-fiscal-auto">autorização
         automática na Parametrização</a>.
       </div>
 
       <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantos serão liberados)</button>
-        <button class="btn btn-primary" id="btn-executar" style="display:none">🔓 Liberar todos</button>
+        <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantos serão autorizados)</button>
+        <button class="btn btn-primary" id="btn-executar" style="display:none">🔓 Autorizar todos</button>
       </div>
 
       <div id="resumo" style="display:none" class="resumo-card">
         <div style="display:flex;gap:32px;flex-wrap:wrap">
           <div>
             <div class="resumo-num" id="cnt-ok">0</div>
-            <div style="font-size:.8rem;color:var(--cinzaT)" id="lbl-ok">Serão liberados</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)" id="lbl-ok">Serão autorizados</div>
           </div>
           <div>
             <div class="resumo-num resumo-skip" id="cnt-skip">0</div>
@@ -180,12 +180,12 @@
         mes, ano, simulacao, modo: 'lote', por: _user.email,
         onLog: (tipo, m, motivo) => {
           if (tipo === 'ok')   log(`[${simulacao ? 'LIBERAR' : 'OK'}]  ${linhaLanc(m)}`, 'log-ok');
-          if (tipo === 'skip') log(`[SKIP]  ${linhaLanc(m)}  → ${motivo}`, 'log-skip');
+          if (tipo === 'skip') log(`[IGNORADO]  ${linhaLanc(m)}  → ${motivo}`, 'log-skip');
           if (tipo === 'erro') log(`[ERRO]  ${linhaLanc(m)}  → ${motivo}`, 'log-erro');
         },
       });
       $('cnt-ok').textContent    = r.liberados.length;
-      $('lbl-ok').textContent    = simulacao ? 'Serão liberados' : 'Liberados';
+      $('lbl-ok').textContent    = simulacao ? 'Serão autorizados' : 'Autorizados';
       $('cnt-skip').textContent  = r.ignorados.length;
       $('cnt-erro').textContent  = r.erros.length;
       $('cnt-total').textContent = r.total;
@@ -193,27 +193,27 @@
       if (simulacao) {
         if (r.liberados.length) {
           btnEx.style.display = 'inline-flex';
-          log(`\n[INFO] ${r.liberados.length} lançamento(s) serão liberados. Clique em "Liberar todos" para confirmar.`, 'log-info');
+          log(`\n[INFO] ${r.liberados.length} lançamento(s) será(ão) autorizado(s). Clique em "Autorizar todos" para confirmar.`, 'log-info');
         } else {
-          log('\n[INFO] Nenhum pendente de 3º fiscal a liberar neste mês.', 'log-info');
+          log('\n[INFO] Nenhum lançamento de equipe com mais de dois fiscais aguardando autorização nesta competência.', 'log-info');
         }
       } else {
         btnEx.style.display = 'none';
-        log(`\n[INFO] Concluído: ${r.liberados.length} liberado(s), ${r.ignorados.length} ignorado(s), ${r.erros.length} erro(s).`, 'log-info');
+        log(`\n[INFO] Concluído: ${r.liberados.length} autorizado(s), ${r.ignorados.length} ignorado(s), ${r.erros.length} erro(s).`, 'log-info');
       }
     } catch (e) {
       log(`[ERRO GERAL] ${e.message}`, 'log-erro');
     } finally {
       btnDr.disabled = false; btnEx.disabled = false;
-      btnDr.textContent = '🔍 Simular (ver quantos serão liberados)';
-      btnEx.textContent = '🔓 Liberar todos';
+      btnDr.textContent = '🔍 Simular (ver quantos serão autorizados)';
+      btnEx.textContent = '🔓 Autorizar todos';
     }
   }
 
   $('btn-dryrun').addEventListener('click', () => rodar(true));
   $('btn-executar').addEventListener('click', () => {
     const { mes, ano } = comp();
-    if (!confirm(`Liberar todos os pendentes do 3º fiscal em diante de ${MESES_NOME[mes - 1]}/${ano}?`)) return;
+    if (!confirm(`Autorizar todos os lançamentos pendentes de equipes com mais de dois fiscais de ${MESES_NOME[mes - 1]}/${ano}?`)) return;
     rodar(false);
   });
   // Trocar a competência exige nova simulação antes de liberar.

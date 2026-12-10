@@ -1443,3 +1443,15 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     animation: none; background: var(--azulP); box-shadow: 0 0 0 2px var(--azul) inset;
   }
 }
+
+/* ── Parametrização: seção recolhida "Manutenção técnica" (v1.64.0) ── */
+details.manut-tecnica {
+  margin: 8px 0 18px; border: 1px dashed var(--cinzaL, #d5dbe5); border-radius: 10px;
+  padding: 10px 14px; background: transparent;
+}
+details.manut-tecnica > summary {
+  cursor: pointer; font-weight: 700; font-size: .95rem; color: var(--cinzaT, #4a5568);
+  padding: 4px 0; list-style-position: inside;
+}
+details.manut-tecnica > summary .manut-tecnica-sub { font-weight: 400; font-size: .82rem; }
+details.manut-tecnica[open] > summary { margin-bottom: 12px; }

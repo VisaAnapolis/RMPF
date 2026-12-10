@@ -33,13 +33,13 @@
     ['INS-11', 'Modalidade "TRANSIÇÃO 360"'],
     ['INS-12', 'Duplicidade 360 × 360 (mesmo regulado e dia)'],
     ['INS-13', 'Mesma visita vinda do CVS (par CVS×360)'],
-    ['LAN-01', 'Lista da inspeção × documentos em "manuais"'],
+    ['LAN-01', 'Lista da inspeção × lançamentos gravados'],
     ['LAN-02', 'Quantidade: fiscais-360 × CNAEs (recálculo)'],
     ['LAN-03', 'Campos gravados × recálculo (campo a campo)'],
     ['LAN-04', 'Sem marca de importação do CVS (visa_controle)'],
     ['LAN-05', 'Status (1º/2º enviado; 3º em diante pendente até autorizar)'],
-    ['LAN-06', 'Pontos × pontuação nominal (redução só com motivo)'],
-    ['LAN-07', 'Regras do dia do fiscal (plantão, escala, OPF, relatório de alta, ocorrência)'],
+    ['LAN-06', 'Pontuação × pontuação de referência (redução só com motivo)'],
+    ['LAN-07', 'Regras do dia do fiscal (plantão, escala, relatório de alta, ocorrência; operação fiscal só com a não cumulatividade ativada na Parametrização)'],
     ['LAN-08', 'Homologação coerente com o status'],
     ['LAN-09', 'Mesmo fiscal + CNAE repetido'],
   ];
@@ -163,7 +163,7 @@
     // INS-05 Entregue
     const exige = ctx.exigeEntrega ? ctx.exigeEntrega(insp.documento, insp.data) : null;
     if (exige === false && insp.entregue === false) {
-      achar('INS-05', 'erro', `"${insp.documento}" não pergunta entrega ("Não se aplica"), mas foi gravado como NÃO entregue.`,
+      achar('INS-05', 'erro', `"${insp.documento}" não pergunta entrega ("Não se aplica"), mas foi gravado como não entregue.`,
         { ...docInsp, campo: 'entregue', gravado: false, esperado: true, correcao: 'atualizar_campo' });
     }
     if (exige === true && typeof insp.entregue !== 'boolean') {
@@ -172,7 +172,7 @@
     if (insp.entregue === false) {
       for (const l of lancs) {
         if (l.doc_nao_entregue !== true) {
-          achar('INS-05', 'erro', `Inspeção NÃO entregue, mas o lançamento não tem a marca 📭.`,
+          achar('INS-05', 'erro', `Inspeção não entregue, mas o lançamento não tem a marca 📭.`,
             { ...docLanc(l), campo: 'doc_nao_entregue', gravado: l.doc_nao_entregue ?? null, esperado: true, correcao: 'atualizar_campo' });
         }
       }
@@ -229,7 +229,7 @@
         if (!u) { achar('INS-09', 'warn', `${f.nome} (${f.email}) não encontrado em usuarios.`, { ...docInsp, correcao: 'revisar' }); continue; }
         const part = u.transicao360 === true && u.ativo !== false;
         if (f.eh360 && !part) {
-          achar('INS-09', 'warn', `${f.nome} gravado como participante 360, mas hoje NÃO está marcado (ou inativo) no Admin.`,
+          achar('INS-09', 'warn', `${f.nome} gravado como participante 360, mas hoje não está marcado (ou está inativo) na Administração.`,
             { ...docInsp, campo: 'fiscais.eh360', fiscal: f.nome, gravado: true, esperado: false, correcao: 'revisar' });
         }
         if (!f.eh360 && part) {
@@ -244,7 +244,7 @@
     const edEsperado = fiscaisInsp.filter(f => f.eh360 && f.email).map(f => _low(f.email)).sort();
     const edGravado = (insp.editores || []).map(_low).sort();
     if (JSON.stringify(edEsperado) !== JSON.stringify(edGravado)) {
-      achar('INS-10', 'erro', `editores gravados [${edGravado.join(', ')}] ≠ fiscais-360 da inspeção [${edEsperado.join(', ')}].`,
+      achar('INS-10', 'erro', `editores gravados (fiscais com permissão de edição) [${edGravado.join(', ')}] ≠ fiscais-360 da inspeção [${edEsperado.join(', ')}].`,
         { ...docInsp, campo: 'editores', gravado: insp.editores || [], esperado: edEsperado, correcao: 'atualizar_campo' });
     }
     if (/^\d{4}-\d{2}/.test(data)) {
@@ -272,7 +272,7 @@
       achar('INS-12', mesmoDoc ? 'erro' : 'warn',
         `Outra inspeção 360 do mesmo regulado no mesmo dia: ${o.numero || o.id} (${o.documento || '—'} nº ${o.numero_documento || '—'}` +
         (comum.length ? `; fiscais em comum: ${comum.join(', ')}` : '') + '). ' +
-        (mesmoDoc ? 'Mesmo documento e nº — lançamento em DOBRO.' : 'Documentos diferentes: pode ser legítimo (dois documentos na visita).'),
+        (mesmoDoc ? 'Mesmo documento e nº — duplicidade de lançamento.' : 'Documentos diferentes: pode ser legítimo (dois documentos na visita).'),
         { ...docInsp, outra: o.numero || o.id, correcao: mesmoDoc ? 'revisar' : null });
     }
 
@@ -284,7 +284,7 @@
       const homologCvs = cvsDia.some(m => ['aceito', 'homologado', 'fechado'].includes(m.status));
       achar('INS-13', homolog360 && homologCvs ? 'erro' : 'info',
         `A mesma visita também veio do CVS (controle ${ctrls.join(', ') || '—'}; ${cvsDia.length} lançamento(s) não recusado(s)). ` +
-        (homolog360 && homologCvs ? 'CVS e 360 HOMOLOGADOS ao mesmo tempo — pontuação em dobro; recusar um dos dois.'
+        (homolog360 && homologCvs ? 'CVS e 360 homologados ao mesmo tempo — pontuação em dobro; devolver um dos dois.'
           : 'Esperado na transição: a gerência homologa um e devolve o outro.'),
         { cvs_controles: ctrls, correcao: homolog360 && homologCvs ? 'revisar' : null });
     }
@@ -294,7 +294,7 @@
     const existentes = new Set(lancs.map(l => l.id));
     for (const id of listados) {
       if (!existentes.has(id)) {
-        achar('LAN-01', 'warn', `Lançamento ${id} listado na inspeção, mas não existe em "manuais" (apagado pela revalidação — dia de ocorrência — ou gravação incompleta).`,
+        achar('LAN-01', 'warn', `Lançamento ${id} listado na inspeção, mas não consta dos lançamentos gravados (excluído pela revalidação — dia de ocorrência — ou gravação incompleta).`,
           { ...docInsp, campo: 'lancamentos', gravado: id, correcao: 'revisar' });
       }
     }
@@ -400,7 +400,7 @@
           { ...docLanc(l), campo: 'status', gravado: l.status ?? null, esperado: st, correcao: 'atualizar_campo' });
       }
       if (st === 'pendente' && !l.motivo_pendencia) {
-        achar('LAN-05', 'warn', `${_nomeL(l)}: pendente sem motivo_pendencia.`,
+        achar('LAN-05', 'warn', `${_nomeL(l)}: pendente sem motivo da pendência (motivo_pendencia).`,
           { ...docLanc(l), campo: 'motivo_pendencia', gravado: null, esperado: window.MOTIVO_PENDENCIA_360 || null, correcao: 'atualizar_campo' });
       }
     }
@@ -432,16 +432,16 @@
         continue;
       }
       if (nom == null) {
-        achar('LAN-06', 'warn', `${_nomeL(l)} · CNAE ${l.visa_cnae}: sem pontos_nominal (gravado antes do campo existir) — a revalidação não consegue devolver pontos.`,
+        achar('LAN-06', 'warn', `${_nomeL(l)} · CNAE ${l.visa_cnae}: sem pontuação de referência (pontos_nominal, gravado antes de o campo existir) — a revalidação não consegue restabelecer a pontuação.`,
           { ...docLanc(l), campo: 'pontos_nominal', gravado: null, esperado: esperado.get(_chave(l.fiscal_email, l.visa_cnae, l.insp360_repeticao))?.l.pontos_nominal ?? null,
             correcao: _travado(l) ? 'revisar' : 'atualizar_campo' });
         continue;
       }
       if (pts > nom + 0.001) {
-        achar('LAN-06', 'erro', `${_nomeL(l)} · CNAE ${l.visa_cnae}: pontos ${pts.toFixed(2)} acima do nominal ${nom.toFixed(2)}.`,
+        achar('LAN-06', 'erro', `${_nomeL(l)} · CNAE ${l.visa_cnae}: pontuação ${pts.toFixed(2)} acima da referência ${nom.toFixed(2)}.`,
           { ...docLanc(l), campo: 'pontos', gravado: pts, esperado: nom, correcao: _travado(l) ? 'revisar' : 'atualizar_campo' });
       } else if (pts < nom - 0.001 && !l.zerado_motivo) {
-        achar('LAN-06', 'erro', `${_nomeL(l)} · CNAE ${l.visa_cnae}: ${pts.toFixed(2)} de ${nom.toFixed(2)} pts sem zerado_motivo.`,
+        achar('LAN-06', 'erro', `${_nomeL(l)} · CNAE ${l.visa_cnae}: ${pts.toFixed(2)} de ${nom.toFixed(2)} pontos sem motivo gravado (zerado_motivo).`,
           { ...docLanc(l), campo: 'zerado_motivo', gravado: null, correcao: 'revalidar_mes' });
       } else if (pts < nom - 0.001) {
         achar('LAN-06', 'info', `${_nomeL(l)} · CNAE ${l.visa_cnae}: ${pts.toFixed(2)} de ${nom.toFixed(2)} pts — ${l.zerado_motivo}.`);
@@ -485,7 +485,7 @@
           { ...docLanc(l), campo: 'pontos_homologado', gravado: hom, esperado: null, correcao: 'revisar' });
       }
       if (hom == null && ['aceito', 'homologado'].includes(l.status)) {
-        achar('LAN-08', 'warn', `${_nomeL(l)} · CNAE ${l.visa_cnae}: homologado sem pontos_homologado.`,
+        achar('LAN-08', 'warn', `${_nomeL(l)} · CNAE ${l.visa_cnae}: homologado sem pontuação homologada (pontos_homologado).`,
           { ...docLanc(l), campo: 'pontos_homologado', gravado: null, correcao: 'revisar' });
       }
     }
@@ -507,8 +507,8 @@
       `${fiscaisComLanc.length} fiscal(is) do 360 × ${cnaesGravados.length} CNAE(s)` +
       (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} dias de inspeção (execução prevista em ${Number(insp.duracao)} dias úteis, conforme procedimento específico; OS ${insp.os_numero || '—'})` : '');
     if (cnaesGravados.length) {
-      explicacao += ` — ${cnaesGravados.includes(insp.cnae) ? '1 informado (INS)' : 'o informado não gerou'}` +
-        (extras.length ? ` + ${extras.length} extra(s) adicionado(s) pelo fiscal em "CNAEs extras" (CAE)` : '');
+      explicacao += ` — ${cnaesGravados.includes(insp.cnae) ? '1 CNAE informado' : 'o CNAE informado não gerou lançamento'}` +
+        (extras.length ? ` + ${extras.length} CNAE(s) adicional(is) incluído(s) pelo fiscal em "CNAEs extras"` : '');
     }
     explicacao += '. Mesmo padrão da importação do CVS: um lançamento por fiscal × CNAE, todos com o mesmo nº de controle.';
     if (fiscaisInsp.length >= 2) {
@@ -577,7 +577,7 @@
   function relatorioMarkdown(resultados, meta) {
     const t = _totais(resultados);
     const L = [];
-    L.push(`# Diagnóstico do Lançamento manual do 360`);
+    L.push(`# Diagnóstico do Lançamento 360`);
     L.push('');
     L.push(`- Gerado em: ${meta.gerado_em} (Brasília) por ${meta.usuario || '—'} · RMPF v${meta.versao_app || '—'} · diagnóstico v${VERSAO_DIAGNOSTICO}`);
     L.push(`- Filtro: ${meta.filtro}`);
@@ -623,7 +623,7 @@
           (p.pendentes ? ` · ⏳ ${p.pendentes.toFixed(2)} aguardando "🔔 Autorizar"` : '') + ` (${p.n} lanç.)`);
       }
       L.push('');
-      L.push('| Fiscal | CNAE | Orig. | Compl. | Pontos | Nominal | Status | Rev. | id |');
+      L.push('| Fiscal | CNAE | Orig. | Compl. | Pontos | Referência | Status | Rev. | id |');
       L.push('|---|---|---|---|---:|---:|---|---:|---|');
       for (const l of r.lancamentos) {
         L.push(`| ${l.fiscal} | ${l.cnae || '—'} | ${l.cnae_origem || '—'} | ${l.complexidade || '—'} | ` +

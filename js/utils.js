@@ -770,9 +770,9 @@ function motivoForaDoLoteHomologacao(m) {
   if (m.status !== 'enviado') return 'não está aguardando homologação';
   if (ehRepeticao360(m)) return 'dia de inspeção subsequente — decidido pelo lançamento do 1º dia';
   if (m.reaberto_tipo === 'orfao' || m.reaberto_tipo === 'fiscal_removido') {
-    return 'não faz mais parte do documento (fiscal removido da inspeção no WCVS)';
+    return 'não faz mais parte do documento (fiscal excluído da equipe da inspeção no CVS)';
   }
-  if (m.reaberto_motivo) return 'reaberto pelo WCVS 🔄 — confira o motivo antes de homologar';
+  if (m.reaberto_motivo) return 'retornou à conferência por alteração no CVS (🔄) — consulte o motivo antes de homologar';
   return null;
 }
 

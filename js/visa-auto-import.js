@@ -383,7 +383,7 @@ async function verificarEImportarVISA(user) {
       const migr = (r && r.migrados) || 0;
       if (migr) {
         _visaAutoMsg(
-          `🔁 ${migr} lançamento(s) com CNAE reclassificado no WCVS: a homologação passou para o ` +
+          `🔁 ${migr} lançamento(s) com CNAE reclassificado no CVS: a homologação passou para o ` +
           `lançamento do CNAE atual — confira a pontuação na Conferência.`, 'warn');
       }
       _visaAutoToastHide((reab || migr) ? 12000 : 6000);

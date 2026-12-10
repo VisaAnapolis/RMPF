@@ -167,7 +167,7 @@ async function executar({ dryRun, log } = {}) {
     throw new Error('Firestore inacessível com a conta de serviço: ' + (e && e.message));
   }
   if (!token) {
-    _log('Token do GitHub ausente em app_config/github_token (Parametrização → 🔑 Token do GitHub).');
+    _log('Token do GitHub ausente em app_config/github_token (Parametrização → Manutenção técnica → 🔑 Credencial de integração).');
     return { status: 'sem_token', ok: false };
   }
 

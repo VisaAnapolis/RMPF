@@ -54,8 +54,8 @@
     <div class="page-header">
       <h1 class="page-title">🔧 Operação fiscal em dia de inspeção → Serviços técnicos</h1>
       <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
-        Correção do início do Lançamento manual do 360 (CSV → 360). Localiza as <strong>Operações fiscais</strong>
-        (OPF, item 18) lançadas no <strong>mesmo dia de uma inspeção</strong> do mesmo fiscal (CVS, SIM
+        Correção do início do Lançamento 360. Localiza as <strong>Operações fiscais</strong>
+        (OPF, item 18) lançadas no <strong>mesmo dia de uma inspeção</strong> do mesmo fiscal (CVS
         ou 360) e as converte em <strong>Serviços técnicos</strong> (SRV, item 17 — os mesmos 48 pontos),
         para a inspeção do dia voltar a pontuar. Vale também para as <strong>já homologadas</strong>:
         o Serviço técnico fica homologado e a inspeção do dia, homologada com 0, recebe a pontuação devida.
@@ -75,14 +75,14 @@
         </div>
       </div>
       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
-        ⚠️ <strong>Atenção:</strong> altera o Firestore em produção. Converte a OPF de competência
+        ⚠️ <strong>Atenção:</strong> altera registros oficiais. Converte a OPF de competência
         <strong>aberta</strong>, <strong>só se o fiscal não tiver outro Serviço técnico</strong> (nem Plantão)
         no dia; fechadas e as que conflitam ficam na lista com o motivo. O fiscal <strong>não</strong> é
         notificado. O status não muda; o controle passa a <code>SRV-…</code> e o anterior fica gravado.
         Nenhuma observação é gravada no lançamento (a das conversões anteriores é retirada).<br>
         <strong>Já homologadas:</strong> o SRV fica homologado com 48 pontos (com o fator 30h, quando a regra
         está ativa) e a inspeção do dia homologada com 0 pela OPF recebe a pontuação que deveria ter —
-        <strong>360 e SIM</strong> na hora; <strong>CVS</strong> na próxima <em>Importar Todos os Fiscais</em>
+        <strong>360</strong> na hora; <strong>CVS</strong> na próxima <em>Importar Todos os Fiscais</em>
         (é a importação que calcula os pontos do CNAE), já homologada, sem voltar à Conferência.
         Vale também para o lançamento que era homologado e a revalidação <strong>reabriu</strong> por esse
         conflito: volta a homologado. Os alertas desses lançamentos (⚠️ pontuação zerada e 🔄 reaberto
@@ -229,7 +229,7 @@
   function renderTabela(itens, pendentes, comObs) {
     let html = '';
     if (!itens.length) {
-      html += '<p style="margin:12px 0 0">Nenhuma operação fiscal em dia de inspeção nesta competência. 🎉</p>';
+      html += '<p style="margin:12px 0 0">Nenhuma operação fiscal em dia de inspeção nesta competência.</p>';
     } else {
       html += '<div class="table-wrap"><table class="tab-opf"><thead><tr><th>Fiscal</th><th>Data</th><th>Controle</th>' +
         '<th>Status</th><th>Inspeções do dia</th><th>Ação</th><th>Pontuação devida</th></tr></thead><tbody>' +
@@ -319,12 +319,12 @@
       try {
         const atual = await window.db_getManualPorId(v.id);
         if (!atual || !window.vistoriaZeradaPelaOpf(atual)) {
-          log(`[SKIP]  inspeção ${v.controle || v.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
+          log(`[IGNORADO]  inspeção ${v.controle || v.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
           return;
         }
         const r = window.montarPatchRestauroVistoria(atual, _user.email, regra30h);
         if (!r) {
-          log(`[SKIP]  inspeção ${v.controle || v.id}  → sem pontuação de referência; rever na Conferência`, 'log-skip');
+          log(`[IGNORADO]  inspeção ${v.controle || v.id}  → sem pontuação de referência; rever na Conferência`, 'log-skip');
           return;
         }
         await window.db_updateManual(v.id, r.patch);
@@ -353,7 +353,7 @@
           const homAntes = opf.pontos_homologado == null ? null : Number(opf.pontos_homologado);
           const homAgora = !atual || atual.pontos_homologado == null ? null : Number(atual.pontos_homologado);
           if (!atual || atual.tipo_codigo !== 'OPF' || atual.status !== opf.status || homAgora !== homAntes) {
-            log(`[SKIP]  ${opf.controle || opf.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
+            log(`[IGNORADO]  ${opf.controle || opf.id}  → mudou desde a leitura; nada gravado`, 'log-skip');
             skip++; continue;
           }
           const controle = window.proximoControleSrv(todos, opf.fiscal_email, mes, ano, usados);

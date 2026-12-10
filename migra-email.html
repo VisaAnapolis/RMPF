@@ -41,7 +41,7 @@
   <div id="main-section" style="display:none">
     <div class="alert alert-info mb-3">
       <span class="alert-icon">ℹ️</span>
-      <div>Logado como <strong id="user-email-display">—</strong></div>
+      <div>Sessão iniciada como <strong id="user-email-display">—</strong></div>
     </div>
 
     <div class="card mb-3">
@@ -149,8 +149,8 @@
     const sanNew = sanEmail(emailNew);
 
     log(`Iniciando migração:`, 'log-info');
-    log(`  DE: ${emailOld}  (sanitizado: ${sanOld})`, 'log-info');
-    log(`  PARA: ${emailNew}  (sanitizado: ${sanNew})`, 'log-info');
+    log(`  DE: ${emailOld}  (normalizado: ${sanOld})`, 'log-info');
+    log(`  PARA: ${emailNew}  (normalizado: ${sanNew})`, 'log-info');
     log('', '');
 
     let totalOk = 0, totalErr = 0;

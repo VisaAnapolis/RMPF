@@ -82,7 +82,7 @@
       </div>
 
       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
-        ⚠️ <strong>Atenção:</strong> Esta operação altera diretamente o Firestore em produção.
+        ⚠️ <strong>Atenção:</strong> Esta operação altera diretamente registros oficiais.
         Registros com <code>motivo_os = PLANTÃO FISCAL</code> serão ignorados (pontos = 0 é intencional nesses casos).
         Lançamentos já com <code>pontos_homologado &gt; 0</code> também terão esse campo corrigido para 2.
       </div>
@@ -104,7 +104,7 @@
           </div>
           <div>
             <div class="resumo-num" id="cnt-total">0</div>
-            <div style="font-size:.8rem;color:var(--cinzaT)">Total encontrados</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Total de registros encontrados</div>
           </div>
         </div>
       </div>
@@ -219,7 +219,7 @@
         const homAtual    = d.pontos_homologado != null ? Number(d.pontos_homologado) : null;
 
         if (ehPlantaoFiscal(d)) {
-          log(`[SKIP] ${d.id}  motivo_os="${d.motivo_os}"  pontos=${pontosAtual}  → mantém 0 (Plantão Fiscal)`, 'log-skip');
+          log(`[IGNORADO] ${d.id}  motivo_os="${d.motivo_os}"  pontos=${pontosAtual}  → mantém 0 (Plantão Fiscal)`, 'log-skip');
           skip++;
         } else {
           const homLog = homAtual != null && homAtual > 0
@@ -237,7 +237,7 @@
 
       if (afetados > 0) {
         document.getElementById('btn-executar').style.display = 'inline-flex';
-        log(`\n[INFO] ${afetados} registro(s) serão atualizados. Clique em "Executar Correção" para confirmar.`, 'log-info');
+        log(`\n[INFO] ${afetados} registro(s) será(ão) atualizado(s). Clique em "Executar Correção" para confirmar.`, 'log-info');
       } else {
         log('\n[INFO] Nenhum registro a atualizar.', 'log-info');
       }
@@ -269,7 +269,7 @@
 
       for (const d of docs) {
         if (ehPlantaoFiscal(d)) {
-          log(`[SKIP] ${d.id}  → Plantão Fiscal, sem alteração`, 'log-skip');
+          log(`[IGNORADO] ${d.id}  → Plantão Fiscal, sem alteração`, 'log-skip');
           skip++;
           continue;
         }

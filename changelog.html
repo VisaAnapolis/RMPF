@@ -44,6 +44,25 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.64.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 5): ferramentas e seção &ldquo;Manutenção técnica&rdquo;</div>
+          <ul class="changelog-changes">
+            <li><strong>Parametrização: seção &ldquo;🛠️ Manutenção técnica&rdquo;</strong> &mdash; os cartões técnicos foram reunidos numa seção recolhida no fim da página: credencial de integração (antes &ldquo;Token do GitHub&rdquo;), índices do banco, disparo manual de notificações, anexos, conversão de ocorrências em pontos e exclusão de lançamentos por fiscal e competência. Regras de negócio, competência, fechamento e importação ficam fora dela. Os endereços diretos (âncoras) continuam válidos e abrem a seção automaticamente.</li>
+            <li><strong>Textos da Parametrização</strong> &mdash; &ldquo;Enviar resumo mensal por e-mail / por notificação&rdquo;, &ldquo;Solicitação enviada.&rdquo; no lugar de &ldquo;Workflow disparado!&rdquo;, explicação por extenso no lugar do nome do campo de devoluções notificadas e confirmação da cópia de segurança em forma de pergunta. A caixa alta dá lugar ao negrito, e as ações irreversíveis terminam com &ldquo;Esta ação não poderá ser desfeita.&rdquo; Os erros mostram &ldquo;Não foi possível {ação}. Detalhe técnico: …&rdquo;.</li>
+            <li><strong>Log da importação</strong> &mdash; &ldquo;Obtendo a base de inspeções do CVS…&rdquo;, &ldquo;Controle nº X&rdquo;, &ldquo;pontos&rdquo; por extenso, &ldquo;devolvido pela gerência&rdquo;, datas em dd/mm/aaaa e sem caixa alta. As mensagens sobre a credencial indicam o caminho Parametrização → Manutenção técnica → Credencial de integração.</li>
+            <li><strong>Diagnóstico do Lançamento 360</strong> &mdash; correção de conteúdo: a operação fiscal só aparece como não cumulativa quando essa regra estiver ativada na Parametrização (RN-NCU-010). Os nomes de campos dão lugar a rótulos (&ldquo;pontuação de referência&rdquo;, &ldquo;motivo da pendência&rdquo;); &ldquo;lançamento em dobro&rdquo; passa a &ldquo;duplicidade de lançamento&rdquo; e INS/CAE a &ldquo;CNAE informado / adicional&rdquo;; o resultado vazio diz &ldquo;Nenhuma inconsistência encontrada.&rdquo;</li>
+            <li><strong>Ferramentas de correção</strong> &mdash; &ldquo;altera registros oficiais&rdquo;, &ldquo;Total de registros encontrados&rdquo;, &ldquo;[IGNORADO]&rdquo; no lugar de &ldquo;[SKIP]&rdquo; e concordância corrigida. A correção OPF → SRV não cita mais o SIM, já aposentado. A antiga &ldquo;Liberar pendentes do 3º fiscal&rdquo; passa a &ldquo;Autorização em lote: equipes com mais de dois fiscais&rdquo;.</li>
+            <li><strong>Outras ferramentas</strong> &mdash; o simulador de férias usa &ldquo;Período na competência&rdquo;, &ldquo;Dias de afastamento&rdquo; e as etiquetas Inclusão / Mantida / Exclusão. A carga de dados de teste e a migração de cadastro usam &ldquo;Dados de teste&rdquo;, &ldquo;Concluído.&rdquo;, &ldquo;Sessão iniciada como&rdquo; e &ldquo;normalizado&rdquo;. Na recompactação de anexos, a confirmação termina com &ldquo;Esta ação não poderá ser desfeita.&rdquo;</li>
+            <li><strong>Convite de notificações</strong> &mdash; botões &ldquo;Agora não&rdquo; e &ldquo;Ativar&rdquo;, botão do cabeçalho &ldquo;🔔 Ativar notificações&rdquo; e textos impessoais.</li>
+            <li><strong>&ldquo;WCVS&rdquo; → &ldquo;CVS&rdquo;</strong> &mdash; nos últimos textos visíveis que ainda usavam a sigla antiga: aviso de reabertura na Conferência, motivos de fora do lote em &ldquo;Homologar em lote&rdquo;, aviso de CNAE reclassificado na importação automática e dicas da Parametrização.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>parametrizacao.html</code>, <code>css/rmpf.css</code>, <code>js/visa-import.js</code>, <code>js/visa-auto-import.js</code>, <code>js/firestore.js</code>, <code>.github/scripts/auto-import-visa.js</code>, <code>js/diagnostico-360.js</code>, <code>diagnostico-360.html</code>, <code>js/utils.js</code>, <code>js/firebase-config.js</code>, <code>conferencia.html</code>, <code>corrige-*.html</code>, <code>libera-terceiro-fiscal.html</code>, <code>simula-ferias.html</code>, <code>seed-produtividade.html</code>, <code>migra-email.html</code>, <code>analise-anexos.html</code>, <code>recompacta-anexos.html</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.64.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.64.0</code>.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.63.0</span>
             <span class="badge-date">10/12/2026</span>
           </div>

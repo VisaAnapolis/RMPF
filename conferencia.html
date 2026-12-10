@@ -649,9 +649,9 @@
       const _reab = _manuais.filter(m => m.reaberto_motivo && m.status === 'enviado').length;
       document.getElementById('alert-area').innerHTML = _reab
         ? alerta('warn', `<strong>${_reab} lançamento(s)</strong> deste fiscal foram reabertos porque a ` +
-            `inspeção foi alterada no WCVS depois de já ter sido homologada — por exemplo, a data do ` +
+            `inspeção foi alterada no CVS depois de já ter sido homologada — por exemplo, a data do ` +
             `documento foi alterada. ` +
-            `Clique no ícone 🔄 na coluna Status para ver o motivo de cada um antes de homologar novamente.`)
+            `Clique no ícone 🔄 na coluna Situação para ver o motivo de cada um antes de homologar novamente.`)
         : '';
       renderTabela();
     } catch(e) {
@@ -1196,7 +1196,7 @@
       for (const alvo of _homGrupoForaDoDoc) {
         ressalvas.push(`<li><strong>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email))}</strong> ` +
                        `(CNAE ${escHtml(alvo.visa_cnae || '—')}) — não faz mais parte deste documento ` +
-                       `(fiscal removido da inspeção no WCVS): não alterado, aguarda decisão em separado.</li>`);
+                       `(fiscal excluído da equipe da inspeção no CVS): não alterado, aguarda decisão em separado.</li>`);
       }
       for (const alvo of _homGrupoFechados) {
         ressalvas.push(`<li><strong>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email))}</strong> ` +

@@ -125,7 +125,7 @@ test('inspeção gravada pelo 360 sai limpa: 3 fiscais × 3 CNAEs = 9 lançament
   assert.deepEqual(achadosNivel(d, 'erro'), []);
   assert.deepEqual(achadosNivel(d, 'warn'), []);
   assert.equal(d.nivelMax, 'ok');
-  assert.match(d.explicacao, /9 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) — 1 informado \(INS\) \+ 2 extra/);
+  assert.match(d.explicacao, /9 lançamento\(s\): 3 fiscal\(is\) do 360 × 3 CNAE\(s\) — 1 CNAE informado \+ 2 CNAE\(s\) adiciona/);
   assert.deepEqual(d.porFiscal.map(p => [p.email, p.posicao, p.pontos, p.pendentes]),
     [['a@teste', 1, 27, 0], ['b@teste', 2, 27, 0], ['c@teste', 3, 0, 27]]);   // 3º fiscal: aguardando autorização
   // LAN-05 informa (ℹ️, não alerta) quem depende do "🔔 Autorizar".
@@ -185,7 +185,7 @@ test('INS: CNAE fora do cadastro, editores, chaves, entrega, duplicidade e parti
   tem('INS-05', /não pergunta entrega/);
   tem('INS-11', /Modalidade/);
   tem('INS-02', /mes\/ano/);
-  tem('INS-12', /DOBRO/);
+  tem('INS-12', /duplicidade de lançamento/);
   tem('INS-09', /Carla Costa gravado como participante 360/);
 });
 
@@ -208,7 +208,7 @@ test('relatórios: Markdown e JSON com a lista plana de correções', async () =
   const d = await diag({ lancs: mod });
   const meta = { gerado_em: '02/12/2026 10:00', filtro: 'teste', usuario: 'adm@teste', versao_app: 'x' };
   const md = relatorioDiag360Markdown([d], meta);
-  assert.match(md, /# Diagnóstico do Lançamento manual do 360/);
+  assert.match(md, /# Diagnóstico do Lançamento 360/);
   assert.match(md, /\| LAN-06 \| .* \| 1 \|/);
   assert.match(md, /→ `atualizar_campo`/);
   const js = relatorioDiag360Json([d], meta);

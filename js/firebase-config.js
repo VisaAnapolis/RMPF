@@ -238,22 +238,22 @@ async function maybeShowFCMInviteModal(email, jaRecusou = false) {
     <div style="font-size:2rem;margin-bottom:6px">🔔</div>
     <h3 style="margin:0 0 8px;color:#0d3a7a;font-size:1.15rem">Ativar notificações?</h3>
     <p style="margin:0 0 6px">
-      Receba avisos sobre sua pontuação, homologações e prazos do fechamento
+      Receba notificações sobre pontuação, homologações e prazos do fechamento
       diretamente neste dispositivo.
     </p>
     <p style="margin:0 0 16px;font-size:.82rem;color:#5a6b85">
-      Funciona no celular e no computador. Você pode desativar quando quiser.
+      Disponível no celular e no computador. A desativação pode ser feita a qualquer momento.
     </p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button id="fcm-invite-no"
         style="background:none;border:1px solid #9aa7bd;color:#3a4a66;
                border-radius:8px;padding:8px 18px;cursor:pointer;font-size:.9rem">
-        Não, obrigado
+        Agora não
       </button>
       <button id="fcm-invite-yes"
         style="background:#1565c0;color:#fff;border:none;border-radius:8px;
                padding:8px 18px;cursor:pointer;font-size:.9rem;font-weight:600">
-        Sim, ativar
+        Ativar
       </button>
     </div>`;
   overlay.appendChild(card);
@@ -387,9 +387,9 @@ async function maybeShowFCMReminderBanner(force) {
   banner.innerHTML = `
     <span style="font-size:1.3rem;flex-shrink:0;margin-top:1px">🔔</span>
     <div style="flex:1">
-      <strong>Ativar notificações push</strong>
+      <strong>🔔 Ativar notificações</strong>
       <p style="margin:4px 0 8px">
-        Você desativou as notificações. Para recebê-las novamente:
+        As notificações estão desativadas neste dispositivo. Para recebê-las novamente:
         ${instrucoes}
       </p>
       <button id="fcm-reminder-close"
@@ -758,7 +758,7 @@ function _refreshFCMOptInButton(btn) {
     btn.textContent = '🔔 Registrar notificações';
     btn.dataset.state = 'granted_sem_token';
   } else {
-    btn.textContent = 'Ativar 🔔';
+    btn.textContent = '🔔 Ativar notificações';
     btn.dataset.state = 'default';
   }
 }
