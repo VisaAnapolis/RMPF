@@ -692,6 +692,28 @@ function pontosHomologadosReplicados(docAberto, valorDigitado, alvo, regra30hAti
   return round2(padraoAlvo * fator);
 }
 
+// ── Homologar todos (Conferência, RN-CNF-011) ──────────────────────────
+// Motivo de um lançamento NÃO entrar na homologação em lote — ele fica para a
+// conferência individual no modal. null = apto à primeira vista (as checagens
+// que dependem de leitura — grupo do documento, escala, não cumulatividade —
+// são feitas na própria Conferência).
+function motivoForaDoLoteHomologacao(m) {
+  if (!m) return 'lançamento inexistente';
+  if (m.status !== 'enviado') return 'não está aguardando homologação';
+  if (ehRepeticao360(m)) return 'repetição da Duração da Inspeção — segue o original';
+  if (m.reaberto_tipo === 'orfao' || m.reaberto_tipo === 'fiscal_removido') {
+    return 'não faz mais parte do documento (fiscal removido da inspeção no WCVS)';
+  }
+  if (m.reaberto_motivo) return 'reaberto pelo WCVS 🔄 — confira o motivo antes de homologar';
+  return null;
+}
+
+// Plantão Fiscal (Origem da Demanda) é homologado sempre com zero.
+function ehOrigemPlantaoFiscal(m) {
+  return String((m && m.motivo_os) || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toUpperCase().trim() === 'PLANTAO FISCAL';
+}
+
 /** Normaliza um nome para casamento tolerante (trim, minúsculas, sem acentos). */
 function normalizarNome(nome) {
   return String(nome || '')
@@ -1811,6 +1833,8 @@ window.FISCAIS_30H           = FISCAIS_30H;
 window.ehFiscal30h           = ehFiscal30h;
 window.pontosComFator30h     = pontosComFator30h;
 window.pontosHomologadosReplicados = pontosHomologadosReplicados;
+window.motivoForaDoLoteHomologacao = motivoForaDoLoteHomologacao;
+window.ehOrigemPlantaoFiscal       = ehOrigemPlantaoFiscal;
 window.carregarFeriadosMunicipais = carregarFeriadosMunicipais;
 window.feriadosEmCache          = feriadosEmCache;
 window.feriadosMoveisNacionais  = feriadosMoveisNacionais;

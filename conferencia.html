@@ -118,7 +118,12 @@
     </div>
 
     <div class="card">
-      <div class="card-title">📋 Lançamentos</div>
+      <div class="card-title">📋 Lançamentos
+        <!-- Homologar todos (RN-CNF-011): só Administrador, só com lançamentos
+             aguardando homologação. Abre um modal de confirmação antes. -->
+        <button class="btn btn-danger btn-sm nao-imprimir" id="btn-hom-todos" style="display:none;margin-left:auto"
+                title="Homologa de uma vez os lançamentos aguardando homologação deste fiscal (pede confirmação)">✓ Homologar todos <span id="hom-todos-qtd">(0)</span></button>
+      </div>
       <div class="table-wrap">
         <table class="rmpf-table rmpf-table--lancamentos">
           <!-- 14 colunas. Dez/2026: saíram Origem CNAE, Área e Prazo (CNAE/área
@@ -602,6 +607,7 @@
     const tbody = document.getElementById('tbody-conferencia');
     tbody.innerHTML = '<tr class="empty-row"><td colspan="14"><div class="spinner"></div></td></tr>';
     renderResumo([]);
+    document.getElementById('btn-hom-todos').style.display = 'none';
 
     try {
       const _timeout = new Promise((_, rej) =>
@@ -729,6 +735,7 @@
     const tbody = document.getElementById('tbody-conferencia');
     const isAdmin = _perfil === 'Administrador';
     if (window.registrarAssinaturas360) window.registrarAssinaturas360(_manuais);
+    _loteAtualizarBotao();
 
     if (!_manuais.length) {
       tbody.innerHTML = '<tr class="empty-row"><td colspan="14">Nenhum lançamento nesta competência</td></tr>';
@@ -956,6 +963,71 @@
     return Array.from(new Set(lista.map(d => nomeCurto(d.fiscal_nome || d.fiscal_email || '—')))).join(', ');
   }
 
+  // Patch gravado em cada lançamento decidido — o mesmo para o modal e para o
+  // "Homologar todos" (RN-CNF-011), para os dois caminhos nunca divergirem.
+  function _homPatchDecisao(alvo, statusFinal, motivo, pontosHomologado) {
+    const patchComum = {
+      status: statusFinal,
+      motivo_recusa: statusFinal === 'recusado' ? motivo : null,
+      // Autorização do 3º fiscal: decidir o documento resolve a pendência.
+      motivo_pendencia: null,
+      // Sai de 'recusado' (aceito, pendente, reaberto) => a marca do aviso cai,
+      // para que uma recusa futura deste mesmo lançamento notifique de novo.
+      // Quando É recusa, a marca é gravada abaixo, e só se o disparo confirmar.
+      ...(statusFinal === 'recusado' ? {} : { recusa_notificada_em: null }),
+      // O alerta vermelho sinaliza alteração no WCVS ainda NÃO apreciada. Ao
+      // decidir (aceitando ou recusando de novo), o administrador já viu a
+      // divergência: a marca sai, e só volta se a origem mudar outra vez.
+      recusa_alterado_diff: null,
+      recusa_alterado_em: null,
+    };
+    // Decidido o lançamento, a marca de reabertura sai — a não ser a de
+    // órfão: ela precisa persistir para a importação seguinte não apagar um
+    // registro que o administrador já adjudicou (evita o vaivém apagar/reabrir).
+    const _limpezaReab = alvo.reaberto_tipo
+      ? {
+          reaberto_tipo: (alvo.reaberto_tipo === 'orfao' ||
+                         alvo.reaberto_tipo === 'fiscal_removido' ||
+                         alvo.reaberto_tipo === 'cnae_reclassificado')
+            ? alvo.reaberto_tipo : null,
+          reaberto_motivo: null,
+          reaberto_diff: null,
+          reaberto_em: null,
+          reaberto_pontos_homologado_anterior: null,
+        }
+      : {};
+    // Alerta de CNAE migrado: some ao decidir. Não volta sozinho — a linha do
+    // CNAE antigo já foi removida, então a importação não tem o que remarcar.
+    const _limpezaCnaeMigrado = alvo.cnae_migrado_motivo
+      ? {
+          cnae_migrado_de: null,
+          cnae_migrado_pontos_anterior: null,
+          cnae_migrado_em: null,
+          cnae_migrado_motivo: null,
+        }
+      : {};
+    // Autorização do 3º fiscal em diante: fica GRAVADA no lançamento. Sem a
+    // marca, a importação seguinte do CSV (que não traz a OS/Ofício como
+    // autorizado) voltava o lançamento para 'pendente' e a autorização do
+    // gestor se perdia a cada rodada (RN-RMPF — autorização persistente).
+    const _marcaAutorizacao =
+      (alvo.status === 'pendente' && (statusFinal === 'enviado' || statusFinal === 'aceito'))
+        ? {
+            terceiro_autorizado: true,
+            terceiro_autorizado_em: new Date().toISOString(),
+            terceiro_autorizado_por: (_user && _user.email) || null,
+            // A autorização vale para ESTA equipe: incluir, trocar ou
+            // retirar fiscal depois (WCVS ou 360) a revoga (RN-CNF-008).
+            terceiro_autorizado_equipe: window.equipeChave
+              ? window.equipeChave(alvo.fiscais_participantes) : null,
+            terceiro_autorizado_revogado_em: null,
+          }
+        : {};
+    return Object.assign({}, patchComum, {
+      pontos_homologado: statusFinal === 'aceito' ? pontosHomologado : null,
+    }, _marcaAutorizacao, _limpezaReab, _limpezaCnaeMigrado);
+  }
+
   async function homologar(status) {
     const id     = document.getElementById('hom-id').value;
     const ponHom = document.getElementById('hom-pts-hom').value;
@@ -1092,75 +1164,15 @@
     }
 
     try {
-      const patchComum = {
-        status: statusFinal,
-        motivo_recusa: statusFinal === 'recusado' ? motivo : null,
-        // Autorização do 3º fiscal: decidir o documento resolve a pendência.
-        motivo_pendencia: null,
-        // Sai de 'recusado' (aceito, pendente, reaberto) => a marca do aviso cai,
-        // para que uma recusa futura deste mesmo lançamento notifique de novo.
-        // Quando É recusa, a marca é gravada abaixo, e só se o disparo confirmar.
-        ...(statusFinal === 'recusado' ? {} : { recusa_notificada_em: null }),
-        // O alerta vermelho sinaliza alteração no WCVS ainda NÃO apreciada. Ao
-        // decidir (aceitando ou recusando de novo), o administrador já viu a
-        // divergência: a marca sai, e só volta se a origem mudar outra vez.
-        recusa_alterado_diff: null,
-        recusa_alterado_em: null,
-      };
       // Transação: só grava se cada lançamento ainda estiver como o gestor o
       // viu (status e revisão do fiscal) — o fiscal pode editar até a decisão.
       await db_decidirManuais(alvos.map(alvo => ({
         id: alvo.id,
         esperado: { status: alvo.status, revisao_fiscal: alvo.revisao_fiscal || 0 },
-        patch: (() => {
-        // Decidido o lançamento, a marca de reabertura sai — a não ser a de
-        // órfão: ela precisa persistir para a importação seguinte não apagar um
-        // registro que o administrador já adjudicou (evita o vaivém apagar/reabrir).
-        const _limpezaReab = alvo.reaberto_tipo
-          ? {
-              reaberto_tipo: (alvo.reaberto_tipo === 'orfao' ||
-                             alvo.reaberto_tipo === 'fiscal_removido' ||
-                             alvo.reaberto_tipo === 'cnae_reclassificado')
-                ? alvo.reaberto_tipo : null,
-              reaberto_motivo: null,
-              reaberto_diff: null,
-              reaberto_em: null,
-              reaberto_pontos_homologado_anterior: null,
-            }
-          : {};
-        // Alerta de CNAE migrado: some ao decidir. Não volta sozinho — a linha do
-        // CNAE antigo já foi removida, então a importação não tem o que remarcar.
-        const _limpezaCnaeMigrado = alvo.cnae_migrado_motivo
-          ? {
-              cnae_migrado_de: null,
-              cnae_migrado_pontos_anterior: null,
-              cnae_migrado_em: null,
-              cnae_migrado_motivo: null,
-            }
-          : {};
-        // Autorização do 3º fiscal em diante: fica GRAVADA no lançamento. Sem a
-        // marca, a importação seguinte do CSV (que não traz a OS/Ofício como
-        // autorizado) voltava o lançamento para 'pendente' e a autorização do
-        // gestor se perdia a cada rodada (RN-RMPF — autorização persistente).
-        const _marcaAutorizacao =
-          (alvo.status === 'pendente' && (statusFinal === 'enviado' || statusFinal === 'aceito'))
-            ? {
-                terceiro_autorizado: true,
-                terceiro_autorizado_em: new Date().toISOString(),
-                terceiro_autorizado_por: (_user && _user.email) || null,
-                // A autorização vale para ESTA equipe: incluir, trocar ou
-                // retirar fiscal depois (WCVS ou 360) a revoga (RN-CNF-008).
-                terceiro_autorizado_equipe: window.equipeChave
-                  ? window.equipeChave(alvo.fiscais_participantes) : null,
-                terceiro_autorizado_revogado_em: null,
-              }
-            : {};
-        return Object.assign({}, patchComum, {
-          // Cada participante recebe o valor sobre a própria base: o fator 30h é
-          // do fiscal, e quem está zerado por não cumulatividade continua zerado.
-          pontos_homologado: statusFinal === 'aceito' ? _homPontosDoAlvo(alvo, ponHom) : null,
-        }, _marcaAutorizacao, _limpezaReab, _limpezaCnaeMigrado);
-        })(),
+        // Cada participante recebe o valor sobre a própria base: o fator 30h é
+        // do fiscal, e quem está zerado por não cumulatividade continua zerado.
+        patch: _homPatchDecisao(alvo, statusFinal, motivo,
+          statusFinal === 'aceito' ? _homPontosDoAlvo(alvo, ponHom) : null),
       })));
       document.getElementById('modal-hom').style.display = 'none';
       const alcance = varios
@@ -1291,6 +1303,216 @@
   }
 
   window.abrirHom = abrirHom;
+
+  // ── Homologar todos (RN-CNF-011) ───────────────────────────────────────
+  // Homologa de uma vez os lançamentos `enviado` do fiscal carregado, com a
+  // pontuação requerida (fator 30h quando a regra está ativa). A decisão
+  // continua sendo do DOCUMENTO (RN-CNF-002): os demais fiscais da mesma
+  // inspeção recebem junto, cada um sobre a própria base (RN-CNF-003).
+  // Tudo o que pede olhar humano fica de fora e é listado com o motivo:
+  // reaberto pelo WCVS, fora do documento, 3º fiscal pendente de autorização,
+  // plantão manual fora da escala e conflito de não cumulatividade.
+
+  // Lançamentos que contam no botão: aguardando homologação e decididos por
+  // si mesmos (a repetição 360 segue o original).
+  function _loteCandidatos() {
+    return _manuais.filter(m => m.status === 'enviado' &&
+      !(window.ehRepeticao360 && window.ehRepeticao360(m)));
+  }
+
+  function _loteAtualizarBotao() {
+    const btn = document.getElementById('btn-hom-todos');
+    const n = _perfil === 'Administrador' ? _loteCandidatos().length : 0;
+    document.getElementById('hom-todos-qtd').textContent = `(${n})`;
+    btn.style.display = n > 0 ? '' : 'none';
+  }
+
+  function _loteRef(m) {
+    return (m && (m.controle || m.visa_controle || m.insp360_numero || m.id)) || '—';
+  }
+
+  // Analisa um documento a partir do lançamento do fiscal carregado. Usa o
+  // mesmo carregamento de grupo do modal (_homCarregarGrupo) e devolve um
+  // retrato independente das variáveis globais do modal.
+  async function _loteAnalisarDocumento(m) {
+    await _homCarregarGrupo(m);
+    const grupo = _homGrupo.slice();
+    const fechados = _homGrupoFechados.slice();
+    const foraDoDoc = _homGrupoForaDoDoc.slice();
+    const naoAlcancados = _homNaoAlcancados.slice();
+    const ids = grupo.concat(fechados, foraDoDoc).map(d => d.id);
+
+    const pendentes = grupo.filter(d => d.status === 'pendente');
+    if (pendentes.length) {
+      return { ids, motivo: `documento com fiscal pendente de autorização (${_homNomesFiscais(pendentes)}) — ` +
+        `homologue pelo modal, que autoriza junto` };
+    }
+    const alvos = grupo.filter(d => d.status === 'enviado');
+    const reab = alvos.find(d => d.reaberto_motivo);
+    if (reab) {
+      return { ids, motivo: `lançamento de ${nomeCurto(reab.fiscal_nome || reab.fiscal_email)} no documento ` +
+        `foi reaberto pelo WCVS 🔄 — confira o motivo antes de homologar` };
+    }
+    if (!alvos.length) return { ids, motivo: 'nada a homologar neste documento' };
+
+    const valor = window.ehOrigemPlantaoFiscal(m)
+      ? 0 : pontosComFator30h(m.pontos, m.fiscal_email, _fiscais30hAtivo);
+    const pontos = new Map(alvos.map(a => [a.id,
+      window.pontosHomologadosReplicados(m, valor, a, _fiscais30hAtivo)]));
+
+    // Plantão manual fora da escala da gerência (mesma checagem do modal).
+    if (m.tipo_codigo === 'PLT'
+        && !(typeof window.ehOrigemImportada === 'function'
+              ? window.ehOrigemImportada(m) : m.origem === 'visa_csv')
+        && typeof window.fiscalEscaladoNoDia === 'function') {
+      const nomeFiscal = m.fiscal_nome
+        || (typeof window.nomeFiscalPorEmail === 'function'
+              ? await window.nomeFiscalPorEmail(m.fiscal_email) : null);
+      const escala = await window.fiscalEscaladoNoDia(nomeFiscal || '', m.data);
+      if (escala.status === 'nao_escalado') {
+        return { ids, motivo: 'plantão manual de fiscal que não consta na escala da gerência neste dia' };
+      }
+    }
+
+    // Não cumulatividade: cada fiscal que receberá pontos numa vistoria.
+    if (typeof window.motivoNaoCumulatividadeVistoria === 'function') {
+      const checados = new Set();
+      for (const a of alvos) {
+        if (a.tipo_codigo !== 'VIS' || pontos.get(a.id) <= 0 || checados.has(a.fiscal_email)) continue;
+        checados.add(a.fiscal_email);
+        const conflito = await window.motivoNaoCumulatividadeVistoria(a.fiscal_email, a.data, a.id);
+        if (conflito) {
+          return { ids, motivo: `conflito de não cumulatividade — ${nomeCurto(a.fiscal_nome || a.fiscal_email)}: ` +
+            window.suavizarCaixaAlta(window.semCitacaoLegal(conflito).texto) };
+        }
+      }
+    }
+
+    // O que a decisão não alcança neste documento (mesmas ressalvas do modal).
+    const ressalvas = [];
+    for (const p of naoAlcancados) ressalvas.push(`${nomeCurto(p.nome)} — sem lançamento deste documento: ${p.motivo}`);
+    for (const a of foraDoDoc) ressalvas.push(`${nomeCurto(a.fiscal_nome || a.fiscal_email)} (CNAE ${a.visa_cnae || '—'}) — não faz mais parte do documento: não alterado`);
+    for (const a of fechados) ressalvas.push(`${nomeCurto(a.fiscal_nome || a.fiscal_email)} (CNAE ${a.visa_cnae || '—'}) — competência fechada: não alterado`);
+    if (valor > 0) {
+      for (const a of alvos) if (pontos.get(a.id) === 0) {
+        ressalvas.push(`${nomeCurto(a.fiscal_nome || a.fiscal_email)} (CNAE ${a.visa_cnae || '—'}) — homologado com 0 pt: ` +
+          (window.suavizarCaixaAlta(window.semCitacaoLegal(a.zerado_motivo).texto) || 'lançamento sem pontuação nesta competência'));
+      }
+    }
+    return { ids, apto: { doc: m, alvos, pontos, ressalvas } };
+  }
+
+  async function analisarLoteHomologacao(fiscalEmail) {
+    const aptos = [], fora = [], vistos = new Set();
+    const lista = _manuais.filter(m => m.status === 'enviado')
+      .sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+    try {
+      for (const m of lista) {
+        if (vistos.has(m.id)) continue;
+        const motivoProprio = window.motivoForaDoLoteHomologacao(m);
+        if (motivoProprio) {
+          vistos.add(m.id);
+          // Repetição 360: o original decide por ela — não é pendência.
+          if (!(window.ehRepeticao360 && window.ehRepeticao360(m))) fora.push({ m, motivo: motivoProprio });
+          continue;
+        }
+        let r;
+        try {
+          r = await _loteAnalisarDocumento(m);
+        } catch (e) {
+          r = { ids: [m.id], motivo: 'falha ao analisar o documento: ' + ((e && e.message) || e) };
+        }
+        r.ids.concat([m.id]).forEach(id => vistos.add(id));
+        if (r.apto) aptos.push(r.apto);
+        else fora.push({ m, motivo: r.motivo });
+      }
+    } finally {
+      // As variáveis do modal foram usadas como área de trabalho: limpa.
+      _homDocAberto = null; _homGrupo = []; _homGrupoFechados = [];
+      _homGrupoForaDoDoc = []; _homNaoAlcancados = []; _homAbertoForaDoDoc = false;
+    }
+    // Lançamentos do fiscal que entraram como irmãos de um documento apto não
+    // podem aparecer também como "de fora".
+    const noLote = new Set(aptos.flatMap(a => a.alvos.map(d => d.id)));
+    return { fiscalEmail, aptos, fora: fora.filter(f => !noLote.has(f.m.id)) };
+  }
+
+  // Clique no botão: uma mensagem de confirmação e, confirmada, a execução.
+  // O que não pôde entrar no lote é listado no fim, com o motivo.
+  async function homologarTodos() {
+    const n = _loteCandidatos().length;
+    if (!n) return;
+    const ok = confirm(
+      `Confirma que TODOS os ${n} lançamento(s) em aberto deste fiscal foram conferidos?\n\n` +
+      `Eles serão homologados (aceitos) com a pontuação requerida. Lançamentos que pedem ` +
+      `conferência individual ficam de fora e serão listados ao final.`);
+    if (!ok) return;
+
+    const fiscalEmail = document.getElementById('sel-fiscal').value;
+    const btn = document.getElementById('btn-hom-todos');
+    btn.disabled = true;
+    btn.textContent = 'Analisando…';
+    let lote;
+    try {
+      lote = await analisarLoteHomologacao(fiscalEmail);
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
+      _loteAtualizarBotao();
+      document.getElementById('alert-area').innerHTML +=
+        alerta('danger', 'Não foi possível analisar os lançamentos: ' + escHtml((e && e.message) || String(e)));
+      return;
+    }
+
+    const { aptos, fora } = lote;
+    const sucesso = [], falhas = [], ressalvas = [];
+    for (let i = 0; i < aptos.length; i++) {
+      const a = aptos[i];
+      btn.textContent = `Homologando ${i + 1} de ${aptos.length}…`;
+      try {
+        // Uma transação por documento (RN-CNF-009): só grava se cada
+        // lançamento ainda estiver como foi analisado.
+        await db_decidirManuais(a.alvos.map(alvo => ({
+          id: alvo.id,
+          esperado: { status: alvo.status, revisao_fiscal: alvo.revisao_fiscal || 0 },
+          patch: _homPatchDecisao(alvo, 'aceito', '', a.pontos.get(alvo.id)),
+        })));
+        sucesso.push(a);
+        a.ressalvas.forEach(r => ressalvas.push(`<strong>${escHtml(_loteRef(a.doc))}</strong>: ${escHtml(r)}`));
+      } catch (e) {
+        falhas.push({ m: a.doc, motivo: (e && e.code === 'LANCAMENTO_ALTERADO')
+          ? 'alterado depois da análise (pelo fiscal ou pela importação) — nada gravado neste documento'
+          : 'erro ao gravar: ' + ((e && e.message) || e) });
+      }
+    }
+    btn.disabled = false;
+    btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
+
+    const _scrollY = window.scrollY;
+    await loadConferencia();
+    const area = document.getElementById('alert-area');
+    const totalLanc = sucesso.reduce((s, a) => s + a.alvos.length, 0);
+    if (sucesso.length) {
+      area.innerHTML += alerta('ok', `Homologação em lote: <strong>${sucesso.length}</strong> documento(s) — ` +
+        `<strong>${totalLanc}</strong> lançamento(s) <strong>aceito(s)</strong>` +
+        `${totalLanc > n ? ' (inclui os demais fiscais dos mesmos documentos)' : ''}.`);
+    }
+    const pend = fora.concat(falhas);
+    if (pend.length) {
+      area.innerHTML += alerta('warn', `<strong>Ficaram para conferência individual (${pend.length}):</strong>` +
+        `<ul style="margin:.4rem 0 0;padding-left:1.2rem">` +
+        pend.map(f => `<li>${fmtData(f.m.data)} · <strong>${escHtml(_loteRef(f.m))}</strong> — ${escHtml(f.motivo)}</li>`).join('') +
+        `</ul>`);
+    }
+    if (ressalvas.length) {
+      area.innerHTML += alerta('warn', `<strong>A decisão não valeu igual para todos os signatários destes documentos.</strong> ` +
+        `O que ficou de fora, e por quê:<ul style="margin:.4rem 0 0;padding-left:1.2rem">` +
+        ressalvas.map(r => `<li>${r}</li>`).join('') + `</ul>`);
+    }
+    requestAnimationFrame(() => window.scrollTo(0, _scrollY));
+  }
+
+  document.getElementById('btn-hom-todos').addEventListener('click', homologarTodos);
 
   // ── Modal "Dados do Regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {

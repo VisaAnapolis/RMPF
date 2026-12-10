@@ -44,6 +44,22 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.58.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Confer&#234;ncia: bot&#227;o &#8220;Homologar todos&#8221;</div>
+          <ul class="changelog-changes">
+            <li><strong>Bot&#227;o vermelho</strong> &#8212; ao carregar os lan&#231;amentos de um fiscal com lan&#231;amentos aguardando homologa&#231;&#227;o, aparece <strong>&#8220;&#10003; Homologar todos (N)&#8221;</strong> no t&#237;tulo da tabela (s&#243; para o Administrador).</li>
+            <li><strong>Confirma&#231;&#227;o obrigat&#243;ria</strong> &#8212; antes de gravar, uma mensagem pergunta se <strong>todos os lan&#231;amentos em aberto</strong> do fiscal foram conferidos; s&#243; executa se o administrador confirmar.</li>
+            <li><strong>Mesma regra do modal</strong> &#8212; a homologa&#231;&#227;o continua sendo do <strong>documento</strong> (RN-CNF-002): os demais fiscais da mesma inspe&#231;&#227;o s&#227;o aceitos junto, cada um com a pr&#243;pria pontua&#231;&#227;o requerida (fator 30h quando a regra est&#225; ativa; Plant&#227;o Fiscal com zero). Decis&#245;es j&#225; tomadas n&#227;o s&#227;o sobrescritas.</li>
+            <li><strong>Ficam para confer&#234;ncia individual</strong> &#8212; reabertos pelo WCVS (&#128260;), lan&#231;amentos fora do documento, documentos com 3&#186; fiscal pendente de autoriza&#231;&#227;o, plant&#227;o manual fora da escala e vistorias com conflito de n&#227;o cumulatividade. Ao final, a tela lista o que foi aceito e o que ficou de fora, com o motivo.</li>
+            <li><strong>Grava&#231;&#227;o segura</strong> &#8212; uma transa&#231;&#227;o por documento (RN-CNF-009): documento alterado pelo fiscal ou pela importa&#231;&#227;o depois da an&#225;lise n&#227;o &#233; gravado e aparece na lista de pend&#234;ncias.</li>
+            <li><strong>Arquivos</strong> &#8212; <code>conferencia.html</code> (bot&#227;o, confirma&#231;&#227;o, <code>_homPatchDecisao</code> compartilhado com o modal de homologa&#231;&#227;o); <code>js/utils.js</code> (<code>motivoForaDoLoteHomologacao</code>, <code>ehOrigemPlantaoFiscal</code>); <code>tests/homologar-todos.test.js</code> (novo); <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (RN-CNF-011); <code>js/version.js</code> &#8212; 1.58.0; <code>service-worker.js</code> &#8212; <code>rmpf-v1.58.0</code>; <code>changelog.html</code> &#8212; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.57.0</span>
             <span class="badge-date">09/12/2026</span>
           </div>
