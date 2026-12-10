@@ -21,7 +21,7 @@ manualmente** no RMPF (Lançamento manual do 360), com o cálculo da produção 
 | Efeito do salvamento | Gera lançamentos de produção em `manuais` (origem `insp360`), que seguem para a Conferência como qualquer outro. |
 | CVS × 360 | **Convivem.** Enquanto o CVS estiver em uso, a mesma inspeção pode chegar pelos dois caminhos; o gestor homologa um e recusa o outro. A Conferência marca o par com o selo amarelo **CVS×360** (mesmo fiscal + data + regulado + CNAE; recusado não conta). |
 | Modalidade / OS | Um único tipo de OS: **"TRANSIÇÃO 360"**, gravado em `modalidade`/`motivo_os` mas **fora do formulário** (era igual para todas; nas telas aparece como o balão 🔄 360). No lugar, desde dez/2026, o campo **"Nº da OS" (opcional)**: o fiscal informa o número da ordem de serviço do 360, gravado em `os_numero` (inspeção e lançamentos) e exibido na coluna OS da Conferência, de Meus Lançamentos e da lista do próprio Lançamento 360. Sem prazo e sem "fora do prazo". A modalidade "PLANTÃO FISCAL" (que zera a vistoria) não existe no 360. |
-| Duração da Inspeção | Combo **"Duração da Inspeção (em dias)"** logo após o Nº da OS (dez/2026, v1.53.0): só fica liberado quando a OS está no formato **`OS-AAAA-00000`** (ex.: `OS-2026-00025`); escolhe-se de **1 a 5 dias** ("1 dia" … "5 dias", v1.54.6). Cada lançamento da inspeção (fiscal × CNAE) **se repete esse número de vezes** — mesma data, mesmos pontos, cada cópia com o seu id. Escolhido o número, uma nota explica que o documento se repetirá X vezes; ao salvar com duração acima de 1, o fiscal **confirma** numa janela. Sem OS válida, a duração é sempre 1 (o combo volta a 1 e trava). Gravado em `duracao` (inspeção) e em `insp360_duracao`/`insp360_repeticao` (lançamentos). Na Conferência e em Meus Lançamentos, a coluna OS mostra o balão azul **🔁 N/X** (`duracao360Html`, js/utils.js) — repetição confirmada, para não confundir com lançamento digitado em duplicidade por engano; no calendário do Dashboard, o chip ganha 🔁N/X. |
+| Duração da Inspeção | Combo **"Duração da Inspeção (execução prevista, em dias úteis)"** logo após o Nº da OS (dez/2026, v1.53.0): só fica liberado quando a OS está no formato **`OS-AAAA-00000`** (ex.: `OS-2026-00025`); escolhe-se de **1 a 5 dias úteis** ("1 dia útil" … "5 dias úteis", v1.59.2). Cada lançamento da inspeção (fiscal × CNAE) é registrado **uma vez em cada dia de inspeção** — mesmos pontos, cada um com o seu id. Escolhido o número, uma nota informa: *"Inspeção com execução prevista em X dias úteis, conforme procedimento específico"* e as datas dos dias de inspeção; ao salvar com mais de 1 dia útil, o fiscal **confirma** numa janela. Sem OS válida, a duração é sempre 1 (o combo volta a 1 e trava). Gravado em `duracao` (inspeção) e em `insp360_duracao`/`insp360_repeticao` (lançamentos). Na Conferência e em Meus Lançamentos, a coluna OS mostra o balão azul **🔁 N/X** (`duracao360Html`, js/utils.js) — *dia de inspeção N de X*, para não confundir com lançamento digitado em duplicidade; no calendário do Dashboard, o chip ganha 🔁N/X. **Vocabulário (v1.59.2):** "execução prevista em X dias úteis, conforme procedimento específico", "dia de inspeção N de X", "dias de inspeção subsequentes" e "1º dia de inspeção" — sem "repetição" e sem verbo no passado (os dias de inspeção costumam ser futuros na data do lançamento). Funções de texto: `duracaoDiasTxt`, `execucaoPrevista360Txt` e `descricaoLancamentoTxt` (js/utils.js). |
 | Campos | Só os que entram no cálculo: regulado, data da visita, documento lavrado (TIPO), nº impresso, CNAE informado, CNAEs extras, fiscais. Demais colunas do `inspecoes.csv` (prazo, "necessita retorno", ação, meio…) ficam de fora por decisão do gestor: não entram na produção. |
 | Tela dos CNAEs | Regulado com atividades no cadastro do CVS (`data/reg`): **"CNAE principal da inspeção"** é um combo só com essas atividades (código · descrição · tipo; com uma atividade só, já vem escolhida) e **"Outras atividades vistoriadas"** é uma lista vertical de marcar com as demais — nada entra no cálculo sem ser escolhido/marcado. Regulado sem atividade cadastrada (ou antes de escolher o regulado): digitação livre na tabela de competência (input + `datalist`, chips com ×). CNAE gravado fora do cadastro (edição antiga, troca de regulado) aparece sinalizado "fora do cadastro" para trocar/desmarcar. Antes (até dez/2026) eram chips de sugestão + input com `datalist`, que no Android abre como faixa horizontal com a tabela inteira — ilegível. |
 | PDF do 360 (assinaturas) | Campo **opcional** "📄 PDF do documento (360)" no lugar do antigo link (que o app não consegue abrir: login e bloqueio de origem). O fiscal baixa o PDF no 360 e anexa; o app lê no navegador e confere as assinaturas — ver §2.1. O link do portal (`link_360`) **não é mais exibido** em tela nenhuma; com o PDF anexado (até o fechamento), o próprio documento/nº na Conferência e em Meus Lançamentos abre o PDF (📄, `documentoComLink360Html`). |
@@ -211,20 +211,23 @@ CVS grava (tipo, item, complexidade, pontos, `zerado_motivo`, `dispositivo_legal
 `fiscais_participantes`…), com `origem: 'insp360'`, `controle` = nº 360,
 `insp360_numero`, `insp360_editores`, `motivo_os: 'TRANSIÇÃO 360'`, `os_numero: ''`,
 `prazo_os: null`, `fora_do_prazo: false`, `insp360_duracao` e `insp360_repeticao`
-(1..duração). Da 2ª repetição em diante o id ganha o sufixo **`_rN`**
+(1..duração = nº do dia de inspeção). Do 2º dia de inspeção em diante o id ganha o sufixo **`_rN`**
 (`i360_{numero}_{cnae}_{email}_r2` … `_r5`) e a descrição termina com
-"(repetição N/X)"; reduzir a duração apaga as repetições que sobram. **Uma repetição por
-dia útil:** a 1ª tem a data do documento e cada uma das seguintes cai no próximo dia útil
-(pula sábado, domingo, feriados nacionais e os de `data/feriados.csv` — `insp360DataRepeticao`).
-`data`, `mes` e `ano` são os da repetição (pode cair no mês seguinte; a inspeção ganha a
-`chave` de listagem dos dois meses) e `insp360_data_documento` guarda a data do documento.
-As regras do dia (plantão, relatório de alta, afastamento) valem para o dia de cada
-repetição na revalidação do mês. **Só o original (repetição 1) é editado, excluído,
-aceito ou homologado:** as repetições mostram "🔁 Segue o original" (`repeticaoSegueHtml`,
-`ehRepeticao360`, `idOriginal360` em `js/utils.js`). A edição e a exclusão da inspeção já
-regravam ou apagam todas as repetições, e a decisão da Conferência alcança o grupo inteiro do
-nº 360, com as repetições incluídas. O botão de decisão só aparece no original, e o modal aberto
-por uma repetição passa para o original. **Não** tem `visa_controle`: na
+"(dia de inspeção N de X)" — os gravados antes da v1.59.2 terminam com "(repetição N/X)" e
+são **exibidos** no formato novo (`descricaoLancamentoTxt`; o banco não é alterado, e a
+inspeção salva de novo grava o texto novo). Reduzir a duração exclui os dias de inspeção que
+sobram. **Um dia de inspeção por dia útil:** o 1º tem a data do documento e cada um dos
+seguintes cai no próximo dia útil (pula sábado, domingo, feriados nacionais e os de
+`data/feriados.csv` — `insp360DataRepeticao`). `data`, `mes` e `ano` são os do dia de
+inspeção (pode cair no mês seguinte; a inspeção ganha a `chave` de listagem dos dois meses)
+e `insp360_data_documento` guarda a data do documento. As regras do dia (plantão, relatório
+de alta, afastamento) valem para cada dia de inspeção na revalidação do mês. **Só o 1º dia
+de inspeção é editado, excluído, aceito ou homologado:** os dias subsequentes mostram
+"🔁 Segue o 1º dia" (`repeticaoSegueHtml`, `ehRepeticao360`, `idOriginal360` em
+`js/utils.js`). A edição e a exclusão da inspeção já regravam ou apagam todos os dias de
+inspeção, e a decisão da Conferência alcança o grupo inteiro do nº 360, com todos os dias
+incluídos. O botão de decisão só aparece no 1º dia, e o modal aberto por um dia subsequente
+passa para o 1º dia. **Não** tem `visa_controle`: na
 Conferência cada lançamento 360 é decidido sozinho (grupo de um).
 
 ## 5. Regras do Firestore (VISA/firestore.rules — DEPLOY MANUAL)
@@ -243,9 +246,9 @@ Conferência cada lançamento 360 é decidido sozinho (grupo de um).
   exceto quando a marca é herdada (`lanc360AutorizacaoHerdada`). Nesse caso,
   `terceiro_autorizado_herdado_de` aponta para o lançamento da mesma inspeção e do mesmo
   fiscal que o gestor autorizou, com a mesma equipe. Sem essa regra publicada,
-  regravar uma inspeção cujas repetições do 3º fiscal precisam ser criadas falha com
-  *permission denied*. Para isso não travar o fiscal, a tela regrava com
-  `herdarAutorizacao: false`, e essas repetições aguardam a chefia.
+  regravar uma inspeção cujos dias de inspeção subsequentes do 3º fiscal precisam ser
+  criados falha com *permission denied*. Para isso não travar o fiscal, a tela regrava com
+  `herdarAutorizacao: false`, e esses dias de inspeção aguardam a chefia.
 
 - **Liberação automática do 3º fiscal (dez/2026, v1.55.0):** com a flag ligada, o
   fiscal-360 cria/atualiza o 3º fiscal em diante com `status: 'enviado'` e o campo

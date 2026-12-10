@@ -352,7 +352,7 @@
       complexidade_decreto: !!lanc.alvo.complexidade_origem,
       complexidade_origem: lanc.alvo.complexidade_origem || null,
       pontos: lanc.pontos,
-      descricao: duracao > 1 ? `${lanc.descricao} (repetição ${rep}/${duracao})` : lanc.descricao,
+      descricao: duracao > 1 ? `${lanc.descricao} (dia de inspeção ${rep} de ${duracao})` : lanc.descricao,
       zerado_motivo: lanc.zeradoMotivo,
       motivo_os: MODALIDADE_360,
       os_numero: String(insp.osNumero || '').trim(),
@@ -429,9 +429,9 @@
     if (insp.duracao != null && insp.duracao !== '') {
       const dur = Number(insp.duracao);
       if (!Number.isInteger(dur) || dur < 1 || dur > DURACAO_MAX_360) {
-        add('f-duracao', `Escolha a duração da inspeção entre 1 e ${DURACAO_MAX_360} dias.`);
+        add('f-duracao', `Informe a execução prevista da inspeção entre 1 e ${DURACAO_MAX_360} dias úteis.`);
       } else if (dur > 1 && !osValida360(insp.osNumero)) {
-        add('f-duracao', 'A duração acima de 1 dia só vale com o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
+        add('f-duracao', 'Execução prevista acima de 1 dia útil exige o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
       }
     }
 

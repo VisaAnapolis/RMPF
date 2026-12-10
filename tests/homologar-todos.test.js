@@ -53,8 +53,8 @@ test('só "enviado" entra: pendente, aceito, recusado e fechado ficam de fora', 
   assert.ok(fora(null));
 });
 
-test('repetição da Duração da Inspeção segue o original', () => {
-  assert.match(fora({ ...base, origem: 'insp360', insp360_repeticao: 2 }), /repetição/);
+test('dia de inspeção subsequente (Duração da Inspeção) segue o 1º dia', () => {
+  assert.match(fora({ ...base, origem: 'insp360', insp360_repeticao: 2 }), /dia de inspeção subsequente/);
 });
 
 test('fora do documento (órfão / fiscal removido) fica de fora', () => {

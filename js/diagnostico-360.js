@@ -60,8 +60,8 @@
   const _num = (v) => (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
   const _r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const _low = (s) => String(s || '').trim().toLowerCase();
-  // Repetição (Duração da Inspeção): a mesma dupla fiscal × CNAE se repete
-  // 1..duração vezes, uma por repetição — só repete de verdade na mesma repetição.
+  // Duração da Inspeção: a mesma dupla fiscal × CNAE aparece uma vez em cada
+  // dia de inspeção (1..duração) — só é duplicidade no mesmo dia de inspeção.
   const _chave = (email, cnae, rep) => `${_low(email)}|${String(cnae || '')}|${Number(rep) > 1 ? Number(rep) : 1}`;
   const _travado = (l) => DECIDIDOS.includes(l && l.status);
   const _normDoc = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
@@ -336,7 +336,7 @@
       }
       for (const [k, e] of esperado) {
         if (!porChave.has(k)) {
-          achar('LAN-02', 'erro', `Falta o lançamento de ${e.fiscal.nome} no CNAE ${e.l.alvo.cnae}${e.rep > 1 ? ' — repetição ' + e.rep : ''} (${_r2(e.l.pontos_nominal).toFixed(2)} pts nominais).`,
+          achar('LAN-02', 'erro', `Falta o lançamento de ${e.fiscal.nome} no CNAE ${e.l.alvo.cnae}${e.rep > 1 ? ' — dia de inspeção ' + e.rep : ''} (${_r2(e.l.pontos_nominal).toFixed(2)} pts nominais).`,
             { colecao: 'manuais', doc_id: window.db_insp360DocId ? window.db_insp360DocId(numero, e.fiscal.email, e.l.alvo.cnae, e.rep) : null,
               fiscal: e.fiscal.nome, cnae: e.l.alvo.cnae, esperado: e.doc, correcao: 'regravar_inspecao' });
         }
@@ -505,7 +505,7 @@
     const extras = cnaesGravados.filter(c => c !== insp.cnae);
     let explicacao = `Um único registro (nº ${numero}) gerou ${lancs.length} lançamento(s): ` +
       `${fiscaisComLanc.length} fiscal(is) do 360 × ${cnaesGravados.length} CNAE(s)` +
-      (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} repetições (Duração da Inspeção: ${Number(insp.duracao)} dias, OS ${insp.os_numero || '—'})` : '');
+      (Number(insp.duracao) > 1 ? ` × ${Number(insp.duracao)} dias de inspeção (execução prevista em ${Number(insp.duracao)} dias úteis, conforme procedimento específico; OS ${insp.os_numero || '—'})` : '');
     if (cnaesGravados.length) {
       explicacao += ` — ${cnaesGravados.includes(insp.cnae) ? '1 informado (INS)' : 'o informado não gerou'}` +
         (extras.length ? ` + ${extras.length} extra(s) adicionado(s) pelo fiscal em "CNAEs extras" (CAE)` : '');
