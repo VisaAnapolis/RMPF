@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lançar Atividade — RMPF</title>
+  <title>Lançar atividade — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -30,18 +30,18 @@
     </div>
   </header>
   <nav class="app-sidebar nao-imprimir" id="sidebar">
-    <a href="dashboard.html"       class="sidebar-link"><span class="icon">📊</span>Dashboard</a>
-    <a href="lancamento.html"      class="sidebar-link active"><span class="icon">✏️</span>Lançar Atividade</a>
+    <a href="dashboard.html"       class="sidebar-link"><span class="icon">📊</span>Painel</a>
+    <a href="lancamento.html"      class="sidebar-link active"><span class="icon">✏️</span>Lançar atividade</a>
     <a href="lancamento-360.html"  class="sidebar-link"><span class="icon">🔄</span>Lançamento 360</a>
-    <a href="meus-lancamentos.html"class="sidebar-link"><span class="icon">📋</span>Meus Lançamentos</a>
+    <a href="meus-lancamentos.html"class="sidebar-link"><span class="icon">📋</span>Meus lançamentos</a>
     <a href="ocorrencias.html"     class="sidebar-link"><span class="icon">📌</span>Ocorrências</a>
-    <a href="changelog.html"       class="sidebar-link"><span class="icon">📜</span>Changelog</a>
+    <a href="changelog.html"       class="sidebar-link"><span class="icon">📜</span>Histórico de versões</a>
     <span id="sidebar-visa-link"></span>
     <div class="sidebar-version">v<span id="sidebar-version"></span></div>
   </nav>
 
   <main class="app-main">
-    <div class="page-title" id="page-title">✏️ Lançar Nova Atividade</div>
+    <div class="page-title" id="page-title">✏️ Lançar atividade</div>
     <div id="alert-area"></div>
     <div id="edicao-banner" style="display:none"></div>
     <div id="comp-fechado-alert" style="display:none"></div>
@@ -69,7 +69,7 @@
         </div>
 
         <div class="form-group" id="item-group" style="display:none">
-          <label class="form-label required" for="f-item">Item de Pontuação</label>
+          <label class="form-label required" for="f-item">Item da tabela de pontuação</label>
           <select class="form-control" id="f-item" required>
             <option value="">— selecione —</option>
           </select>
@@ -81,7 +81,7 @@
             <input type="date" class="form-control" id="f-data" required>
           </div>
           <div class="form-group">
-            <label class="form-label" for="f-horas">Horas (opcional)</label>
+            <label class="form-label" for="f-horas">Carga horária em horas (opcional)</label>
             <input type="number" class="form-control" id="f-horas" min="0" max="24" step="0.5" placeholder="Ex: 4">
           </div>
         </div>
@@ -89,17 +89,17 @@
         <div class="form-group">
           <label class="form-label required" for="f-desc">Descrição</label>
           <textarea class="form-control" id="f-desc" rows="3" required
-            placeholder="Descreva a atividade realizada, endereço ou estabelecimento…"></textarea>
+            placeholder="Descreva a atividade realizada, endereço ou regulado…"></textarea>
         </div>
 
         <div class="form-row cols-2">
           <div class="form-group">
-            <label class="form-label required" for="f-pontos">Pontos Solicitados</label>
+            <label class="form-label required" for="f-pontos">Pontuação requerida</label>
             <input type="number" class="form-control" id="f-pontos" min="0" required>
             <div class="form-hint">Pré-preenchido conforme item — pode ser ajustado.</div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="f-complex">Complexidade</label>
+            <label class="form-label" for="f-complex">Grau de complexidade</label>
             <input type="text" class="form-control" id="f-complex" disabled>
           </div>
         </div>
@@ -111,7 +111,7 @@
         </div>
 
         <div class="form-group" id="grupo-anexo-pdf">
-          <label class="form-label" for="f-pdf">Anexo (opcional — PDF até 5 MB, escaneado até 2 MB, imagem até 2 MB)</label>
+          <label class="form-label" for="f-pdf">Documento comprobatório (opcional — PDF até 5 MB, escaneado até 2 MB, imagem até 2 MB)</label>
           <input type="file" class="form-control" id="f-pdf" accept=".pdf,application/pdf,image/*">
           <div class="form-hint">PDF ou imagem (JPEG, PNG, WebP, GIF). Fotos e PDFs escaneados são reduzidos automaticamente — prefira o PDF gerado pelo sistema/Word/navegador ao escaneado. Em OPF, SRV e CUR o anexo vai até 2 MB. O envio ocorre após salvar o lançamento.</div>
           <div id="anexo-status" style="display:none;margin-top:6px"></div>
@@ -142,7 +142,7 @@
     </div>
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -305,11 +305,11 @@
         : 'Este lançamento vem do CVS/SIM — os ajustes são feitos no sistema de origem.';
     }
     if (!['rascunho', 'enviado', 'recusado'].includes(m.status)) {
-      return 'Este lançamento já foi conferido pela chefia. Se precisar de algum ajuste, ' +
-        'peça à chefia para devolvê-lo à conferência — aí ele volta a ficar editável.';
+      return 'Este lançamento já foi conferido pela gerência. Se precisar de algum ajuste, ' +
+        'solicite à gerência para devolvê-lo à conferência — aí ele volta a ficar editável.';
     }
     if (m.status !== 'recusado' && m.pontos_homologado != null) {
-      return 'Este lançamento já foi homologado. Se precisar de algum ajuste, peça à chefia para devolvê-lo à conferência.';
+      return 'Este lançamento já foi homologado. Se precisar de algum ajuste, solicite à gerência para devolvê-lo à conferência.';
     }
     return null;
   }
@@ -324,7 +324,7 @@
     const mes     = Number(document.getElementById('f-mes').value);
     const ano     = Number(document.getElementById('f-ano').value);
 
-    if (!tipoId)  { showAlert('info', 'Falta escolher o tipo de atividade.'); return; }
+    if (!tipoId)  { showAlert('info', 'Selecione o tipo de atividade.'); return; }
 
     const tipo    = TIPOS_ATIVIDADE.find(t => t.id === tipoId);
     if (tipo && tipo.somenteCsv) {
@@ -332,7 +332,7 @@
       return;
     }
 
-    if (!itemNum) { showAlert('info', 'Falta escolher o item de pontuação.'); return; }
+    if (!itemNum) { showAlert('info', 'Selecione o item da tabela de pontuação.'); return; }
     if (!data)    { showAlert('info', 'Falta informar a data da atividade.'); return; }
     if (!desc)    { showAlert('info', 'Falta uma breve descrição da atividade.'); return; }
     if (pontos === '') { showAlert('info', 'Falta informar os pontos.'); return; }
@@ -383,7 +383,7 @@
     const fechado = await db_isMesFechado(user.email, mes, ano) ||
       (_edicao && await db_isMesFechado(user.email, Number(_edicao.mes), Number(_edicao.ano)));
     if (fechado) {
-      showAlert('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
+      showAlert('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, procure a gerência.`);
       btns.forEach(b => { b.disabled = false; });
       return;
     }
@@ -462,7 +462,7 @@
       if (diaInteiro.length) {
         const existente = diaInteiro[0];
         showAlert('info',
-          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${escHtml(existente.tipo_nome || existente.tipo_codigo)}</strong> lançado(a). ` +
+          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${escHtml(rotuloTipoAtividade(existente.tipo_codigo, existente.tipo_nome))}</strong> lançado(a). ` +
           `Plantão, operação fiscal e serviços técnicos contam como um dia inteiro (48 pontos), então ` +
           `cada um entra uma vez por dia e o plantão não soma com os outros dois. ` +
           `Operação fiscal e serviços técnicos podem, sim, ficar no mesmo dia.`);
@@ -485,7 +485,7 @@
       showAlert('info',
         `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
         `já registrado, então esse dia não recebe outros lançamentos. Se a data da ocorrência ` +
-        `estiver errada, fale com a chefia para ajustá-la.`
+        `estiver errada, procure a gerência para ajustá-la.`
       );
       btns.forEach(b => { b.disabled = false; });
       return;
@@ -546,7 +546,7 @@
           uploadFalhou = true;
           showAlert('warn', anexoAnterior
             ? `A atividade foi salva, mas o anexo novo não subiu (${escHtml(uploadErr.message)}). O anexo anterior foi mantido — tente trocá-lo de novo.`
-            : `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus Lançamentos.`);
+            : `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus lançamentos.`);
         }
       } else {
         showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
@@ -555,7 +555,7 @@
       if (_edicao && uploadFalhou) return;
       if (_edicao) {
         const txt = { rascunho: 'guardado como rascunho', enviado: 'atualizado e enviado para conferência' }[status] || 'atualizado';
-        showAlert('ok', `Pronto! O lançamento <strong>${escHtml(controle)}</strong> foi ${txt}. Voltando para Meus Lançamentos…`);
+        showAlert('ok', `Pronto! O lançamento <strong>${escHtml(controle)}</strong> foi ${txt}. Retornando a Meus lançamentos…`);
         _redirecionando = true;   // botões seguem desativados até sair da página
         setTimeout(() => { window.location.href = 'meus-lancamentos.html'; }, 1500);
         return;
@@ -604,7 +604,7 @@
         const fechado = await db_isMesFechado(user.email, mes, ano);
         if (fechado) {
           document.getElementById('comp-fechado-alert').innerHTML =
-            alerta('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, fale com a chefia.`);
+            alerta('info', `A competência <strong>${MESES[mes-1]}/${ano}</strong> já foi fechada, então não recebe mais lançamentos. Se algo ficou de fora, procure a gerência.`);
           document.getElementById('comp-fechado-alert').style.display = '';
           document.getElementById('grupo-anexo-pdf').style.display = 'none';
         } else {
@@ -681,7 +681,7 @@
   async function carregarEdicao(id, user) {
     const form = document.getElementById('form-lancamento');
     const bloquear = (msg) => {
-      showAlert('info', escHtml(msg) + ' <a href="meus-lancamentos.html">Voltar para Meus Lançamentos</a>');
+      showAlert('info', escHtml(msg) + ' <a href="meus-lancamentos.html">Voltar a Meus lançamentos</a>');
       form.querySelectorAll('input,select,textarea').forEach(el => { el.disabled = true; });
       // Esconde (não só desabilita): a checagem de competência fechada, que
       // roda em paralelo no carregamento, reabilita os botões.
@@ -693,7 +693,7 @@
     if (motivo) { bloquear(motivo); return; }
     _edicao = m;
 
-    document.getElementById('page-title').textContent = `✏️ Editar Lançamento ${m.controle || ''}`.trim();
+    document.getElementById('page-title').textContent = `✏️ Editar lançamento ${m.controle || ''}`.trim();
     document.title = 'Editar Lançamento — RMPF';
     document.querySelectorAll('.sidebar-link.active').forEach(a => a.classList.remove('active'));
     document.getElementById('f-mes').value = m.mes;
@@ -726,18 +726,18 @@
       btnEnviar.textContent = '💾 Salvar alterações';
       banner.innerHTML = alerta('info',
         '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a conferência. Você pode ajustá-lo ' +
-        'à vontade até a chefia decidir — a chefia verá que ele foi atualizado.');
+        'à vontade até a gerência decidir — a gerência verá que ele foi atualizado.');
     } else if (m.status === 'recusado') {
       btnRascunho.style.display = 'none';
       btnEnviar.textContent = '📤 Corrigir e Reenviar';
       banner.innerHTML = alerta('info',
-        '<strong>📝 Lançamento devolvido pela chefia.</strong>' +
+        '<strong>📝 Lançamento devolvido pela gerência.</strong>' +
         (m.motivo_recusa ? ' Observação: ' + escHtml(m.motivo_recusa) : '') +
         '<br>Ajuste o que for preciso e reenvie — ele volta para a conferência.');
     } else {
       // Rascunho antigo (de antes de o botão sair): só "Enviar".
       btnEnviar.textContent = '📤 Enviar para conferência';
-      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong> — ao enviar, ele segue para a conferência e você ainda pode ajustá-lo até a decisão da chefia.');
+      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong> — ao enviar, ele segue para a conferência e você ainda pode ajustá-lo até a decisão da gerência.');
     }
     banner.style.display = '';
   }

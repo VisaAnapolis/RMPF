@@ -152,7 +152,7 @@ async function notificarRecusaAlterada(manual) {
     const tituloFiscal = '📝 Recebemos sua atualização no CVS';
     const corpoFiscal =
       `Você atualizou no CVS o lançamento ${controle}, que tinha sido devolvido. A reavaliação ` +
-      `é feita pela chefia — se a atualização resolve o que foi apontado, é só avisá-la.`;
+      `é feita pela gerência — se a atualização resolve o que foi apontado, é só avisá-la.`;
 
     const tituloAdmin = '⛔ Lançamento recusado foi alterado no WCVS';
     const corpoAdmin =

@@ -50,7 +50,7 @@
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label required" for="o-tipo">Tipo de Ocorrência</label>
+            <label class="form-label required" for="o-tipo">Tipo de afastamento</label>
             <select class="form-control" id="o-tipo" required>
               <option value="">— selecione —</option>
               <!-- Preenchido dinamicamente com os incisos do Art. 11 da LC 548/2023
@@ -61,11 +61,11 @@
           </div>
           <div class="form-row cols-2">
             <div class="form-group">
-              <label class="form-label required" for="o-inicio">Data Início</label>
+              <label class="form-label required" for="o-inicio">Data de início</label>
               <input type="date" class="form-control" id="o-inicio" required>
             </div>
             <div class="form-group">
-              <label class="form-label" for="o-fim">Data Fim</label>
+              <label class="form-label" for="o-fim">Data de término</label>
               <input type="date" class="form-control" id="o-fim">
             </div>
           </div>
@@ -85,9 +85,9 @@
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
       <select class="form-control" id="sel-fiscal" style="max-width:200px;display:none">
-        <option value="">— todos fiscais —</option>
+        <option value="">— todos os fiscais —</option>
       </select>
-      <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
+      <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
     </div>
 
     <div class="card">
@@ -97,15 +97,15 @@
           <thead>
             <tr id="ocorr-head">
               <th id="th-fiscal-col" class="sortable" data-sort="fiscal" style="display:none">Fiscal<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort="tipo">Tipo<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="tipo">Tipo de afastamento<span class="sort-ind"></span></th>
               <th class="sortable" data-sort="periodo">Período<span class="sort-ind"></span></th>
               <th class="sortable" data-sort="descricao">Descrição<span class="sort-ind"></span></th>
-              <th class="sortable" data-sort="status">Status<span class="sort-ind"></span></th>
+              <th class="sortable" data-sort="status">Situação<span class="sort-ind"></span></th>
               <th class="nao-imprimir" id="th-acoes">Ações</th>
             </tr>
           </thead>
           <tbody id="tbody-ocorrencias">
-            <tr class="empty-row"><td colspan="6">Selecione uma competência e clique em Carregar</td></tr>
+            <tr class="empty-row"><td colspan="6">Selecione uma competência e clique em Consultar</td></tr>
           </tbody>
         </table>
       </div>
@@ -115,7 +115,7 @@
     <div id="modal-rev" class="modal-backdrop" style="display:none">
       <div class="modal">
         <div class="modal-header">
-          <span>Revisar Ocorrência</span>
+          <span>Analisar ocorrência</span>
           <button class="modal-close" id="modal-close">✕</button>
         </div>
         <div class="modal-body">
@@ -125,7 +125,7 @@
             <input class="form-control" id="rev-fiscal" disabled>
           </div>
           <div class="form-group">
-            <label class="form-label">Tipo</label>
+            <label class="form-label">Tipo de afastamento</label>
             <input class="form-control" id="rev-tipo" disabled>
           </div>
           <div class="form-group">
@@ -133,21 +133,21 @@
             <textarea class="form-control" id="rev-desc" rows="2" disabled></textarea>
           </div>
           <div class="form-group">
-            <label class="form-label" for="rev-obs">Observação do Administrador</label>
+            <label class="form-label" for="rev-obs">Parecer da gerência</label>
             <textarea class="form-control" id="rev-obs" rows="2"></textarea>
           </div>
           <div id="rev-alert"></div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-default" id="modal-close2">Cancelar</button>
-          <button class="btn btn-danger" id="btn-rej">✗ Rejeitar</button>
-          <button class="btn btn-primary" id="btn-aceit">✓ Aceitar</button>
+          <button class="btn btn-danger" id="btn-rej">✗ Indeferir</button>
+          <button class="btn btn-primary" id="btn-aceit">✓ Deferir</button>
         </div>
       </div>
     </div>
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -188,6 +188,11 @@
 
   // Labels derivados da fonte única (js/utils.js → TIPOS_OCORRENCIA), para
   // renderização (inclui os tipos legados, p/ exibir ocorrências antigas).
+  // Situação da ocorrência: Em análise / Deferida / Indeferida (glossário v1.61.0).
+  function badgeOcorr(st) {
+    const cls = { pendente: 'badge-pendente', aceito: 'badge-aceito', recusado: 'badge-recusado' }[st] || 'badge-rascunho';
+    return `<span class="badge ${cls}">${rotuloSituacaoOcorrencia(st)}</span>`;
+  }
   const TIPO_LABELS = (window.TIPOS_OCORRENCIA || []).reduce((m, t) => { m[t.tipo] = t.label; return m; }, {});
 
   // Popula o dropdown de "Tipo de Ocorrência" com os incisos do Art. 11
@@ -213,20 +218,20 @@
     const aviso = document.getElementById('o-tipo-aviso');
     if (!aviso) return;
     aviso.innerHTML = TIPOS_EXIGEM_PERICIA.includes(tipo)
-      ? alerta('info', 'Para este tipo de ocorrência, a aceitação acontece depois que a perícia médica ' +
-          'é aprovada no sistema Resoluto. Pode registrar normalmente — a chefia confere por lá.')
+      ? alerta('info', 'Para este tipo de afastamento, o deferimento depende da homologação da perícia médica ' +
+          'no sistema Resoluto. Registre normalmente; a gerência fará a verificação naquele sistema.')
       : '';
   }
 
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
-      ['dashboard.html','📊','Dashboard'],
-      ['lancamento.html','✏️','Lançar Atividade'],
+      ['dashboard.html','📊','Painel'],
+      ['lancamento.html','✏️','Lançar atividade'],
       ['lancamento-360.html','🔄','Lançamento 360'],
-      ['meus-lancamentos.html','📋','Meus Lançamentos'],
+      ['meus-lancamentos.html','📋','Meus lançamentos'],
       ['ocorrencias.html','📌','Ocorrências'],
     ] : [
-      ['dashboard.html','📊','Dashboard'],
+      ['dashboard.html','📊','Painel'],
       ['conferencia.html','🔍','Conferência'],
       ['ocorrencias.html','📌','Ocorrências'],
       ['fechamento.html','🔒','Fechamento'],
@@ -236,10 +241,10 @@
       `<a href="${href}" class="sidebar-link${cur===href?' active':''}"><span class="icon">${icon}</span>${label}</a>`
     ).join('');
     const admin = perfil === 'Administrador'
-      ? `<a href="admin.html" class="sidebar-link${cur==='admin.html'?' active':''}"><span class="icon">⚙️</span>Admin</a>`
+      ? `<a href="admin.html" class="sidebar-link${cur==='admin.html'?' active':''}"><span class="icon">⚙️</span>Administração</a>`
         + `<a href="parametrizacao.html" class="sidebar-link${cur==='parametrizacao.html'?' active':''}"><span class="icon">🔧</span>Parametrização</a>`
       : '';
-    const changelog = `<a href="changelog.html" class="sidebar-link${cur==='changelog.html'?' active':''}"><span class="icon">📜</span>Changelog</a>`;
+    const changelog = `<a href="changelog.html" class="sidebar-link${cur==='changelog.html'?' active':''}"><span class="icon">📜</span>Histórico de versões</a>`;
     const versao = `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
     return base + admin + changelog + visaAppSidebarLink() + versao;
   }
@@ -291,7 +296,7 @@
         formAlert.innerHTML = alerta('info',
           `Você já tem uma ocorrência nesse período ` +
           `(<strong>${TIPO_LABELS[conflito.tipo]||escHtml(conflito.tipo)}</strong>, ${per} — ` +
-          `${badge(conflito.status)}). Cada dia só pode estar em uma ocorrência; se precisar trocar, ` +
+          `${badgeOcorr(conflito.status)}). Cada dia só pode estar em uma ocorrência; se precisar trocar, ` +
           `ajuste ou retire a existente primeiro.`);
         return;
       }
@@ -306,7 +311,7 @@
           ? window.dispositivoLegalOcorrencia(tipo)
           : 'Art. 11 da Lei Complementar nº 548/2023',
       });
-      document.getElementById('alert-area').innerHTML = alerta('ok','Pronto! Ocorrência registrada — agora é só aguardar a conferência da chefia.');
+      document.getElementById('alert-area').innerHTML = alerta('ok','Ocorrência registrada; aguarda análise da gerência.');
       document.getElementById('form-ocorrencia').reset();
       formAlert.innerHTML = '';
       document.getElementById('o-tipo-aviso').innerHTML = '';
@@ -389,9 +394,9 @@
       const periodo = o.data_fim ? `${fmtData(o.data_inicio)} — ${fmtData(o.data_fim)}` : fmtData(o.data_inicio);
       let acoes = '—';
       if (isAdmin && o.status === 'pendente') {
-        acoes = `<button class="btn btn-outline btn-sm" onclick="abrirRev('${o.id}')">📝 Revisar</button>`;
+        acoes = `<button class="btn btn-outline btn-sm" onclick="abrirRev('${o.id}')">📝 Analisar</button>`;
       } else if (isAdmin) {
-        acoes = `<button class="btn btn-default btn-sm" onclick="abrirRev('${o.id}')">✏️ Rever</button>`;
+        acoes = `<button class="btn btn-default btn-sm" onclick="abrirRev('${o.id}')">✏️ Reanalisar</button>`;
       } else if (!isAdmin && (o.status === 'pendente' || o.status === 'recusado')) {
         // Fiscal pode excluir a própria ocorrência enquanto ela ainda não foi
         // aceita (pendente) ou após ter sido recusada.
@@ -400,10 +405,10 @@
       const fiscalCol = (_perfil !== 'Fiscal') ? `<td data-label="Fiscal">${escHtml(o.fiscal_nome||o.fiscal_email)}</td>` : '';
       return `<tr>
         ${fiscalCol}
-        <td data-label="Tipo">${TIPO_LABELS[o.tipo]||escHtml(o.tipo)}</td>
+        <td data-label="Tipo de afastamento">${TIPO_LABELS[o.tipo]||escHtml(o.tipo)}</td>
         <td data-label="Período">${periodo}</td>
         <td data-label="Descrição">${escHtml(o.descricao||'—')}</td>
-        <td data-label="Status">${badge(o.status)}${o.dispositivo_legal ? ` <a href="#" onclick="abrirDispositivoOcr('${escHtml(o.id)}');return false" title="Detalhes" style="font-size:.72em;color:#8a94a6;text-decoration:underline dotted">detalhes</a>` : ''}</td>
+        <td data-label="Situação">${badgeOcorr(o.status)}${o.dispositivo_legal ? ` <a href="#" onclick="abrirDispositivoOcr('${escHtml(o.id)}');return false" title="Detalhes" style="font-size:.72em;color:#8a94a6;text-decoration:underline dotted">detalhes</a>` : ''}</td>
         <td data-label="Ações" class="nao-imprimir">${acoes}</td>
       </tr>`;
     }).join('');
@@ -416,13 +421,13 @@
     // ser excluídas pelo fiscal por aqui.
     if (o.status === 'aceito') {
       document.getElementById('alert-area').innerHTML =
-        alerta('info', 'Esta ocorrência já foi aceita, então ela fica registrada. Se precisar de ajuste, fale com a chefia.');
+        alerta('info', 'Esta ocorrência já foi deferida e não pode ser excluída. Em caso de dúvida, procure a gerência.');
       return;
     }
     const per = o.data_fim
       ? `${fmtData(o.data_inicio)} — ${fmtData(o.data_fim)}`
       : fmtData(o.data_inicio);
-    if (!confirm(`Retirar a ocorrência "${TIPO_LABELS[o.tipo] || o.tipo}" (${per})?`)) return;
+    if (!confirm(`Confirma a exclusão da ocorrência "${TIPO_LABELS[o.tipo] || o.tipo}" (${per})? Esta ação não poderá ser desfeita.`)) return;
     try {
       await db_deleteOcorrencia(id);
       _ocorrs = _ocorrs.filter(x => x.id !== id);
@@ -469,14 +474,14 @@
           alertEl.innerHTML = alerta('danger',
             `O dia <strong>${fmtData(r.dia)}</strong> já possui <strong>${r.pontos}</strong> ponto(s) ` +
             `em lançamentos. Dias cobertos por ocorrência não podem ter nenhuma outra atividade lançada. ` +
-            `Peça ao fiscal para excluir/ajustar lançamentos desse dia antes de aceitar a ocorrência.`);
+            `Solicite ao fiscal que exclua ou ajuste os lançamentos desse dia antes de deferir a ocorrência.`);
         } else {
-          alertEl.innerHTML = alerta('danger', 'Não foi possível aceitar a ocorrência.');
+          alertEl.innerHTML = alerta('danger', 'Não foi possível deferir a ocorrência. Verifique a conexão e tente novamente.');
         }
         return;
       }
       document.getElementById('modal-rev').style.display = 'none';
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>aceita</strong>.');
+      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>deferida</strong>.');
       loadOcorrencias();
       return;
     }
@@ -485,16 +490,16 @@
     try {
       await db_updateOcorrencia(id, { status, obs_admin: obs || null });
       document.getElementById('modal-rev').style.display = 'none';
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>recusada</strong>; o fiscal será notificado.');
+      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>indeferida</strong>; o fiscal será notificado.');
       loadOcorrencias();
 
       // ── Notificação push ao fiscal (fire-and-forget) ──────
       if (o && typeof window.dispararNotificacaoFiscal === 'function') {
         window.dispararNotificacaoFiscal(
           o.fiscal_email,
-          '📝 Ocorrência devolvida pela chefia',
-          `Sua ocorrência de ${String(o.mes).padStart(2,'0')}/${o.ano} foi devolvida.` +
-            (obs ? ` Observação: ${obs}` : '') + ' Se tiver dúvida, fale com a chefia.'
+          `Ocorrência indeferida — competência ${String(o.mes).padStart(2,'0')}/${o.ano}`,
+          `A ocorrência de ${String(o.mes).padStart(2,'0')}/${o.ano} foi indeferida.` +
+            (obs ? ` Parecer da gerência: ${obs}` : '') + ' Em caso de dúvida, procure a gerência.'
         );
       }
     } catch(e) {
@@ -508,7 +513,7 @@
     document.getElementById('disp-ocr-texto').innerHTML =
       `<ul style="list-style:none;padding:0;margin:0;line-height:1.9">` +
       `<li><strong>Tipo:</strong> ${escHtml(TIPO_LABELS[o?.tipo] || o?.tipo || '—')}</li>` +
-      `<li><strong>Situação:</strong> ${badge(o?.status)}</li></ul>` +
+      `<li><strong>Situação:</strong> ${badgeOcorr(o?.status)}</li></ul>` +
       window.baseLegalLinkHtml(o?.dispositivo_legal);
     document.getElementById('modal-dispositivo-ocr').style.display = 'flex';
   }

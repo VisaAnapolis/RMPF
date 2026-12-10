@@ -506,8 +506,8 @@
   function msgDecidida360(lanc) {
     const st = lanc.status === 'aceito' || lanc.status === 'homologado' ? 'homologada'
       : lanc.status === 'recusado' ? 'devolvida (recusada)' : 'fechada';
-    return `Esta inspeção já foi ${st} pela chefia, então ela fica como está. ` +
-      `Se precisar de algum ajuste, peça à chefia para devolvê-la à conferência — aí ela volta a ficar editável.`;
+    return `Esta inspeção já foi ${st} pela gerência, então ela fica como está. ` +
+      `Se precisar de algum ajuste, solicite à gerência para devolvê-la à conferência — aí ela volta a ficar editável.`;
   }
 
   // ── Duplicidade ─────────────────────────────────────────────────────────
@@ -706,8 +706,8 @@
       const atual = await window.db_getManualPorId(id);
       if (!atual) continue;
       if (ehTravado(atual)) {
-        const rotSit = { aceito: 'homologado', homologado: 'homologado', recusado: 'devolvido', fechado: 'competência fechada' };
-        throw new Error(`O lançamento de ${atual.fiscal_nome || 'um dos fiscais da equipe'} já foi conferido pela chefia (${rotSit[atual.status] || 'conferido'}); por isso, a inspeção não pode ser excluída. Em caso de dúvida, procure a gerência.`);
+        const sit = window.rotuloSituacao ? window.rotuloSituacao(atual.status).toLowerCase() : 'conferido';
+        throw new Error(`O lançamento de ${atual.fiscal_nome || 'um dos fiscais da equipe'} já foi conferido pela gerência (${sit}); por isso, a inspeção não pode ser excluída. Em caso de dúvida, procure a gerência.`);
       }
       ids.push(id);
     }

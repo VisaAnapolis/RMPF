@@ -1589,7 +1589,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         const taxaText = await window.fetchGitHubCSV('data/taxa.csv');
         if (taxaText !== null) {
           taxaAreaMap = parseTaxaArea(taxaText);
-          onProgress(`📐 ${taxaAreaMap.size} área(s) de estabelecimento carregada(s).`, 'info');
+          onProgress(`📐 ${taxaAreaMap.size} área(s) de regulados carregada(s).`, 'info');
         }
       } catch (err) {
         onProgress('⚠️ Não foi possível carregar taxa.csv — alta de alimentação usa pontuação máxima (48).', 'warn');

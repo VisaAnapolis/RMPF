@@ -154,10 +154,10 @@
 
   function buildSidebar(perfil) {
     const links = perfil === 'Administrador' ? [
-      { href: 'dashboard.html',      icon: '📊', label: 'Dashboard'   },
+      { href: 'dashboard.html',      icon: '📊', label: 'Painel'   },
       { href: 'conferencia.html',    icon: '🔍', label: 'Conferência' },
       { href: 'fechamento.html',     icon: '🔒', label: 'Fechamento'  },
-      { href: 'admin.html',          icon: '⚙️',  label: 'Admin'       },
+      { href: 'admin.html',          icon: '⚙️',  label: 'Administração'       },
       { href: 'parametrizacao.html', icon: '🛠️', label: 'Parametrização' },
     ] : [];
     document.getElementById('sidebar').innerHTML = links.map(l =>

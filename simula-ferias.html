@@ -157,16 +157,16 @@
   // ── Sidebar (mesma dos demais; esta página não aparece nos links) ──
   function buildSidebar(perfil) {
     const links = [
-      { href: 'dashboard.html',   icon: '📊', label: 'Dashboard'  },
+      { href: 'dashboard.html',   icon: '📊', label: 'Painel'  },
       { href: 'conferencia.html', icon: '🔍', label: 'Conferência'},
       { href: 'ocorrencias.html', icon: '📌', label: 'Ocorrências'},
       { href: 'fechamento.html',  icon: '🔒', label: 'Fechamento' },
     ];
     if (perfil === 'Administrador') {
-      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Admin'          });
+      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Administração'          });
       links.push({ href: 'parametrizacao.html', icon: '🔧', label: 'Parametrização'  });
     }
-    links.push({ href: 'changelog.html', icon: '📜', label: 'Changelog' });
+    links.push({ href: 'changelog.html', icon: '📜', label: 'Histórico de versões' });
     return links.map(l =>
       `<a href="${l.href}" class="sidebar-link"><span class="icon">${l.icon}</span>${l.label}</a>`
     ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;

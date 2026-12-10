@@ -268,7 +268,7 @@
         <label for="sel-mes">Competência:</label>
         <select class="form-control" id="sel-mes" style="max-width:140px"></select>
         <select class="form-control" id="sel-ano" style="max-width:90px"></select>
-        <button class="btn btn-outline btn-sm" id="btn-carregar">Carregar</button>
+        <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
       </div>
     </div>
 
@@ -278,7 +278,7 @@
       <div id="visa-sync-fiscal" class="visa-sync-card" style="display:none">
         <div class="sync-line">
           <span class="sync-icon">📡</span>
-          <span class="sync-label">Sincronização VISA</span>
+          <span class="sync-label">Atualização dos dados do CVS</span>
         </div>
         <div class="sync-divider"></div>
         <div class="sync-line">
@@ -295,7 +295,7 @@
         <div class="sync-divider"></div>
         <div class="sync-line">
           <span class="sync-icon">⏰</span>
-          <span class="sync-label">Próximo upload:</span>
+          <span class="sync-label">Próxima atualização prevista:</span>
           <span class="sync-value" id="fiscal-sync-proximo">calculando...</span>
         </div>
       </div>
@@ -303,17 +303,17 @@
       <div id="alert-recusados"></div>
       <div class="metrics-grid">
         <div class="metric-card amar">
-          <div class="metric-label">Pts Enviados</div>
+          <div class="metric-label">Aguardando homologação</div>
           <div class="metric-value" id="m-env">—</div>
-          <div class="metric-desc">Aguardando homologação</div>
+          <div class="metric-desc">Pontos ainda não computados</div>
         </div>
         <div class="metric-card autorizacao">
-          <div class="metric-label">🔔 Aguardando Autorização</div>
+          <div class="metric-label">🔔 Aguardando autorização</div>
           <div class="metric-value" id="m-aut">—</div>
-          <div class="metric-desc">3º fiscal em diante — não somam em Enviados</div>
+          <div class="metric-desc">Equipe com mais de dois fiscais (3º fiscal em diante); não somam em “Aguardando homologação”</div>
         </div>
         <div class="metric-card azul">
-          <div class="metric-label">PP — Pontos Positivos</div>
+          <div class="metric-label">PP — Pontos positivos</div>
           <div class="metric-value" id="m-pp">—</div>
           <div class="metric-desc">Aceitos/homologados (enviados não entram)</div>
         </div>
@@ -328,7 +328,7 @@
           <div class="metric-desc" id="m-pv-desc">PP − PN</div>
         </div>
         <div class="metric-card verde">
-          <div class="metric-label">Apuração Final</div>
+          <div class="metric-label">Percentual apurado</div>
           <div class="metric-value" id="m-apur">—</div>
           <div class="metric-desc">% da produtividade</div>
         </div>
@@ -357,11 +357,11 @@
               <th>Data</th>
               <th>Tipo</th>
               <th class="th-num">Valor</th>
-              <th class="th-center">Status</th>
+              <th class="th-center">Situação</th>
             </tr>
           </thead>
           <tbody id="tbody-fiscal">
-            <tr class="empty-row"><td colspan="4">Selecione uma competência e clique em Carregar</td></tr>
+            <tr class="empty-row"><td colspan="4">Selecione uma competência e clique em Consultar</td></tr>
           </tbody>
         </table>
         <div class="fiscal-resumo-legenda">✅ Homologado &nbsp;·&nbsp; ⏳ Na conferência &nbsp;·&nbsp; 📝 Devolvido &nbsp;·&nbsp; <a href="meus-lancamentos.html">Ver detalhes em Meus Lançamentos</a></div>
@@ -377,14 +377,14 @@
         <label for="admin-sel-mes">Competência:</label>
         <select class="form-control" id="admin-sel-mes" style="max-width:140px"></select>
         <select class="form-control" id="admin-sel-ano" style="max-width:90px"></select>
-        <button class="btn btn-outline btn-sm" id="btn-admin-carregar">Carregar</button>
+        <button class="btn btn-outline btn-sm" id="btn-admin-carregar">Consultar</button>
       </div>
 
       <!-- VISA Sync Card (Admin) -->
       <div id="visa-sync-admin" class="visa-sync-card" style="display:none">
         <div class="sync-line">
           <span class="sync-icon">📡</span>
-          <span class="sync-label">Sincronização VISA</span>
+          <span class="sync-label">Atualização dos dados do CVS</span>
         </div>
         <div class="sync-divider"></div>
         <div class="sync-line">
@@ -401,7 +401,7 @@
         <div class="sync-divider"></div>
         <div class="sync-line">
           <span class="sync-icon">⏰</span>
-          <span class="sync-label">Próximo upload:</span>
+          <span class="sync-label">Próxima atualização prevista:</span>
           <span class="sync-value" id="admin-sync-proximo">calculando...</span>
         </div>
       </div>
@@ -428,7 +428,7 @@
             <tr class="empty-row"><td colspan="5">—</td></tr>
           </tbody>
         </table>
-        <div class="mini-resumo-legenda">✅ Homologado · ⏳ Aguardando homologação · <span class="st-aut">⏳</span> Autorização de 3º fiscal pendente · ⚠️ Tem recusado · <span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
+        <div class="mini-resumo-legenda">✅ Homologado · ⏳ Aguardando homologação · <span class="st-aut">⏳</span> Autorização de 3º fiscal pendente · ⚠️ Possui lançamento devolvido · <span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
       </div>
 
       <div class="card admin-resumo-fiscal">
@@ -438,8 +438,8 @@
             <thead>
               <tr>
                 <th>Fiscal</th>
-                <th class="td-num">Pts Req.</th>
-                <th class="td-num" title="Aguardando autorização do 3º fiscal em diante">Pts Aut.</th>
+                <th class="td-num" title="Pontuação aguardando homologação">Aguard. homolog.</th>
+                <th class="td-num" title="Pontuação aguardando autorização (equipe com mais de dois fiscais)">Aguard. autoriz.</th>
                 <th class="td-num">PP</th>
                 <th class="td-num">PN</th>
                 <th class="td-num">PV</th>
@@ -449,7 +449,7 @@
               </tr>
             </thead>
             <tbody id="tbody-admin">
-              <tr class="empty-row"><td colspan="9">Selecione uma competência e clique em Carregar</td></tr>
+              <tr class="empty-row"><td colspan="9">Selecione uma competência e clique em Consultar</td></tr>
             </tbody>
           </table>
         </div>
@@ -460,15 +460,15 @@
     <!-- Administrativo: presentation view -->
     <div id="view-presentation" style="display:none">
       <div class="card" style="max-width:560px">
-        <div class="card-title">🏛️ Bem-vindo ao RMPF</div>
+        <div class="card-title">🏛️ Boas-vindas ao RMPF</div>
         <p>O <strong>Relatório Mensal de Produtividade Fiscal (RMPF)</strong> é o sistema de apuração de produtividade da Divisão de Fiscalização da Vigilância Sanitária de Anápolis.</p>
-        <p>Neste sistema, os fiscais registram suas atividades mensais, que são conferidas e homologadas pelos administradores para fins de cálculo da produtividade.</p>
+        <p>Neste sistema, os fiscais registram suas atividades mensais, que são conferidas e homologadas pela gerência para fins de cálculo da produtividade.</p>
         <p style="color:var(--cinzaM);font-size:.9rem">Seu perfil (<strong>Administrativo</strong>) possui acesso de visualização a esta página.</p>
       </div>
     </div>
   </main>
   <footer class="app-footer nao-imprimir">
-    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Changelog</a>
+    RMPF v<span id="footer-version"></span> — <a href="changelog.html">Histórico de versões</a>
   </footer>
 </div>
 
@@ -478,11 +478,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/version.js"></script>
-<!-- Modal: Dados do Regulado (abre ao clicar na Descrição) -->
+<!-- Modal: Dados do regulado (abre ao clicar na Descrição) -->
 <div id="modal-regulado" class="modal-backdrop" style="display:none">
   <div class="modal">
     <div class="modal-header">
-      <span>Dados do Regulado</span>
+      <span>Dados do regulado</span>
       <button class="modal-close" id="reg-close">✕</button>
     </div>
     <div class="modal-body">
@@ -509,7 +509,7 @@
 <script src="js/acesso-log.js"></script>
 <script src="js/guard.js"></script>
 <script>
-  // Lançamentos da competência carregada — o modal "Dados do Regulado", aberto
+  // Lançamentos da competência carregada — o modal "Dados do regulado", aberto
   // pela Descrição, lê deste array (mesmo padrão de meus-lancamentos.html).
   let _manuais = [];
 
@@ -518,26 +518,26 @@
     let links;
     if (perfil === 'Fiscal') {
       links = [
-        { href: 'dashboard.html',        icon: '📊', label: 'Dashboard'        },
-        { href: 'lancamento.html',        icon: '✏️',  label: 'Lançar Atividade' },
+        { href: 'dashboard.html',        icon: '📊', label: 'Painel'        },
+        { href: 'lancamento.html',        icon: '✏️',  label: 'Lançar atividade' },
         { href: 'lancamento-360.html',    icon: '🔄', label: 'Lançamento 360'   },
-        { href: 'meus-lancamentos.html',  icon: '📋', label: 'Meus Lançamentos' },
+        { href: 'meus-lancamentos.html',  icon: '📋', label: 'Meus lançamentos' },
         { href: 'ocorrencias.html',       icon: '📌', label: 'Ocorrências'      },
-        { href: 'changelog.html',         icon: '📜', label: 'Changelog'        },
+        { href: 'changelog.html',         icon: '📜', label: 'Histórico de versões'        },
       ];
     } else if (perfil === 'Administrador') {
       links = [
-        { href: 'dashboard.html',   icon: '📊', label: 'Dashboard'   },
+        { href: 'dashboard.html',   icon: '📊', label: 'Painel'   },
         { href: 'conferencia.html', icon: '🔍', label: 'Conferência' },
         { href: 'ocorrencias.html', icon: '📌', label: 'Ocorrências' },
         { href: 'fechamento.html',  icon: '🔒', label: 'Fechamento'  },
-        { href: 'admin.html',          icon: '⚙️', label: 'Admin'          },
+        { href: 'admin.html',          icon: '⚙️', label: 'Administração'          },
         { href: 'parametrizacao.html', icon: '🔧', label: 'Parametrização'  },
-        { href: 'changelog.html',      icon: '📜', label: 'Changelog'       },
+        { href: 'changelog.html',      icon: '📜', label: 'Histórico de versões'       },
       ];
     } else {
       links = [
-        { href: 'dashboard.html', icon: '📊', label: 'Dashboard' },
+        { href: 'dashboard.html', icon: '📊', label: 'Painel' },
       ];
     }
     const current = location.pathname.split('/').pop();
@@ -768,7 +768,7 @@
     if (m.status === 'aceito' || m.status === 'homologado')
       return { icone: '✅', titulo: 'Homologado', homologado: true };
     if (m.status === 'recusado')
-      return { icone: '📝', titulo: 'Devolvido pela chefia' + (m.motivo_recusa ? ' — ' + escHtml(m.motivo_recusa) : '') };
+      return { icone: '📝', titulo: 'Devolvido pela gerência' + (m.motivo_recusa ? ' — ' + escHtml(m.motivo_recusa) : '') };
     return { icone: '⏳', titulo: m.status === 'rascunho' ? 'Rascunho (ainda não enviado)' : 'Na fila de conferência' };
   }
 
@@ -911,11 +911,11 @@
       document.getElementById('m-aut').textContent = formatPontos(aguard.autorizacao);
 
       let alerts = '';
-      if (result.atingiuTetoPV)    alerts += alerta('ok',  'Você atingiu o teto de 1.000 pontos 🎉 — o que passar disso não entra na conta do mês.');
-      if (result.atingiuTetoFinal) alerts += alerta('ok',  'Sua apuração chegou ao máximo de 200% 🎉');
+      if (result.atingiuTetoPV)    alerts += alerta('ok',  'Teto de 1.000 pontos válidos atingido; a pontuação excedente não é computada na competência.');
+      if (result.atingiuTetoFinal) alerts += alerta('ok',  'Percentual apurado no limite máximo de 200%.');
       const pendentes = manuais.filter(m => m.status === 'enviado').length;
-      if (pendentes > 0)           alerts += alerta('info',  `<strong>${pendentes}</strong> lançamento(s) seu(s) estão na fila de conferência da chefia.`);
-      if (aguard.qtdAutorizacao > 0) alerts += alerta('info', `<strong>${aguard.qtdAutorizacao}</strong> lançamento(s) (<strong>${formatPontos(aguard.autorizacao)}</strong> pts) de inspeções com mais de dois fiscais aguardam a autorização da chefia — não é preciso fazer nada.`);
+      if (pendentes > 0)           alerts += alerta('info',  `<strong>${pendentes}</strong> lançamento(s) seu(s) estão na fila de conferência da gerência.`);
+      if (aguard.qtdAutorizacao > 0) alerts += alerta('info', `<strong>${aguard.qtdAutorizacao}</strong> lançamento(s) (<strong>${formatPontos(aguard.autorizacao)}</strong> pts) de inspeções com mais de dois fiscais aguardam a autorização da gerência — não é preciso fazer nada.`);
       document.getElementById('alert-fiscal').innerHTML = alerts;
 
       if (!manuais.length) {
@@ -1016,7 +1016,7 @@
             ? `🔔 Autorização pendente: <strong>${formatPontos(_aguardTodos.autorizacao)}</strong> pts · ${_aguardTodos.qtdAutorizacao} lanç.`
             : `🔔 Autorização pendente: <strong>${_aguardTodos.qtdAutorizacao} lanç.</strong> (sem pontos)`)
         : '🔔 Nenhuma autorização de 3º fiscal pendente';
-      _linhaAut.title = 'Lançamentos do 3º fiscal em diante aguardando a sua autorização (não somam em Enviados). ' +
+      _linhaAut.title = 'Lançamentos do 3º fiscal em diante aguardando a sua autorização (não somam em “Aguardando homologação”). ' +
         'Um lançamento pode valer zero (ex.: vistoria zerada pela regra do dia) e ainda assim precisar ser decidido. ' +
         'Os fiscais estão marcados com a ampulheta vermelha.';
       _linhaAut.style.display = '';
@@ -1029,8 +1029,8 @@
         const pendentes = aguard.qtdEnviados + aguard.qtdAutorizacao;
         return `<tr${classeAbaixo200(f, result)}>
           <td data-label="Fiscal">${escHtml(f.nome || f.id)}</td>
-          <td data-label="Pts Req." class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>
-          <td data-label="Pts Aut." class="td-num">${aguard.autorizacao > 0 ? formatPontos(aguard.autorizacao) : '—'}</td>
+          <td data-label="Aguardando homologação" class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>
+          <td data-label="Aguardando autorização" class="td-num">${aguard.autorizacao > 0 ? formatPontos(aguard.autorizacao) : '—'}</td>
           <td data-label="PP" class="td-num">${formatPontos(result.pp)}</td>
           <td data-label="PN" class="td-num">${formatPontos(result.pn)}</td>
           <td data-label="PV" class="td-num">${formatPontos(result.pv)}</td>
@@ -1053,7 +1053,7 @@
         const temAutorizacao = manuais.some(m => m.status === 'pendente');
         const statusIcon   = temAutorizacao
           ? '<span class="st-aut" title="Autorização de 3º fiscal pendente" aria-label="Autorização de 3º fiscal pendente">⏳</span>'
-          : temRecusado ? '⚠️' : temPendente ? '⏳' : manuais.length ? '✅' : '—';
+          : temRecusado ? '<span title="Possui lançamento devolvido">⚠️</span>' : temPendente ? '⏳' : manuais.length ? '✅' : '—';
         return `<tr${classeAbaixo200(f, result)}>
           <td><a href="${linkConferencia(f, mes, ano)}" class="mini-resumo-link" title="Conferir">${escHtml(nomeAbrev(f.nome || f.id))}</a></td>
           <td class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>

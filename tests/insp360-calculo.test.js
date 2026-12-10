@@ -292,7 +292,7 @@ test('salvar: inspeção + lançamentos só para participantes 360; edição res
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'aceito' });
 
   // Exclusão bloqueada enquanto houver lançamento travado.
-  await assert.rejects(excluirInspecao360(await db_getInsp360(r.numero)), /conferido pela chefia \(homologado\)/);
+  await assert.rejects(excluirInspecao360(await db_getInsp360(r.numero)), /conferido pela gerência \(homologado\)/);
   db._col('manuais').set(homologado.id, { ...db._col('manuais').get(homologado.id), status: 'enviado' });
   const n = await excluirInspecao360(await db_getInsp360(r.numero));
   assert.equal(n, depois.length);
@@ -950,6 +950,34 @@ test('pontuação exibida no padrão brasileiro (vírgula decimal, ponto de milh
   assert.equal(formatPontos(0.1 + 0.2), '0,3');
   assert.equal(formatPontos(-0), '0');
   assert.equal(formatPontos(undefined), '0');
+});
+
+test('glossário (v1.61.0): situação, tipo de atividade e competência por extenso', () => {
+  assert.equal(rotuloSituacao('enviado'), 'Aguardando homologação');
+  assert.equal(rotuloSituacao('pendente'), 'Aguardando autorização');
+  assert.equal(rotuloSituacao('aceito'), 'Homologado');
+  assert.equal(rotuloSituacao('homologado'), 'Homologado');
+  assert.equal(rotuloSituacao('recusado'), 'Devolvido');
+  assert.equal(rotuloSituacao('fechado'), 'Competência fechada');
+  assert.equal(rotuloSituacao('reaberto'), 'Em nova conferência');
+  assert.equal(rotuloSituacao('manual'), 'Lançado no RMPF');
+  assert.equal(rotuloSituacao('xyz'), '—', 'valor desconhecido nunca aparece cru');
+  assert.match(badge('recusado'), /badge-recusado">Devolvido</);
+  assert.match(badge('xyz'), />—</);
+  assert.doesNotMatch(badge('aceito') + badge('recusado') + badge('enviado'), /Aceito|Recusado|Enviado/);
+
+  assert.equal(rotuloSituacaoOcorrencia('pendente'), 'Em análise');
+  assert.equal(rotuloSituacaoOcorrencia('aceito'), 'Deferida');
+  assert.equal(rotuloSituacaoOcorrencia('recusado'), 'Indeferida');
+
+  assert.equal(rotuloTipoAtividade('OPF'), 'Operações fiscais não previstas / extraordinárias');
+  assert.equal(rotuloTipoAtividade('MAN', 'Manifestação do servidor autuante'), 'Manifestação do fiscal autuante');
+  assert.equal(rotuloTipoAtividade('ZZZ', 'Nome gravado'), 'Nome gravado');
+  assert.equal(rotuloTipoAtividade(3), 'Plantão fiscal');
+
+  assert.equal(fmtCompetencia(12, 2026), 'dezembro/2026');
+  assert.equal(fmtCompetencia(3, 2027, true), 'mar/2027');
+  assert.equal(mesAnoLabel(11, 2026), 'novembro/2026');
 });
 
 test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização da 1ª', async () => {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin — RMPF</title>
+  <title>Administração — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -86,7 +86,7 @@
 
   <!-- Main -->
   <main class="app-main">
-    <div class="page-title">⚙️ Painel de Administração</div>
+    <div class="page-title">⚙️ Administração</div>
     <div id="alert-area"></div>
 
     <!-- ── Estatísticas gerais ── -->
@@ -120,7 +120,7 @@
         <div class="pill-group" id="pills-versao"></div>
       </div>
       <div class="card mb-0">
-        <div class="card-title">📱 Modo de Acesso</div>
+        <div class="card-title">📱 Forma de acesso</div>
         <div class="pill-group" id="pills-modo"></div>
       </div>
     </div>
@@ -142,9 +142,9 @@
               <th>Nome</th>
               <th>E-mail</th>
               <th>Perfil</th>
-              <th>Status</th>
+              <th>Situação</th>
               <th>Último Acesso</th>
-              <th>Versão App</th>
+              <th>Versão do aplicativo</th>
               <th>Notificações</th>
               <th class="nao-imprimir">Ações</th>
             </tr>
@@ -250,23 +250,23 @@
   // ── Sidebar ──────────────────────────────────────────────────
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
-      { href: 'dashboard.html',        icon: '📊', label: 'Dashboard'        },
-      { href: 'lancamento.html',       icon: '✏️',  label: 'Lançar Atividade' },
-      { href: 'meus-lancamentos.html', icon: '📋', label: 'Meus Lançamentos' },
+      { href: 'dashboard.html',        icon: '📊', label: 'Painel'        },
+      { href: 'lancamento.html',       icon: '✏️',  label: 'Lançar atividade' },
+      { href: 'meus-lancamentos.html', icon: '📋', label: 'Meus lançamentos' },
       { href: 'lancamento-360.html',   icon: '🔄', label: 'Lançamento 360' },
       { href: 'conferencia.html',      icon: '🔍', label: 'Conferência'      },
       { href: 'ocorrencias.html',      icon: '📌', label: 'Ocorrências'      },
     ] : [
-      { href: 'dashboard.html',   icon: '📊', label: 'Dashboard'  },
+      { href: 'dashboard.html',   icon: '📊', label: 'Painel'  },
       { href: 'conferencia.html', icon: '🔍', label: 'Conferência'},
       { href: 'ocorrencias.html', icon: '📌', label: 'Ocorrências'},
       { href: 'fechamento.html',  icon: '🔒', label: 'Fechamento' },
     ];
     if (perfil === 'Administrador') {
-      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Admin'          });
+      links.push({ href: 'admin.html',          icon: '⚙️', label: 'Administração'          });
       links.push({ href: 'parametrizacao.html', icon: '🔧', label: 'Parametrização'  });
     }
-    links.push({ href: 'changelog.html', icon: '📜', label: 'Changelog' });
+    links.push({ href: 'changelog.html', icon: '📜', label: 'Histórico de versões' });
     const current = location.pathname.split('/').pop();
     return links.map(l => {
       const active = current === l.href.split('/').pop() ? ' active' : '';
@@ -322,7 +322,7 @@
       else if (u.rmpf_modoAcesso) nav++;
     });
     document.getElementById('pills-modo').innerHTML =
-      `<button class="pill latest" style="cursor:default">PWA <span class="pill-count">${pwa}</span></button>`
+      `<button class="pill latest" style="cursor:default">Aplicativo instalado <span class="pill-count">${pwa}</span></button>`
       + `<button class="pill" style="cursor:default">Navegador <span class="pill-count">${nav}</span></button>`;
   }
 
@@ -337,21 +337,21 @@
     const diag     = u.rmpf_notifDiag || '';
 
     if (temToken && (diag === 'ok' || !diag)) {
-      return { cls: 'badge-aceito',   label: '🟢 Ativo',    title: 'Token registrado — recebendo notificações' };
+      return { cls: 'badge-aceito',   label: '🟢 Habilitadas', title: 'Notificações habilitadas neste aparelho' };
     }
     if (perm === 'denied') {
-      return { cls: 'badge-recusado', label: '🔴 Negou',    title: 'Usuário negou as notificações no navegador/dispositivo' };
+      return { cls: 'badge-recusado', label: '🔴 Bloqueadas no aparelho', title: 'As notificações foram bloqueadas no navegador ou no aparelho' };
     }
     if (diag === 'convite_recusado') {
-      return { cls: 'badge-recusado', label: '🟠 Recusou',  title: 'Recusou o convite no app (pode ser reconvidado — a permissão do navegador ainda não foi negada)' };
+      return { cls: 'badge-recusado', label: '🟠 Convite recusado', title: 'O convite no aplicativo foi recusado; é possível reoferecê-lo (o navegador ainda não bloqueou)' };
     }
     if (perm === 'granted' && !temToken) {
-      return { cls: 'badge-pendente', label: '🟡 Sem token', title: 'Permitiu, mas o token não foi gerado — diag: ' + (diag || '—') };
+      return { cls: 'badge-pendente', label: '🟡 Falha no registro', title: 'Permissão concedida, mas o registro do aparelho falhou — diagnóstico: ' + (diag || '—') };
     }
     if (perm === 'default' || diag === 'convite_pendente' || (!perm && !diag)) {
-      return { cls: 'badge-enviado',  label: '🟡 Pendente',  title: 'Convite exibido — ainda não decidiu' };
+      return { cls: 'badge-enviado',  label: '🟡 Aguardando resposta', title: 'Convite exibido; o usuário ainda não respondeu' };
     }
-    return { cls: 'badge-pendente',   label: '❔ —',         title: 'diag: ' + (diag || '—') + (perm ? ' | perm: ' + perm : '') };
+    return { cls: 'badge-pendente',   label: '❔ —',         title: 'Diagnóstico: ' + (diag || '—') + (perm ? ' | permissão: ' + perm : '') };
   }
 
   // Simple semver compare — returns 1 if a > b, -1 if a < b, 0 if equal
@@ -415,7 +415,7 @@
         <td data-label="Perfil">${grupoBadge}</td>
         <td data-label="Status">${statusBadge}</td>
         <td data-label="Último Acesso" style="font-size:.8rem">${ultimoAcesso}</td>
-        <td data-label="Versão App" style="font-size:.8rem">${escHtml(u.rmpf_appVersion || '—')}</td>
+        <td data-label="Versão do aplicativo" style="font-size:.8rem">${escHtml(u.rmpf_appVersion || '—')}</td>
         <td data-label="Notificações" style="font-size:.8rem">${fcmBadge}</td>
         <td data-label="Ações" class="nao-imprimir">
           <button class="btn btn-outline btn-sm" onclick="abrirEdicao('${escHtml(email)}')">👁️ Ver</button>
@@ -469,8 +469,8 @@
       const qtdTokens = Array.isArray(u.rmpf_fcmTokens) ? u.rmpf_fcmTokens.length : 0;
       const fcmLinha =
         `🔔 <strong>Notificações:</strong> ${fcm.label}` +
-        ` <span style="color:var(--cinzaT)">(perm: ${escHtml(u.rmpf_notifPermissao || '—')},` +
-        ` tokens: ${qtdTokens}, diag: ${escHtml(u.rmpf_notifDiag || '—')})</span>`;
+        ` <span style="color:var(--cinzaT)">(permissão: ${escHtml(u.rmpf_notifPermissao || '—')},` +
+        ` aparelhos registrados: ${qtdTokens}, diagnóstico: ${escHtml(u.rmpf_notifDiag || '—')})</span>`;
       const dtLogin = _uaModal ? fmtData(_uaModal) : '—';
       const hrLogin = _uaModal
         ? _uaModal.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})
@@ -479,8 +479,8 @@
         `📅 <strong>Data/Hora:</strong> ${escHtml(dtLogin)}${hrLogin ? ' ' + escHtml(hrLogin) : ''}<br>` +
         `📦 <strong>Versão:</strong> ${escHtml(u.rmpf_appVersion || '—')}<br>` +
         `🌐 <strong>Navegador:</strong> ${escHtml(u.rmpf_navegador || '—')}${u.rmpf_versaoNavegador ? ' ' + escHtml(u.rmpf_versaoNavegador) : ''}<br>` +
-        `💻 <strong>SO:</strong> ${escHtml(u.rmpf_so || '—')}<br>` +
-        `📱 <strong>Modo:</strong> ${escHtml(u.rmpf_modoAcesso || '—')}<br>` +
+        `💻 <strong>Sistema operacional:</strong> ${escHtml(u.rmpf_so || '—')}<br>` +
+        `📱 <strong>Forma de acesso:</strong> ${escHtml(u.rmpf_modoAcesso === 'PWA' ? 'Aplicativo instalado' : (u.rmpf_modoAcesso || '—'))}<br>` +
         `🖥️ <strong>Tela:</strong> ${escHtml(u.rmpf_tamanhoTela || '—')}<br>` +
         fcmLinha;
       infoEl.style.display = '';
