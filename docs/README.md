@@ -44,7 +44,7 @@ vem de `data/uso_storage.json`, medido 1×/dia pelo `sync-storage.yml` do VISA.
 | Porta de entrada | Origem (`manuais.origem`) | Quem dispara |
 |---|---|---|
 | Importação das inspeções do WCVS (CSVs de `garrado/VISA`, privado, via API do GitHub) | `visa_csv` | automática, sem ninguém logado: o workflow `auto-import-visa.yml` roda logo depois de cada envio do WCVS (8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis, e 1h25 todos os dias); só reimporta se os CSVs mudaram — `js/visa-auto-import.js`, `.github/scripts/auto-import-visa.js` |
-| Importação das auditorias do SIM (`ordens_servico`) | `sim_csv` | **aposentada na v1.59.0**; lançamentos antigos seguem exibidos |
+| Importação das auditorias do SIM (`ordens_servico`) | `sim_csv` | **aposentada na v1.59.0**; sem sincronização nem leitura do Firestore. Os lançamentos antigos ficam como histórico (exibidos, somente leitura, e contam na apuração dos meses em que foram importados); o botão "Apagar Lançamentos Importados" não os apaga (v1.59.1) |
 | Lançamento manual do 360 (inspeção feita no 360, lançada no RMPF) | `insp360` | fiscal habilitado (todos) — `lancamento-360.html` |
 | Lançamento manual (PLT, CUR, SRV, OPF) | (sem origem) | fiscal — `lancamento.html` |
 | Ocorrências aceitas (afastamentos) e férias sincronizadas | `ocorrencia` | Administrador / `js/ferias-auto-sync.js` |
@@ -93,17 +93,15 @@ usam o `guard.js` chamam `requireDev` no lugar de `requireAuth`; `migra-email` e
 | `fechamentos` | um registro por fiscal × competência fechada (PN, observação) |
 | `insp360`, `insp360_sequencia` | Lançamento manual do 360 e sua numeração/marca de revisão |
 | `app_config` | parâmetros (ver RN, seção 13) |
-| `visa_import_locks`, `sim_import_locks`, `ferias_sync_locks` | travas das rotinas automáticas |
+| `visa_import_locks`, `ferias_sync_locks` | travas das rotinas automáticas |
 | `plantao`, `ferias` (leitura) | escalas mantidas no VISA |
-| `ordens_servico` (leitura) | auditorias do SIM |
 | `cnae_complexidade` | **inerte** (substituída pelo `cnae.csv`); não é lida nem apagada |
 
 **Índices compostos** (`firestore.indexes.json`, criados pelo workflow
 `deploy-firestore-indexes.yml`, botão em Parametrização):
 `manuais` (fiscal_email, mes, ano, status) · (fiscal_email, mes, ano) · (mes, ano) · (fiscal_email, status);
 `ocorrencias` (fiscal_email, mes, ano) · (mes, ano);
-`fechamentos` (fiscal_email, ano ↓, mes ↓) · (mes, ano);
-`ordens_servico` (fiscalEmail, dataCumprimento).
+`fechamentos` (fiscal_email, ano ↓, mes ↓) · (mes, ano).
 
 ## 6. Automação (GitHub Actions)
 

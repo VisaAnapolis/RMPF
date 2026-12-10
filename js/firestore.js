@@ -469,9 +469,11 @@ async function deleteManuaisFiscalMes(fiscalEmail, mes, ano) {
   return count;
 }
 
-// ── Delete only imported (VISA/SIM) manuais for a month ──
+// ── Delete only VISA-imported manuais for a month ──
 // Lançamentos manuais feitos pelos fiscais NÃO são apagados.
-// Identificação: IDs de importação sempre começam com "visa_" ou "sim_".
+// Identificação: IDs de importação do VISA sempre começam com "visa_".
+// Os lançamentos do SIM ("sim_"), aposentado na v1.59.0, NÃO são apagados:
+// ficam como histórico dos meses em que foram importados.
 
 async function deleteImportadosMes(mes, ano) {
   const snap = await window.db.collection('manuais')
@@ -479,7 +481,7 @@ async function deleteImportadosMes(mes, ano) {
     .where('ano', '==', Number(ano))
     .get();
   const importados = snap.docs.filter(
-    d => d.id.startsWith('visa_') || d.id.startsWith('sim_')
+    d => d.id.startsWith('visa_')
   );
   const BATCH_SIZE = 499;
   let batch = window.db.batch();
@@ -580,108 +582,6 @@ async function refreshVisaImportLock(mes, ano) {
   await window.db.collection('visa_import_locks').doc(docId).set({
     locked_at: firebase.firestore.FieldValue.serverTimestamp(),
   }, { merge: true });
-}
-
-// ── SIM Manuais (importados da coleção ordens_servico) ───
-
-function _simDocId(osNum, fiscalEmail) {
-  return 'sim_' + String(osNum).trim() + '_' +
-    String(fiscalEmail).replace(/[.@+]/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
-}
-
-async function getSIMManual(osNum, fiscalEmail) {
-  const id   = _simDocId(osNum, fiscalEmail);
-  const snap = await window.db.collection('manuais').doc(id).get();
-  return snap.exists ? { id: snap.id, ...snap.data() } : null;
-}
-
-async function upsertSIMManual(osNum, fiscalEmail, data, existingId, isNew) {
-  const id  = existingId || _simDocId(osNum, fiscalEmail);
-  const ref = window.db.collection('manuais').doc(id);
-  if (isNew) {
-    await ref.set({
-      ...data,
-      fiscal_email: fiscalEmail,
-      created_at: firebase.firestore.FieldValue.serverTimestamp(),
-      updated_at: firebase.firestore.FieldValue.serverTimestamp(),
-    });
-  } else {
-    await ref.update({
-      ...data,
-      updated_at: firebase.firestore.FieldValue.serverTimestamp(),
-    });
-  }
-  return id;
-}
-
-// ── SIM Import Lock ──────────────────────────────────────
-// Uses a Firestore transaction so the check+set is atomic.
-// Lock document: sim_import_locks/{ano}-{mes}
-// A stale lock (> 3 min) is automatically overridden as a safety net.
-
-function _simLockDocId(mes, ano) {
-  return `${ano}-${String(mes).padStart(2, '0')}`;
-}
-
-async function acquireSimImportLock(mes, ano, fiscalEmail, fiscalNome) {
-  const docId = _simLockDocId(mes, ano);
-  const ref = window.db.collection('sim_import_locks').doc(docId);
-  await window.db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (snap.exists) {
-      const data = snap.data();
-      const lockedAt = data.locked_at?.toMillis?.() || 0;
-      const ageMs = Date.now() - lockedAt;
-      const STALE_MS = 3 * 60 * 1000; // 3 min safety net
-      if (ageMs < STALE_MS) {
-        throw new Error(
-          `Importação SIM já em andamento por ${data.locked_by_nome || data.locked_by}. Aguarde a conclusão.`
-        );
-      }
-    }
-    tx.set(ref, {
-      locked_by:      fiscalEmail,
-      locked_by_nome: fiscalNome || fiscalEmail,
-      locked_at:      firebase.firestore.FieldValue.serverTimestamp(),
-    });
-  });
-}
-
-async function releaseSimImportLock(mes, ano) {
-  const docId = _simLockDocId(mes, ano);
-  await window.db.collection('sim_import_locks').doc(docId).delete();
-}
-
-// ── Ordens de Serviço (fonte das auditorias do SIM) ──────
-// Substitui o antigo CSV `data/auditoria.csv`. Lê as ordens de serviço
-// concluídas cuja `dataCumprimento` cai dentro do mês/ano informado.
-// A query usa intervalo sobre `dataCumprimento` (+ igualdade em `fiscalEmail`
-// quando informado); o status é filtrado no cliente para tolerar variações de
-// caixa/acentuação ("Concluida" / "concluída" / "CONCLUÍDA").
-async function getOrdensServicoConcluidas(mes, ano, fiscalEmail) {
-  mes = Number(mes); ano = Number(ano);
-  const inicio = firebase.firestore.Timestamp.fromDate(new Date(ano, mes - 1, 1, 0, 0, 0, 0));
-  const fim    = firebase.firestore.Timestamp.fromDate(new Date(ano, mes, 1, 0, 0, 0, 0));
-  let q = window.db.collection('ordens_servico')
-    .where('dataCumprimento', '>=', inicio)
-    .where('dataCumprimento', '<',  fim);
-  if (fiscalEmail) q = q.where('fiscalEmail', '==', fiscalEmail);
-  const snap = await q.get();
-  return snap.docs.map(d => ({ _docId: d.id, ...d.data() }));
-}
-
-// Maior updatedAt (ms) em ordens_servico — detector barato de mudança (1 leitura).
-// Retorna 0 se a coleção estiver vazia. Usa o índice de campo único de updatedAt.
-async function getMaxUpdatedOrdemServico() {
-  const snap = await window.db.collection('ordens_servico')
-    .orderBy('updatedAt', 'desc').limit(1).get();
-  if (snap.empty) return 0;
-  const v = snap.docs[0].data().updatedAt;
-  if (!v) return 0;
-  if (typeof v.toMillis === 'function') return v.toMillis();
-  if (typeof v.seconds === 'number') return v.seconds * 1000;
-  const t = new Date(v).getTime();
-  return Number.isFinite(t) ? t : 0;
 }
 
 // ── Fechamentos ──────────────────────────────────────────
@@ -1801,12 +1701,6 @@ window.db_upsertVISAManual     = upsertVISAManual;
 window.db_acquireVisaImportLock = acquireVisaImportLock;
 window.db_releaseVisaImportLock = releaseVisaImportLock;
 window.db_refreshVisaImportLock = refreshVisaImportLock;
-window.db_getSIMManual          = getSIMManual;
-window.db_upsertSIMManual       = upsertSIMManual;
-window.db_acquireSimImportLock  = acquireSimImportLock;
-window.db_releaseSimImportLock  = releaseSimImportLock;
-window.db_getOrdensServicoConcluidas = getOrdensServicoConcluidas;
-window.db_getMaxUpdatedOrdemServico  = getMaxUpdatedOrdemServico;
 window.db_getGitHubToken        = db_getGitHubToken;
 window.db_setGitHubToken        = db_setGitHubToken;
 window.fetchGitHubCSV           = fetchGitHubCSV;

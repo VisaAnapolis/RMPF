@@ -44,6 +44,20 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.59.1</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">SIM aposentado de vez: os lan&#231;amentos antigos ficam como hist&#243;rico</div>
+          <ul class="changelog-changes">
+            <li><strong>Sem leituras do SIM</strong> &#8212; sa&#237;ram as fun&#231;&#245;es que liam a cole&#231;&#227;o <code>ordens_servico</code> e as travas <code>sim_import_locks</code>, que n&#227;o eram mais usadas desde a v1.59.0. O &#237;ndice de <code>ordens_servico</code> saiu do <code>firestore.indexes.json</code> (no Firestore ele continua, porque o VISA usa o mesmo projeto).</li>
+            <li><strong>Hist&#243;rico preservado</strong> &#8212; os lan&#231;amentos do SIM j&#225; gravados continuam vis&#237;veis (somente leitura) e contam normalmente na apura&#231;&#227;o dos meses em que foram importados. O bot&#227;o da Parametriza&#231;&#227;o passa a se chamar &#8220;Apagar Lan&#231;amentos Importados (VISA)&#8221; e <strong>n&#227;o apaga mais os do SIM</strong>.</li>
+            <li><strong>Textos</strong> &#8212; avisos da Parametriza&#231;&#227;o, do Fechamento e do Lan&#231;ar Atividade n&#227;o citam mais o SIM como importa&#231;&#227;o ativa.</li>
+            <li><strong>Arquivos</strong> &#8212; <code>js/firestore.js</code> (fun&#231;&#245;es do SIM removidas; <code>deleteImportadosMes</code> s&#243; apaga <code>visa_</code>); <code>parametrizacao.html</code>; <code>lancamento.html</code>; <code>js/fechamento.js</code>; <code>js/firebase-config.js</code>, <code>js/ferias-auto-sync.js</code> (coment&#225;rios); <code>firestore.indexes.json</code>; <code>docs/README.md</code>, <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (se&#231;&#227;o 6); <code>js/version.js</code> &#8212; 1.59.1; <code>service-worker.js</code> &#8212; <code>rmpf-v1.59.1</code>; <code>changelog.html</code> &#8212; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.59.0</span>
             <span class="badge-date">10/12/2026</span>
           </div>

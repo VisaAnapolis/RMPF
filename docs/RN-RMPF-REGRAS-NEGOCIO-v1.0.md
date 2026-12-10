@@ -152,7 +152,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 ## 6. IMPORTAÇÃO DO SIM — AUDITORIAS (RN-SIM)
 
-> **Aposentada na v1.59.0** (10/12/2026): a importação das auditorias do SIM deixou de existir (sem automática e sem botão manual; `js/sim-import.js` e `js/sim-auto-import.js` removidos). Os lançamentos `sim_csv` já gravados continuam exibidos e podem ser apagados pelo botão "Apagar Lançamentos Importados" da Parametrização. As regras abaixo ficam como registro histórico.
+> **Aposentada na v1.59.0** (10/12/2026): a importação das auditorias do SIM deixou de existir (sem automática e sem botão manual; `js/sim-import.js` e `js/sim-auto-import.js` removidos). Os lançamentos `sim_csv` já gravados permanecem como histórico: continuam exibidos (somente leitura), não são apagados pelo botão "Apagar Lançamentos Importados" da Parametrização (que, desde a v1.59.1, só apaga os do VISA) e contam normalmente na apuração dos meses fechados. Desde a v1.59.1 o RMPF também não tem mais nenhuma leitura de `ordens_servico` nem trava `sim_import_locks`. As regras abaixo ficam como registro histórico.
 
 **RN-SIM-001** Fonte: coleção `ordens_servico` (Firestore), OS com `statusOs` "Concluída" e `dataCumprimento` no mês; fiscal pelo `fiscalEmail` da OS (só perfil Fiscal). *Evidência: `js/sim-import.js`.*
 

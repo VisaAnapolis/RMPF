@@ -315,7 +315,7 @@ function fechAvisoCompetenciaGeral(g) {
   if (!avancou) {
     return { tipo: 'info', html: `↩️ A competência ativa voltou para <strong>${novo}</strong> (havia fiscal ativo com ${novo} aberto).` };
   }
-  const efeito = 'as importações do CVS e do SIM, as férias, o Dashboard e a Conferência já trabalham nela.';
+  const efeito = 'a importação do CVS, as férias, o Dashboard e a Conferência já trabalham nela.';
   if (g.corrigido) {
     return { tipo: 'ok', html: `🔄 A competência ativa estava em <strong>${ant || '—'}</strong>, mas todos os fiscais ativos já fecharam esse mês — avançada automaticamente para <strong>${novo}</strong>; ${efeito}` };
   }
