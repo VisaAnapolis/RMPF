@@ -294,10 +294,10 @@
           ? `${fmtData(conflito.data_inicio)} — ${fmtData(conflito.data_fim)}`
           : fmtData(conflito.data_inicio);
         formAlert.innerHTML = alerta('info',
-          `Você já tem uma ocorrência nesse período ` +
+          `Já consta ocorrência do fiscal neste período ` +
           `(<strong>${TIPO_LABELS[conflito.tipo]||escHtml(conflito.tipo)}</strong>, ${per} — ` +
-          `${badgeOcorr(conflito.status)}). Cada dia só pode estar em uma ocorrência; se precisar trocar, ` +
-          `ajuste ou retire a existente primeiro.`);
+          `${badgeOcorr(conflito.status)}). Cada dia admite uma única ocorrência; para substituí-la, ` +
+          `ajuste ou exclua a existente.`);
         return;
       }
 
@@ -317,7 +317,7 @@
       document.getElementById('o-tipo-aviso').innerHTML = '';
       loadOcorrencias();
     } catch(e) {
-      formAlert.innerHTML = alerta('danger','Não conseguimos registrar agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
+      formAlert.innerHTML = alerta('danger', escHtml(msgErro('registrar a ocorrência', e)));
     } finally {
       btn.disabled = false;
     }
@@ -339,7 +339,7 @@
       }
       renderOcorrs();
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${alerta('danger','Não conseguimos carregar as ocorrências agora (' + escHtml(e.message) + '). Tente atualizar a página.')}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${alerta('danger', escHtml(msgErro('carregar as ocorrências', e)))}</td></tr>`;
     }
   }
 
@@ -434,7 +434,7 @@
       renderOcorrs();
       document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência retirada.');
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Não conseguimos retirar agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
+      document.getElementById('alert-area').innerHTML = alerta('danger', escHtml(msgErro('excluir a ocorrência', e)));
     }
   }
   window.excluirOcorrencia = excluirOcorrencia;
@@ -466,7 +466,7 @@
         // (pré-checagem de conflito → gera manuais por dia útil → marca aceito).
         r = await window.db_aceitarOcorrencia(o, { obsAdmin: obs });
       } catch(e) {
-        alertEl.innerHTML = alerta('danger', 'Erro ao gerar lançamentos: ' + escHtml(e.message));
+        alertEl.innerHTML = alerta('danger', escHtml(msgErro('gerar os lançamentos da ocorrência', e)));
         return;
       }
       if (!r || !r.ok) {
@@ -514,7 +514,7 @@
       `<ul style="list-style:none;padding:0;margin:0;line-height:1.9">` +
       `<li><strong>Tipo:</strong> ${escHtml(TIPO_LABELS[o?.tipo] || o?.tipo || '—')}</li>` +
       `<li><strong>Situação:</strong> ${badgeOcorr(o?.status)}</li></ul>` +
-      window.baseLegalLinkHtml(o?.dispositivo_legal);
+      (o?.status === 'recusado' ? `<p style="margin:12px 0 0">${window.ORIENTACAO_GERENCIA}</p>` : window.baseLegalLinkHtml(o?.dispositivo_legal));
     document.getElementById('modal-dispositivo-ocr').style.display = 'flex';
   }
   window.abrirDispositivoOcr = abrirDispositivoOcr;

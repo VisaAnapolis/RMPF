@@ -952,6 +952,59 @@ test('pontuação exibida no padrão brasileiro (vírgula decimal, ponto de milh
   assert.equal(formatPontos(undefined), '0');
 });
 
+test('mensagens (v1.62.0): janelas negativas sem base legal, com orientação e variante da gerência', () => {
+  // Modal estável: o document falso devolve um elemento novo a cada consulta.
+  const corpo = el(), titulo = el();
+  const modal = Object.assign(el(), {
+    querySelector: (sel) => (sel === '#rb-title' ? titulo : corpo),
+  });
+  const original = document.getElementById;
+  document.getElementById = () => modal;
+  try {
+    const motivo = 'Plantão fiscal manual em 05/11/2026 — não cumulativo com vistoria (Anexo VII, item 9).';
+    window.abrirZeradoMotivo({ motivo });
+    assert.doesNotMatch(corpo.innerHTML, /base legal|Anexo VII|Decreto/);
+    assert.match(corpo.innerHTML, /Em caso de dúvida, procure a gerência\./);
+    assert.match(corpo.innerHTML, /não indica irregularidade/);
+
+    window.abrirZeradoMotivo({ motivo, gestao: '1' });
+    assert.doesNotMatch(corpo.innerHTML, /procure a gerência|irregularidade|base legal/);
+
+    window.abrirReaberto({ tipo: 'origem', motivo: 'A inspeção CONTROLE 9 foi alterada no WCVS (Anexo VII, item 9).', anterior: '12' });
+    assert.doesNotMatch(corpo.innerHTML, /base legal|Nada foi perdido|você/);
+    assert.match(corpo.innerHTML, /procure a gerência/);
+    assert.match(corpo.innerHTML, /12 pontos/);
+
+    window.abrirReaberto({ tipo: 'fiscal_removido', motivo: 'x', gestao: '1' });
+    assert.doesNotMatch(corpo.innerHTML, /procure a gerência/);
+    assert.equal(titulo.textContent, '🔄 Fiscal excluído da equipe da inspeção (CVS)');
+  } finally {
+    document.getElementById = original;
+  }
+  assert.match(window.zeradoWarningHtml({ zerado_motivo: 'x' }, true), /data-gestao="1"/);
+  assert.doesNotMatch(window.zeradoWarningHtml({ zerado_motivo: 'x' }), /data-gestao/);
+  assert.match(window.reabertoWarningHtml({ reaberto_tipo: 'origem', reaberto_motivo: 'x' }, true), /data-gestao="1"/);
+  // Rótulos e valores gravados na tabela do que mudou seguem o glossário.
+  assert.equal(window.rotuloCampoOrigem('Item do Anexo VII'), 'Item da tabela de pontuação');
+  assert.equal(window.valorCampoOrigem('data', '2026-11-05'), '05/11/2026');
+  assert.equal(window.valorCampoOrigem('cnae_origem', 'CAE'), 'adicional');
+  assert.equal(window.valorCampoOrigem('qualquer', ''), '—');
+});
+
+test('mensagens (v1.62.0): msgErro esconde o detalhe técnico, mas não a recusa de negócio', () => {
+  const orig = console.error; console.error = () => {};
+  try {
+    const tec = window.msgErro('salvar o lançamento', new Error('FirebaseError: [code=unavailable]'));
+    assert.equal(tec, 'Não foi possível salvar o lançamento. Verifique a conexão e tente novamente. ' +
+      'Se o problema persistir, procure a gerência.');
+    const neg = Object.assign(new Error('Para salvar, o fiscal logado deve constar da equipe da inspeção.'), { negocio: true });
+    assert.equal(window.msgErro('salvar a inspeção', neg), neg.message);
+    assert.match(window.msgErroTecnico('importar', new Error('HTTP 403')), /^Não foi possível importar\. Detalhe técnico: HTTP 403$/);
+  } finally {
+    console.error = orig;
+  }
+});
+
 test('glossário (v1.61.0): situação, tipo de atividade e competência por extenso', () => {
   assert.equal(rotuloSituacao('enviado'), 'Aguardando homologação');
   assert.equal(rotuloSituacao('pendente'), 'Aguardando autorização');

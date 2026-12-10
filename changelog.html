@@ -44,6 +44,24 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.62.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 3): mensagens, alertas e confirmações</div>
+          <ul class="changelog-changes">
+            <li><strong>Situações negativas sem base legal na tela</strong> &mdash; as janelas &ldquo;Pontuação não computada nesta data&rdquo; (ℹ️) e de retorno à conferência (🔄) deixam de exibir o &ldquo;ver base legal&rdquo; e terminam com &ldquo;Em caso de dúvida, procure a gerência.&rdquo; O mesmo vale para a ocorrência indeferida e, no Lançamento 360, para as linhas com pontuação zerada. A citação continua gravada no registro e no PDF do fechamento, que não muda.</li>
+            <li><strong>Variante para a gerência</strong> &mdash; na Conferência, essas janelas trazem um texto próprio para quem homologa, sem as frases dirigidas ao fiscal.</li>
+            <li><strong>Erros técnicos</strong> &mdash; a mensagem técnica do sistema, em geral em inglês, não aparece mais na tela. O detalhe fica no console, e o usuário vê &ldquo;Não foi possível {ação}. Verifique a conexão e tente novamente. Se o problema persistir, procure a gerência.&rdquo; As recusas de negócio, como inspeção já conferida ou anexo acima de 10 MB, continuam com o próprio texto. Novas funções <code>msgErro</code> e <code>msgErroTecnico</code>.</li>
+            <li><strong>Tratamento impessoal</strong> &mdash; saem &ldquo;Pronto!&rdquo;, &ldquo;Não conseguimos&rdquo;, &ldquo;você&rdquo;, &ldquo;é só&rdquo;, &ldquo;à vontade&rdquo;, &ldquo;Quase lá&rdquo; e as palavras em caixa alta. Exemplos: &ldquo;Lançamento X enviado para conferência.&rdquo;, &ldquo;Para salvar, complete os itens abaixo:&rdquo;, &ldquo;💾 Confirmar e salvar&rdquo;, &ldquo;Modo de consulta&rdquo; e &ldquo;Pontuação não computada nesta data para o fiscal logado&rdquo;. Os bloqueios de plantão, operação fiscal e jornada integral terminam com a orientação de procurar a gerência.</li>
+            <li><strong>Confirmações</strong> &mdash; devolver à fila de homologação, reduzir a execução prevista do 360, remover o PDF da inspeção e remover o anexo do lançamento passam a terminar com &ldquo;Esta ação não poderá ser desfeita.&rdquo;</li>
+            <li><strong>Tabela &ldquo;o que mudou no CVS&rdquo;</strong> &mdash; rótulos e valores conforme o glossário: &ldquo;Item da tabela de pontuação&rdquo; no lugar de &ldquo;Item do Anexo VII&rdquo;, que mostrava a numeração interna; datas em dd/mm/aaaa; &ldquo;informado/adicional&rdquo; no lugar de INS/CAE; grau de complexidade e tipo de atividade por extenso.</li>
+            <li>Só textos: nada muda no cálculo, na pontuação nem nos campos gravados.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code>, <code>js/insp360.js</code>, <code>js/firestore.js</code>, <code>js/notifications.js</code>, <code>index.html</code>, <code>dashboard.html</code>, <code>lancamento.html</code>, <code>lancamento-360.html</code>, <code>meus-lancamentos.html</code>, <code>ocorrencias.html</code>, <code>conferencia.html</code>, <code>fechamento.html</code> (só a parte de tela), <code>admin.html</code>, <code>docs/</code>, <code>tests/insp360-calculo.test.js</code>; <code>js/version.js</code> &mdash; 1.62.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.62.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.61.0</span>
             <span class="badge-date">10/12/2026</span>
           </div>

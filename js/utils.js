@@ -339,6 +339,25 @@ function alerta(type, content) {
   return `<div class="alert alert-${type}"><span class="alert-icon">${icon}</span><div>${content}</div></div>`;
 }
 
+// Mensagem de erro para o usuário (v1.62.0): o detalhe técnico (e.message,
+// em geral em inglês) vai para o console; na tela, uma frase padrão com o
+// próximo passo. Erros de negócio — lançados de propósito com texto em
+// português (`e.campo` das validações ou `e.negocio`) — passam como estão.
+function msgErro(acao, e) {
+  if (e && (e.campo || e.negocio) && e.message) return String(e.message);
+  try { if (typeof console !== 'undefined') console.error('[RMPF] ' + acao + ':', e); } catch (_) {}
+  return `Não foi possível ${acao}. Verifique a conexão e tente novamente. ` +
+    `Se o problema persistir, procure a gerência.`;
+}
+
+// Variante das telas técnicas (Parametrização e ferramentas): mantém o detalhe,
+// identificado como tal.
+function msgErroTecnico(acao, e) {
+  const det = e && (e.message || e.code) ? String(e.message || e.code) : '';
+  try { if (typeof console !== 'undefined') console.error('[RMPF] ' + acao + ':', e); } catch (_) {}
+  return `Não foi possível ${acao}.` + (det ? ` Detalhe técnico: ${det}` : '');
+}
+
 function mesAnoLabel(mes, ano) {
   return fmtCompetencia(mes, ano);
 }
@@ -895,30 +914,69 @@ if (typeof document !== 'undefined') {
 
 // HTML do ícone ⚠️ (só quando o lançamento tem zerado_motivo).
 // Os dados do modal viajam no próprio elemento via data-* (sem lookup externo).
-function zeradoWarningHtml(m) {
+// `gestao` (Conferência): a janela muda o texto dirigido ao fiscal para a
+// visão de quem homologa. Vai como argumento porque utils.js carrega antes
+// do guard.js (mesmo contrato de motivoRecusaHtml / recusaAlteradaWarningHtml).
+function zeradoWarningHtml(m, gestao) {
   if (!m || !m.zerado_motivo) return '';
   return ` <span class="zerado-alerta" role="button" tabindex="0"` +
     ` style="cursor:pointer"` +
-    ` title="Por que esta atividade ficou sem pontos? Clique para ver"` +
-    ` data-motivo="${escHtml(m.zerado_motivo)}"` +
-    ` data-dispositivo="${escHtml(m.dispositivo_legal || '')}">ℹ️</span>`;
+    ` title="Pontuação não computada nesta data — clique para ver o motivo"` +
+    (gestao ? ` data-gestao="1"` : '') +
+    ` data-motivo="${escHtml(m.zerado_motivo)}">ℹ️</span>`;
+}
+
+// Fecho padrão das janelas de situação negativa ao fiscal (sem base legal).
+const ORIENTACAO_GERENCIA = 'Em caso de dúvida, procure a gerência.';
+
+// Tabela "Campo / Como foi homologado / Como está hoje no CVS": os rótulos
+// e valores foram gravados no registro (reaberto_diff / recusa_alterada_diff)
+// com a nomenclatura antiga; na exibição seguem o glossário (v1.62.0).
+const _ROTULO_CAMPO_ORIGEM = {
+  'Data': 'Data',
+  'Tipo': 'Tipo de atividade',
+  'Item do Anexo VII': 'Item da tabela de pontuação',
+  'Complexidade': 'Grau de complexidade',
+  'Pontos': 'Pontuação',
+  'Área (m²)': 'Área do regulado (m²)',
+  'Qtd. de fiscais': 'Nº de fiscais',
+  'Documento': 'Documento lavrado',
+  'Regulado (código)': 'Código do regulado (CVS)',
+};
+function rotuloCampoOrigem(label) {
+  const l = String(label == null ? '' : label);
+  return _ROTULO_CAMPO_ORIGEM[l] || l;
+}
+function valorCampoOrigem(campo, v) {
+  if (v === '' || v == null) return '—';
+  if (campo === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(String(v))) return fmtData(String(v));
+  if (campo === 'complexidade') return formatComplexidade(v);
+  if (campo === 'tipo_codigo') return rotuloTipoAtividade(v);
+  if (campo === 'cnae_origem') return v === 'INS' ? 'informado' : (v === 'CAE' ? 'adicional' : String(v));
+  if (campo === 'pontos' && typeof v === 'number') return formatPontos(v);
+  return String(v);
 }
 
 // Preenche e exibe o modal a partir do dataset do ícone clicado.
+// Situação negativa: sem base legal na tela; a citação fica no registro
+// (dispositivo_legal) e no relatório oficial do fechamento.
 function abrirZeradoMotivo(ds) {
   _initZeradoModal();
   const modal = document.getElementById('modal-zerado');
   if (!modal) return;
+  const gestao = !!ds.gestao;
   const motivo = semCitacaoLegal(ds.motivo);
   modal.querySelector('#zr-body').innerHTML =
-    `<p style="margin:0 0 12px">Algumas atividades não somam pontos quando acontecem no mesmo dia. ` +
-    `Por isso esta ficou sem pontuação — é só uma regra de contagem, não indica problema no seu trabalho.</p>` +
-    `<p style="margin:0 0 12px"><strong>O que aconteceu:</strong> ${escHtml(_suavizarCaixaAlta(motivo.texto) || '—')}</p>` +
-    `<p style="margin:0;font-size:.92em;opacity:.85">Se a outra atividade do dia foi lançada por engano, ` +
-    `corrigindo-a esta volta a pontuar automaticamente.</p>` +
-    // O dispositivo gravado já é a citação completa; a do motivo só serve
-    // quando ele falta (evita a mesma lei duas vezes).
-    baseLegalLinkHtml(ds.dispositivo ? [ds.dispositivo] : motivo.citacoes);
+    (gestao
+      ? `<p style="margin:0 0 12px">A pontuação deste lançamento não é computada nesta data, ` +
+        `por coincidir com outra atividade não cumulativa no mesmo dia.</p>`
+      : `<p style="margin:0 0 12px">A pontuação desta atividade não é computada nesta data, ` +
+        `por coincidir com outra atividade não cumulativa no mesmo dia. ` +
+        `O registro permanece na lista e não indica irregularidade.</p>`) +
+    `<p style="margin:0 0 12px"><strong>Ocorrência:</strong> ${escHtml(_suavizarCaixaAlta(motivo.texto) || '—')}</p>` +
+    `<p style="margin:0;font-size:.92em;opacity:.85">Corrigido o registro da outra atividade do dia, ` +
+    `quando lançada por engano, a pontuação desta é restabelecida automaticamente.</p>` +
+    (gestao ? '' : `<p style="margin:12px 0 0">${ORIENTACAO_GERENCIA}</p>`);
   modal.style.display = 'flex';
 }
 
@@ -930,7 +988,7 @@ function _initZeradoModal() {
   wrap.innerHTML =
     `<div id="modal-zerado" class="modal-backdrop" style="display:none">` +
     `<div class="modal" style="max-width:480px">` +
-    `<div class="modal-header"><span>ℹ️ Atividade sem pontos neste dia</span>` +
+    `<div class="modal-header"><span>ℹ️ Pontuação não computada nesta data</span>` +
     `<button class="modal-close" id="zr-close" aria-label="Fechar">✕</button></div>` +
     `<div class="modal-body" id="zr-body"></div>` +
     `<div class="modal-footer"><button class="btn btn-default" id="zr-close2">Fechar</button></div>` +
@@ -974,7 +1032,7 @@ if (typeof document !== 'undefined') {
 // nada — daí o ícone 🔄 clicável com a explicação completa. Mesmo padrão de
 // modal único + delegação usado no alerta de prazo e no de pontuação zerada.
 
-function reabertoWarningHtml(m) {
+function reabertoWarningHtml(m, gestao) {
   // Sem motivo não há o que explicar: é o caso do órfão já decidido pelo
   // administrador, que mantém `reaberto_tipo` só como marca interna anti-vaivém.
   if (!m || !m.reaberto_tipo || !m.reaberto_motivo) return '';
@@ -982,7 +1040,8 @@ function reabertoWarningHtml(m) {
   try { diffJson = m.reaberto_diff ? JSON.stringify(m.reaberto_diff) : ''; } catch (_) {}
   return ` <span class="reaberto-alerta" role="button" tabindex="0"` +
     ` style="cursor:pointer;color:var(--amar)"` +
-    ` title="Voltou para conferência — clique para entender"` +
+    ` title="Retornou à conferência — clique para ver o motivo"` +
+    (gestao ? ` data-gestao="1"` : '') +
     ` data-tipo="${escHtml(m.reaberto_tipo)}"` +
     ` data-motivo="${escHtml(m.reaberto_motivo || '')}"` +
     ` data-anterior="${escHtml(m.reaberto_pontos_homologado_anterior == null ? '' : String(m.reaberto_pontos_homologado_anterior))}"` +
@@ -995,11 +1054,12 @@ function reabertoWarningHtml(m) {
 // ver: é a explicação de por que a atividade do lançamento dele mudou — e a
 // instrução de como trazer a atividade anterior de volta, se ela também foi
 // inspecionada, é dirigida a ele.
-function cnaeMigradoWarningHtml(m) {
+function cnaeMigradoWarningHtml(m, gestao) {
   if (!m || !m.cnae_migrado_motivo) return '';
   return ` <span class="reaberto-alerta" role="button" tabindex="0"` +
     ` style="cursor:pointer;color:var(--amar)"` +
-    ` title="Atividade reclassificada no CVS — clique para entender"` +
+    ` title="Atividade reclassificada no CVS — clique para ver o motivo"` +
+    (gestao ? ` data-gestao="1"` : '') +
     ` data-tipo="cnae_migrado"` +
     ` data-motivo="${escHtml(m.cnae_migrado_motivo || '')}"` +
     ` data-anterior="${escHtml(m.cnae_migrado_pontos_anterior == null ? '' : String(m.cnae_migrado_pontos_anterior))}"` +
@@ -1011,8 +1071,8 @@ const _REABERTO_TITULO = {
   orfao: 'A data da inspeção mudou no CVS',
   cnae_reclassificado: 'Atividade não marcada na inspeção (CVS)',
   cnae_migrado: 'Atividade reclassificada no CVS',
-  fiscal_removido: 'Seu nome saiu da equipe da inspeção (CVS)',
-  incompatibilidade: 'Outra atividade no mesmo dia',
+  fiscal_removido: 'Fiscal excluído da equipe da inspeção (CVS)',
+  incompatibilidade: 'Atividade não cumulativa na mesma data',
 };
 
 function abrirReaberto(ds) {
@@ -1029,12 +1089,14 @@ function abrirReaberto(ds) {
   // tranquiliza quem vê a pontuação cair: o lançamento não foi perdido.
   // Em CNAE reclassificado (não selecionado / migrado) o próprio motivo já é a
   // instrução completa; uma abertura genérica só repetiria a informação.
+  const gestao = !!ds.gestao;
   const intro = (ds.tipo === 'cnae_reclassificado' || ds.tipo === 'cnae_migrado' ||
                  ds.tipo === 'fiscal_removido')
     ? ''
-    : `Este lançamento já tinha sido homologado e voltou para a conferência só para uma nova ` +
-      `conferência. <strong>Nada foi perdido</strong> e você não precisa lançar nada de novo: ` +
-      `ele continua na sua lista e a gerência confere de novo em breve.`;
+    : gestao
+      ? `Lançamento já homologado que retornou à conferência para nova homologação.`
+      : `Este lançamento, já homologado, retornou à conferência para nova homologação. ` +
+        `Os dados foram preservados e não é necessário novo lançamento.`;
 
   const motivo = semCitacaoLegal(ds.motivo);
   let html =
@@ -1046,7 +1108,7 @@ function abrirReaberto(ds) {
       ? 'Pontuação homologada no CNAE anterior'
       : 'Pontuação homologada anteriormente';
     html += `<p style="margin:0 0 12px"><strong>${rotuloAnterior}:</strong> ` +
-            `${escHtml(ds.anterior)} pt(s).</p>`;
+            `${escHtml(ds.anterior)} pontos.</p>`;
   }
 
   if (diff.length) {
@@ -1058,15 +1120,16 @@ function abrirReaberto(ds) {
       `</tr></thead><tbody>`;
     for (const d of diff) {
       html += `<tr>` +
-        `<td style="padding:4px 6px"><strong>${escHtml(d.label || d.campo || '')}</strong></td>` +
-        `<td style="padding:4px 6px">${escHtml(d.de === '' || d.de == null ? '—' : String(d.de))}</td>` +
-        `<td style="padding:4px 6px">${escHtml(d.para === '' || d.para == null ? '—' : String(d.para))}</td>` +
+        `<td style="padding:4px 6px"><strong>${escHtml(rotuloCampoOrigem(d.label || d.campo || ''))}</strong></td>` +
+        `<td style="padding:4px 6px">${escHtml(valorCampoOrigem(d.campo, d.de))}</td>` +
+        `<td style="padding:4px 6px">${escHtml(valorCampoOrigem(d.campo, d.para))}</td>` +
         `</tr>`;
     }
     html += `</tbody></table>`;
   }
 
-  html += baseLegalLinkHtml(motivo.citacoes);
+  // Situação negativa: sem base legal na tela (fica no registro e no relatório).
+  if (!gestao) html += `<p style="margin:12px 0 0">${ORIENTACAO_GERENCIA}</p>`;
   modal.querySelector('#rb-title').textContent =
     '🔄 ' + (_REABERTO_TITULO[ds.tipo] || 'Lançamento em nova conferência');
   modal.querySelector('#rb-body').innerHTML = html;
@@ -1083,7 +1146,7 @@ function _initReabertoModal() {
     `<div class="modal-header"><span id="rb-title">🔄 Lançamento reaberto</span>` +
     `<button class="modal-close" id="rb-close" aria-label="Fechar">✕</button></div>` +
     `<div class="modal-body" id="rb-body"></div>` +
-    `<div class="modal-footer"><button class="btn btn-default" id="rb-close2">Entendi</button></div>` +
+    `<div class="modal-footer"><button class="btn btn-default" id="rb-close2">Fechar</button></div>` +
     `</div></div>`;
   document.body.appendChild(wrap.firstElementChild);
   const modal = document.getElementById('modal-reaberto');
@@ -1225,8 +1288,8 @@ function abrirFiscaisAlerta(ds) {
     `<p style="margin:0 0 12px">Esta inspeção teve <strong>mais de dois fiscais</strong>. ` +
     `Os dois primeiros recebem a pontuação normalmente; a partir do 3º fiscal, a pontuação ` +
     `aguarda uma autorização da gerência, que é feita na conferência.</p>` +
-    `<p style="margin:0 0 12px">Não é preciso fazer nada: assim que a gerência autorizar, ` +
-    `o lançamento segue o caminho normal.</p>` +
+    `<p style="margin:0 0 12px">Nenhuma providência é necessária por parte do fiscal: ` +
+    `autorizado pela gerência, o lançamento segue o trâmite normal.</p>` +
     `<p style="margin:0 0 4px"><strong>Fiscais participantes:</strong></p>` +
     `<ul style="list-style:none;padding:0;margin:0;line-height:1.9">` +
     nomes.map(n => `<li>👤 ${escHtml(n)}</li>`).join('') +
@@ -1408,8 +1471,8 @@ function recusaAlteradaWarningHtml(m, gestao) {
   let diffJson = '';
   try { diffJson = JSON.stringify(m.recusa_alterado_diff); } catch (_) { diffJson = ''; }
   const rotulo = gestao
-    ? 'Alterado no WCVS depois da recusa — clique para detalhes'
-    : 'Você atualizou no CVS depois da devolução — clique para detalhes';
+    ? 'Alterado no CVS após a devolução — clique para detalhes'
+    : 'Atualização registrada no CVS após a devolução — clique para detalhes';
   return ` <span class="recusa-alterada-alerta" role="button" tabindex="0"` +
     ` title="${rotulo}" aria-label="${rotulo}"` +
     ` data-gestao="${gestao ? '1' : ''}"` +
@@ -1440,9 +1503,9 @@ function abrirRecusaAlterada(ds) {
     ? `<p style="margin:0 0 12px">Este lançamento foi devolvido e, depois da devolução, a inspeção ` +
       `foi alterada no CVS pelo fiscal. A importação <strong>não aplicou</strong> a alteração — ` +
       `o lançamento continua devolvido, sem pontuação.</p>`
-    : `<p style="margin:0 0 12px">Recebemos a atualização que você fez no CVS depois que a ` +
-      `gerência devolveu este lançamento. Ela fica registrada aqui, mas a reavaliação é feita ` +
-      `pela gerência — a atualização sozinha não muda a decisão.</p>`;
+    : `<p style="margin:0 0 12px">Foi registrada no CVS uma atualização da inspeção posterior ` +
+      `à devolução deste lançamento. A atualização, por si só, não altera a decisão: ` +
+      `a reavaliação cabe à gerência.</p>`;
 
   if (diff.length) {
     const th = 'text-align:left;padding:4px 6px;border-bottom:1px solid var(--cinzaL)';
@@ -1454,9 +1517,9 @@ function abrirRecusaAlterada(ds) {
       `</tr></thead><tbody>`;
     for (const d of diff) {
       html += `<tr>` +
-        `<td style="padding:4px 6px"><strong>${escHtml(d.label || d.campo || '')}</strong></td>` +
-        `<td style="padding:4px 6px">${escHtml(d.de === '' || d.de == null ? '—' : String(d.de))}</td>` +
-        `<td style="padding:4px 6px">${escHtml(d.para === '' || d.para == null ? '—' : String(d.para))}</td>` +
+        `<td style="padding:4px 6px"><strong>${escHtml(rotuloCampoOrigem(d.label || d.campo || ''))}</strong></td>` +
+        `<td style="padding:4px 6px">${escHtml(valorCampoOrigem(d.campo, d.de))}</td>` +
+        `<td style="padding:4px 6px">${escHtml(valorCampoOrigem(d.campo, d.para))}</td>` +
         `</tr>`;
     }
     html += `</tbody></table>`;
@@ -1465,8 +1528,8 @@ function abrirRecusaAlterada(ds) {
   html += gestao
     ? `<p style="margin:12px 0 0">Se a alteração corrige o que motivou a devolução, use ` +
       `<strong>Reanalisar</strong> para reavaliar. Caso contrário, nenhuma ação é necessária.</p>`
-    : `<p style="margin:12px 0 0">Se a sua atualização resolve o que foi apontado, é só ` +
-      `<strong>avisar a gerência</strong> para que ela reveja o lançamento.</p>`;
+    : `<p style="margin:12px 0 0">Caso a atualização atenda ao apontamento, ` +
+      `<strong>comunique a gerência</strong> para reavaliação do lançamento.</p>`;
 
   modal.querySelector('#ra-body').innerHTML = html;
   modal.style.display = 'flex';
@@ -1570,13 +1633,13 @@ function abrirMotivoRecusa(ds) {
     // O fiscal não tem botão nenhum nesta linha: a origem é o WCVS/SIM e a
     // coluna Ações mostra só o badge. Sem dizer isso, ele tenta "corrigir e
     // reenviar" um lançamento que não é editável aqui.
-    html += `<p style="margin:0 0 12px">Este lançamento vem do sistema de origem (CVS/SIM), ` +
-            `por isso ele é ajustado lá, e não aqui.</p>` +
-            `<p style="margin:0">Se você acredita que a decisão pode ser revista — ou já ajustou ` +
-            `a inspeção na origem —, <strong>procure a gerência</strong>: é ela quem reavalia.</p>`;
+    html += `<p style="margin:0 0 12px">Este lançamento provém do sistema de origem (CVS) ` +
+            `e deve ser ajustado naquele sistema, não no RMPF.</p>` +
+            `<p style="margin:0">Caso a decisão comporte revisão, ou a inspeção já tenha sido ` +
+            `ajustada na origem, <strong>procure a gerência</strong>, a quem cabe a reavaliação.</p>`;
   } else {
-    html += `<p style="margin:0">Você pode ajustar o que foi apontado e reenviar: use ` +
-            `<strong>✏️ Corrigir e reenviar</strong> em <em>Meus lançamentos</em>.</p>`;
+    html += `<p style="margin:0">O lançamento pode ser ajustado conforme o apontamento e reenviado ` +
+            `por meio de <strong>✏️ Corrigir e reenviar</strong>, em <em>Meus lançamentos</em>.</p>`;
   }
 
   modal.querySelector('#mr-body').innerHTML = html;
@@ -1695,16 +1758,16 @@ function alertaRecusadosHtml(lista, opts) {
 
   let html =
     `${plural ? `<strong>${itens.length}</strong> lançamentos foram devolvidos` : 'Um lançamento foi devolvido'} ` +
-    `pela gerência e ${plural ? 'precisam' : 'precisa'} da sua atenção:` +
+    `pela gerência e ${plural ? 'requerem' : 'requer'} providência:` +
     `<ul style="margin:.5rem 0 0 1.1rem;line-height:1.6">${linhas}` +
     `${ocultos > 0 ? `<li>…e mais ${ocultos}</li>` : ''}</ul>`;
 
   // Mesma regra que `abrirMotivoRecusa` já explica no modal do ⛔ — a lista
   // pode misturar origens, então as duas saídas são ditas de uma vez.
   html +=
-    `<p style="margin:.6rem 0 0">Atividade extra inspeção: é só ajustar e reenviar pelo ` +
-    `<strong>✏️ Corrigir e reenviar</strong> em <em>Meus lançamentos</em>. ` +
-    `Atividade vinda do CVS/SIM: procure a gerência, que é quem reavalia.</p>`;
+    `<p style="margin:.6rem 0 0">Atividade extra inspeção: ajuste e reenvie por meio de ` +
+    `<strong>✏️ Corrigir e reenviar</strong>, em <em>Meus lançamentos</em>. ` +
+    `Atividade proveniente do CVS: procure a gerência, a quem cabe a reavaliação.</p>`;
 
   if (link) html += `<p style="margin:.5rem 0 0"><a href="meus-lancamentos.html">Ver lançamentos</a></p>`;
 
@@ -1875,6 +1938,11 @@ window.rotuloSituacaoOcorrencia = rotuloSituacaoOcorrencia;
 window.rotuloTipoAtividade = rotuloTipoAtividade;
 window.fmtCompetencia   = fmtCompetencia;
 window.alerta           = alerta;
+window.msgErro          = msgErro;
+window.msgErroTecnico   = msgErroTecnico;
+window.ORIENTACAO_GERENCIA = ORIENTACAO_GERENCIA;
+window.rotuloCampoOrigem = rotuloCampoOrigem;
+window.valorCampoOrigem  = valorCampoOrigem;
 window.mesAnoLabel      = mesAnoLabel;
 window.escHtml          = escHtml;
 window.complexidadeDecreto = complexidadeDecreto;

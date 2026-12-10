@@ -421,7 +421,7 @@
       renderBanner(cache);
       renderTabela();
     } catch (e) {
-      banner.innerHTML = alerta('danger', 'Erro ao carregar a visão geral: ' + escHtml(e.message));
+      banner.innerHTML = alerta('danger', escHtml(msgErro('carregar a visão geral', e)));
       tbody.innerHTML  = '<tr class="empty-row"><td colspan="6">Erro</td></tr>';
     }
   }

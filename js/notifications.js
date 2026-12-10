@@ -149,15 +149,15 @@ async function notificarRecusaAlterada(manual) {
     const controle = manual.controle || manual.id || '';
     const nome = manual.fiscal_nome || manual.fiscal_email;
 
-    const tituloFiscal = '📝 Recebemos sua atualização no CVS';
+    const tituloFiscal = '📝 Atualização registrada no CVS após a devolução';
     const corpoFiscal =
-      `Você atualizou no CVS o lançamento ${controle}, que tinha sido devolvido. A reavaliação ` +
-      `é feita pela gerência — se a atualização resolve o que foi apontado, é só avisá-la.`;
+      `Foi registrada no CVS uma atualização do lançamento ${controle}, que havia sido devolvido. ` +
+      `A reavaliação cabe à gerência; caso a atualização atenda ao apontamento, comunique a gerência.`;
 
-    const tituloAdmin = '⛔ Lançamento recusado foi alterado no WCVS';
+    const tituloAdmin = '⛔ Lançamento devolvido alterado no CVS';
     const corpoAdmin =
-      `O lançamento ${controle} do fiscal ${nome} foi alterado no WCVS depois da recusa. ` +
-      `A importação não aplicou a mudança — use Rever na Conferência se corrigir o motivo.`;
+      `O lançamento ${controle} do fiscal ${nome} foi alterado no CVS após a devolução. ` +
+      `A importação não aplicou a alteração; use Reanalisar, na Conferência, se ela corrigir o motivo da devolução.`;
 
     const envios = [
       dispararNotificacaoFiscal(manual.fiscal_email, tituloFiscal, corpoFiscal),

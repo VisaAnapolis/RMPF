@@ -172,7 +172,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-360-003** CVS e 360 **convivem**: a mesma inspeção pelos dois caminhos recebe o alerta **CVS×360** na Conferência e o gestor homologa um e recusa o outro. *Evidência: `js/utils.js` (`idsDuplicidade360`).*
 
-**RN-360-005** **Vistoria 360 em dia que já tem plantão, operação fiscal ou relatório técnico de alta do próprio fiscal**: não é bloqueada (a inspeção existe e os colegas pontuam), mas sai com 0 ponto para ele; a prévia mostra o aviso e o Salvar exibe um aviso azul (sem janela modal) com o botão "Salvar assim mesmo". *Evidência: `lancamento-360.html` (`zeragensDoUsuario`); teste em `tests/insp360-calculo.test.js`.*
+**RN-360-005** **Vistoria 360 em dia que já tem plantão, operação fiscal ou relatório técnico de alta do próprio fiscal**: não é bloqueada (a inspeção existe e os colegas pontuam), mas sai com 0 ponto para ele; a prévia mostra o aviso e o Salvar exibe um aviso azul (sem janela modal) com o botão "Confirmar e salvar". *Evidência: `lancamento-360.html` (`zeragensDoUsuario`); teste em `tests/insp360-calculo.test.js`.*
 
 **RN-360-004** O fiscal edita/exclui **até a decisão do gestor** (cada regravação conta como revisão do fiscal — `revisao_fiscal`, selo ✏️ na Conferência, RN-CNF-009); decidido algum lançamento da inspeção (homologado, recusado ou fechado), a inspeção inteira fica **só leitura**, como o lançamento manual — para corrigir, o gestor a devolve à fila ("↩ Pendente"). O prazo do lançamento manual não se aplica; 3º fiscal em diante entra pendente. *Evidência: `js/insp360.js`.*
 

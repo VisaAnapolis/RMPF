@@ -463,7 +463,7 @@
       const leitura = await Pdf360.lerPdf360(arq);
       if (seq !== _seqPdf) return;
       if (!leitura.reconhecido) {
-        _pdf = { arquivo: null, erro: 'Não reconheci este PDF como documento do 360. Baixe o PDF do documento no 360 e escolha de novo.' };
+        _pdf = { arquivo: null, erro: 'O arquivo não foi reconhecido como documento do 360. Baixe o PDF do documento no 360 e selecione-o novamente.' };
       } else {
         _pdf = { arquivo: arq, leitura };
         _pdfRetirar = false;
@@ -471,7 +471,7 @@
     } catch (e) {
       if (seq !== _seqPdf) return;
       console.error(e);
-      _pdf = { arquivo: null, erro: 'Não consegui ler o PDF (' + (e && e.message ? e.message : e) + ').' };
+      _pdf = { arquivo: null, erro: (console.error('[360] leitura do PDF:', e), 'Não foi possível ler o PDF. Baixe-o novamente no 360 e selecione-o outra vez.') };
     }
     atualizarStatusPdf();
     agendarCalculo();
@@ -650,7 +650,7 @@
     } catch (e) {
       if (seq !== _seqCalc) return;
       console.error(e);
-      $('calculo').innerHTML = alerta('warn', 'O cálculo não saiu agora (' + escHtml(e.message) + '). Confira os campos e tente de novo.');
+      $('calculo').innerHTML = alerta('warn', escHtml(msgErro('concluir o cálculo', e)) + ' Confira os campos preenchidos.');
     }
     atualizarBotaoSalvar();
   }
@@ -679,13 +679,14 @@
     const zeragens = zeragensDoUsuario(calc);
     if (zeragens.length) {
       html += alerta('info',
-        '<strong>Esta vistoria não soma pontos para você nesse dia.</strong> ' +
+        '<strong>Pontuação não computada nesta data para o fiscal logado.</strong> ' +
         zeragens.map(escHtml).join(' ') +
-        ' Ela fica registrada normalmente, e os demais fiscais da equipe pontuam como sempre. ' +
-        'Se a outra atividade do dia foi lançada por engano, corrigindo-a esta vistoria volta a pontuar sozinha.');
+        ' A inspeção é registrada normalmente, e os demais fiscais da equipe pontuam normalmente. ' +
+        'Corrigido o registro da outra atividade do dia, quando lançada por engano, a pontuação é restabelecida automaticamente. ' +
+        window.ORIENTACAO_GERENCIA);
     }
     if (pend.length) {
-      html += alerta('info', '<strong>Para salvar, ainda falta:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
+      html += alerta('info', '<strong>Para salvar, complete os itens abaixo:</strong><br>' + pend.map(e => '• ' + escHtml(e.msg)).join('<br>'));
     }
     const dur = window.insp360Duracao ? window.insp360Duracao(insp) : duracaoAtual();
     html += `<p style="margin:0 0 8px"><strong>Tipo:</strong> ${escHtml(rotuloTipoAtividade(calc.tipoInfo.tipo_codigo, calc.tipoInfo.tipo_nome))} ` +
@@ -740,7 +741,7 @@
           <td data-label="Pontos"><strong>${formatPontos(l.pontos)}</strong>${l.zeradoMotivo ? ` <span title="${escHtml(window.semCitacaoLegal(l.zeradoMotivo).texto)}">ℹ️</span>` : ''}</td>
         </tr>`).join('') +
         '</tbody></table></div>' +
-        window.baseLegalLinkHtml(f.lancamentos.map(l => l.dispositivo_legal)) + '</div>';
+        window.baseLegalLinkHtml(f.lancamentos.filter(l => l.pontos > 0).map(l => l.dispositivo_legal)) + '</div>';
     }
     $('calculo').innerHTML = html;
   }
@@ -781,7 +782,7 @@
     // para conferir tem de estar informado.
     const pendencias = validar(lerInspecao(), true);
     if (pendencias.length) {
-      showAlert('info', '<strong>Quase lá — para salvar, falta:</strong><br>' +
+      showAlert('info', '<strong>Para salvar, complete os itens abaixo:</strong><br>' +
         pendencias.map(e => '• ' + escHtml(e.msg)).join('<br>'));
       const primeiro = pendencias.find(e => e.campo);
       if (primeiro && $(primeiro.campo).focus) $(primeiro.campo).focus();
@@ -795,7 +796,7 @@
     clearTimeout(_timerCalc);
     await calcular();
     if (!ultimoCalc) {
-      showAlert('info', 'O cálculo não fechou com os dados informados — dê uma conferida no formulário.');
+      showAlert('info', 'Não foi possível concluir o cálculo com os dados informados. Confira o formulário.');
       return;
     }
     const { insp, calc } = ultimoCalc;
@@ -814,9 +815,10 @@
     const geram = calc.porFiscal.filter(f => f.geraLancamento && f.lancamentos.length);
     const avisos = [];
     if (zeragens.length) {
-      avisos.push('Nesta data a vistoria <strong>não soma pontos para você</strong>: ' +
+      avisos.push('<strong>Pontuação não computada nesta data para o fiscal logado:</strong> ' +
         zeragens.map(escHtml).join(' ') +
-        ' Ela fica registrada normalmente, e os demais fiscais da equipe pontuam como sempre.');
+        ' A inspeção é registrada normalmente, e os demais fiscais da equipe pontuam normalmente. ' +
+        window.ORIENTACAO_GERENCIA);
     }
     if (!geram.length) {
       avisos.push('Com estes dados a inspeção <strong>não gera pontos de produção</strong>, mas pode ser registrada.');
@@ -825,7 +827,7 @@
     if (avisos.length && _cienteAssinatura !== assinatura) {
       showAlert('info', avisos.join('<br>') +
         '<div style="margin-top:10px"><button type="button" class="btn btn-primary btn-sm" id="btn-salvar-ciente">' +
-        '💾 Salvar assim mesmo</button></div>');
+        '💾 Confirmar e salvar</button></div>');
       $('btn-salvar-ciente').addEventListener('click', () => {
         _cienteAssinatura = assinatura;
         salvar();
@@ -834,7 +836,7 @@
     }
 
     if (_pdf && _pdf.lendo) {
-      showAlert('info', '⏳ Aguarde terminar a leitura do PDF e salve de novo.');
+      showAlert('info', '⏳ Aguarde a conclusão da leitura do PDF e salve novamente.');
       return;
     }
     // Duração da Inspeção acima de 1: o fiscal confirma os dias de inspeção.
@@ -847,8 +849,8 @@
       if (!confirm(`A execução prevista desta inspeção passa de ${diasTxt(durAntes)} para ${diasTxt(dur)}: ` +
           `${durAntes - dur === 1 ? `os lançamentos do dia de inspeção ${durAntes} serão excluídos`
             : `os lançamentos dos dias de inspeção ${dur + 1} a ${durAntes} serão excluídos`}, ` +
-          `de todos os fiscais.${motivo}\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. A execução prevista permanece em ${diasTxt(durAntes)}.`);
+          `de todos os fiscais.${motivo}\n\nConfirma? Esta ação não poderá ser desfeita.`)) {
+        showAlert('info', `Nenhuma alteração foi salva. A execução prevista permanece em ${diasTxt(durAntes)}.`);
         return;
       }
     }
@@ -857,7 +859,7 @@
       if (!confirm(`Inspeção com ${execTxt(dur)}.\n\nDias de inspeção do documento ${doc} (OS ${insp.osNumero}): ` +
           `${datasRepTexto(insp.data, dur)}.\n\nCada lançamento desta inspeção, de cada fiscal e de cada CNAE, ` +
           `será registrado uma vez em cada dia de inspeção.\n\nConfirma?`)) {
-        showAlert('info', `Nada foi salvo. Se a execução prevista não é de ${diasTxt(dur)}, ajuste o campo "Duração da Inspeção" e salve novamente.`);
+        showAlert('info', `Nenhuma alteração foi salva. Se a execução prevista não é de ${diasTxt(dur)}, ajuste o campo "Duração da Inspeção" e salve novamente.`);
         return;
       }
     }
@@ -890,8 +892,8 @@
           semHeranca = true; semLiberacao = true;
         }
       }
-      let msg =`Pronto! Inspeção <strong>${escHtml(r.numero)}</strong> salva — ${r.criados} lançamento(s) criado(s), ` +
-        `${r.atualizados} atualizado(s), ${r.removidos} removido(s). Eles seguem para a conferência da gerência.`;
+      let msg =`Inspeção <strong>${escHtml(r.numero)}</strong> salva: ${r.criados} lançamento(s) criado(s), ` +
+        `${r.atualizados} atualizado(s), ${r.removidos} excluído(s). Encaminhados à conferência da gerência.`;
       if (dur > 1) msg += `<br>🔁 Inspeção com ${escHtml(execTxt(dur))}: cada lançamento foi registrado nos ${dur} dias de inspeção (${escHtml(datasRepTexto(insp.data, dur))}).`;
       if (r.preservados.length) {
         const sits = [...new Set(r.preservados.map(p => rotuloSituacao(p.status).toLowerCase()))].join(' ou ');
@@ -900,11 +902,11 @@
       let tipoAlerta = 'ok';
       if (_terceiroAuto && temTerceiro && !semLiberacao) {
         msg += '<br>🔓 Inspeção com mais de dois fiscais: o 3º fiscal em diante foi <strong>liberado automaticamente</strong> ' +
-          '(não precisa aguardar a autorização da gerência).';
+          '(sem necessidade de aguardar a autorização da gerência).';
       } else if (semLiberacao && temTerceiro) {
         msg += '<br>⏳ O 3º fiscal em diante ficou pendente por um instante: a liberação automática é concluída ' +
           'na próxima importação automática (a cada 2 horas, às 8h25, 10h25, 12h25, 14h25, 16h25 e 18h25 nos dias úteis), ' +
-          'sem você precisar fazer nada.';
+          'sem necessidade de providência por parte do fiscal.';
       } else if (semHeranca) {
         tipoAlerta = 'warn';
         msg += '<br>⏳ Os dias de inspeção subsequentes do 3º fiscal em diante ficaram <strong>aguardando a autorização da gerência</strong> ' +
@@ -918,8 +920,8 @@
         } catch (e) {
           console.error('[360] PDF:', e);
           tipoAlerta = 'warn';
-          msg += '<br>⚠️ A inspeção foi salva, mas o PDF não subiu agora (' + escHtml(e.message || String(e)) +
-            '). Abra a inspeção pelo Editar e anexe o PDF de novo.';
+          msg += '<br>⚠️ A inspeção foi salva, mas não foi possível enviar o PDF. ' +
+            'Abra a inspeção por meio de Editar e anexe o PDF novamente.';
         }
       }
       _cienteAssinatura = null;
@@ -929,17 +931,19 @@
       listar();
     } catch (e) {
       console.error(e);
-      if (e.campo) {             // recusa de negócio (ex.: inspeção já lançada)
-        elCampo(e.campo).classList.add('i360-invalido');
+      if (e.campo || e.negocio) { // recusa de negócio (ex.: inspeção já lançada)
+        if (e.campo) elCampo(e.campo).classList.add('i360-invalido');
         showAlert('info', escHtml(e.message));
         alert('A inspeção não foi salva.\n\n' + e.message);
         return;
       }
-      showAlert(/permission/i.test(e.message) ? 'warn' : 'danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + ').' +
-        (/permission/i.test(e.message) ? ' Pode ser falta de permissão no seu cadastro — solicite à gerência para conferir no Admin do VISA.' : ' Tente de novo em instantes.'));
+      const semPermissao = /permission/i.test(String(e && e.message));
+      showAlert(semPermissao ? 'warn' : 'danger', semPermissao
+        ? 'Não foi possível salvar a inspeção: o cadastro do usuário não tem permissão de gravação. Solicite à gerência a conferência do cadastro no APP VISA.'
+        : escHtml(msgErro('salvar a inspeção', e)));
       // O aviso fica no topo da página, longe do botão Salvar: sem esta janela
       // o fiscal achava que tinha salvo (a tela continua mostrando o cálculo).
-      alert('⚠️ A inspeção NÃO foi salva.\n\n' + (e && e.message ? e.message : String(e)));
+      alert('⚠️ A inspeção não foi salva.\n\nVerifique a conexão e tente novamente. Se o problema persistir, procure a gerência.');
     } finally {
       btn.textContent = '💾 Salvar inspeção';
       atualizarBotaoSalvar();
@@ -986,7 +990,7 @@
     try {
       _lista = await db_getInsp360Fiscal(user.email, mes, ano);
     } catch (e) {
-      $('lista').innerHTML = alerta('danger', 'Não foi possível carregar: ' + escHtml(e.message));
+      $('lista').innerHTML = alerta('danger', escHtml(msgErro('carregar as inspeções', e)));
       return;
     }
     if (!_lista.length) { $('lista').innerHTML = '<p class="text-muted">Nenhuma inspeção 360 nesta competência.</p>'; return; }
@@ -1033,7 +1037,7 @@
       const decidido = await window.insp360LancamentoDecidido(i);
       if (decidido) { showAlert('info', '🔒 ' + escHtml(window.insp360MsgDecidida(decidido))); return; }
     } catch (e) {
-      showAlert('danger', 'Não conseguimos conferir a situação da inspeção agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
+      showAlert('danger', escHtml(msgErro('verificar a situação da inspeção', e)));
       return;
     }
     editando = i;
@@ -1066,7 +1070,7 @@
     if ((i.fiscais || []).length < 2) addLinhaFiscal('');
     atualizarStatusPdf();
     $('alert-area').innerHTML = alerta('info', `Editando a inspeção <strong>${escHtml(i.numero)}</strong>. ` +
-      'Você pode ajustá-la à vontade até a gerência decidir.');
+      'A inspeção pode ser ajustada até a decisão da gerência.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     calcular();
   }
@@ -1080,11 +1084,11 @@
         `? Esta ação não poderá ser desfeita.`)) return;
     try {
       const n = await excluirInspecao360(i);
-      showAlert('ok', `Inspeção <strong>${escHtml(numero)}</strong> retirada (${n} lançamento(s)).`);
+      showAlert('ok', `Inspeção <strong>${escHtml(numero)}</strong> excluída (${n} lançamento(s)).`);
       if (editando && editando.numero === numero) limpar(true);
       listar();
     } catch (e) {
-      showAlert('danger', escHtml(e.message));
+      showAlert('danger', escHtml(msgErro('excluir a inspeção', e)));
     }
   }
 
@@ -1107,8 +1111,8 @@
       ? alerta('ok', 'As inspeções salvas aqui geram lançamentos de produção ' +
           'que vão para a Conferência. Enquanto o CVS continuar em uso, a mesma ' +
           'inspeção pode chegar também pela importação do CVS — a gerência homologa uma e devolve a outra.')
-      : alerta('info', '<strong>Modo familiarização.</strong> Fique à vontade para preencher e ver o cálculo da produção. ' +
-          'O salvamento está liberado apenas para fiscais.');
+      : alerta('info', '<strong>Modo de consulta.</strong> É possível preencher o formulário e simular o cálculo da pontuação; ' +
+          'a gravação é restrita aos fiscais.');
 
     $('f-documento').innerHTML = '<option value="">— selecione —</option>' +
       DOCUMENTOS_360.map(d => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join('');
@@ -1135,7 +1139,7 @@
         `<option value="${escHtml(c)}">${escHtml(i.descricao)} — ${escHtml(formatComplexidade(i.complexidade))}</option>`).join('');
     } catch (e) {
       console.error(e);
-      showAlert('danger', 'Não foi possível carregar as tabelas do VISA: ' + escHtml(e.message));
+      showAlert('danger', escHtml(msgErro('carregar as tabelas do CVS', e)));
     }
 
     $('f-regulado-busca').addEventListener('input', () => { regulado = null; atividadesRegulado = undefined; ativCadastro = null; renderCnaes(); $('cnae-sugestoes').innerHTML = ''; $('regulado-selecionado').innerHTML = ''; mostrarResultados(); agendarCalculo(); });
@@ -1191,7 +1195,7 @@
     $('f-pdf360').addEventListener('change', escolherPdf);
     $('pdf360-status').addEventListener('click', (ev) => {
       if (!ev.target.closest('#btn-pdf-retirar')) return;
-      if (!confirm('Remover o PDF anexado a esta inspeção?')) return;
+      if (!confirm('Confirma a remoção do PDF anexado a esta inspeção? Esta ação não poderá ser desfeita.')) return;
       _pdfRetirar = true; atualizarStatusPdf(); agendarCalculo();
     });
     // Qualquer mudança no formulário reativa o Salvar depois de um salvamento.
@@ -1209,7 +1213,7 @@
     if (editarNum && podeSalvar) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       try { await editar(editarNum); }
-      catch (e) { showAlert('danger', 'Não conseguimos abrir a inspeção ' + escHtml(editarNum) + ' agora (' + escHtml(e.message) + '). Tente pelo Editar da lista abaixo.'); }
+      catch (e) { showAlert('danger', 'Não foi possível abrir a inspeção ' + escHtml(editarNum) + '. Tente por meio de Editar, na lista abaixo. Se o problema persistir, procure a gerência.'); console.error('[360] abrir:', e); }
       if (editando) { $('l-mes').value = Number(editando.mes); $('l-ano').value = Number(editando.ano); }
     }
     listar();

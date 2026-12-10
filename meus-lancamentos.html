@@ -250,7 +250,7 @@
 
     try {
       const _timeout = new Promise((_, rej) =>
-        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Consultar para tentar novamente.')), 15000));
+        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique a conexão e clique em Consultar para tentar novamente.')), 15000));
       [_manuais, _fechamento] = await Promise.race([
         Promise.all([db_getManuais(_user.email, mes, ano), db_getFechamento(_user.email, mes, ano)]),
         _timeout,
@@ -270,10 +270,10 @@
       // composição — escrever direto no innerHTML apagaria o outro.
       const _alertas = [];
       if (_reab) {
-        _alertas.push(alerta('info', `<strong>${_reab} lançamento(s)</strong> voltaram para uma nova conferência ` +
-            `porque a inspeção foi atualizada no CVS depois da homologação (por exemplo, a data do documento). ` +
-            `<strong>Nada foi perdido</strong> e não é preciso lançar nada de novo — o ícone 🔄 na coluna ` +
-            `Status mostra o que mudou.`));
+        _alertas.push(alerta('info', `<strong>${_reab === 1 ? '1 lançamento' : _reab + ' lançamentos'}</strong> ` +
+            `${_reab === 1 ? 'retornou' : 'retornaram'} à conferência porque a inspeção foi atualizada no CVS ` +
+            `após a homologação (por exemplo, a data do documento). Os dados foram preservados e não é ` +
+            `necessário novo lançamento. O ícone 🔄, na coluna Situação, indica o que foi alterado.`));
       }
       // Sem consulta nova: `_manuais` já é a competência do seletor.
       _alertas.push(window.alertaRecusadosHtml(_manuais.filter(m => m.status === 'recusado')));
@@ -281,7 +281,7 @@
       renderTabela();
       if (_diaAlvo) { posicionarNoDia(_diaAlvo); _diaAlvo = null; }
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger','Não conseguimos carregar seus lançamentos agora (' + escHtml(e.message) + '). Confira a conexão e clique em Consultar de novo.')}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger', escHtml(msgErro('carregar os lançamentos', e)))}</td></tr>`;
     }
   }
 
@@ -329,7 +329,7 @@
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando homologação</span>`;
         } else {
           acoes = `<span class="text-muted" style="font-size:.8rem">⏳ Aguardando homologação</span>
-                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Você pode ajustar até a gerência decidir">✏️ Editar</button>
+                   <button class="btn btn-default btn-sm" onclick="editarManual('${m.id}')" title="Pode ser ajustado até a decisão da gerência">✏️ Editar</button>
                    <button class="btn btn-danger btn-sm" onclick="excluirManual('${m.id}')">🗑️ Excluir</button>`;
         }
       } else if (m.status === 'aceito') {
@@ -376,12 +376,12 @@
   }
 
   async function enviarManual(id) {
-    if (!confirm('Enviar este lançamento para a conferência da gerência? (Você ainda poderá ajustá-lo até a decisão.)')) return;
+    if (!confirm('Confirma o envio deste lançamento para a conferência da gerência? O lançamento poderá ser ajustado até a decisão.')) return;
     try {
       await db_updateManual(id, { status: 'enviado' });
-      showAlert('ok', 'Pronto! Lançamento enviado para a conferência.');
+      showAlert('ok', 'Lançamento enviado para a conferência.');
       loadManuais();
-    } catch(e) { showAlert('danger', 'Não conseguimos enviar agora (' + escHtml(e.message) + '). Tente de novo em instantes.'); }
+    } catch(e) { showAlert('danger', escHtml(msgErro('enviar o lançamento', e))); }
   }
 
   async function excluirManual(id) {
@@ -392,7 +392,7 @@
       await db_deleteManual(id);
       showAlert('ok', 'Lançamento retirado.');
       loadManuais();
-    } catch(e) { showAlert('danger', 'Não conseguimos retirar agora (' + escHtml(e.message) + '). Tente de novo em instantes.'); }
+    } catch(e) { showAlert('danger', escHtml(msgErro('excluir o lançamento', e))); }
   }
 
   // Edição: o mesmo formulário (e as mesmas validações) do lançamento novo,
@@ -447,13 +447,13 @@
   }
 
   async function removerAnexo(docId, anexoPath) {
-    if (!confirm('Remover o anexo deste lançamento?')) return;
+    if (!confirm('Confirma a remoção do anexo deste lançamento? Esta ação não poderá ser desfeita.')) return;
     try {
       await db_removeAnexoManual(docId, anexoPath);
       showAlert('ok', 'Anexo removido com sucesso.');
       loadManuais();
     } catch(e) {
-      showAlert('danger', 'Não conseguimos remover o anexo agora (' + escHtml(e.message) + '). Tente de novo em instantes.');
+      showAlert('danger', escHtml(msgErro('remover o anexo', e)));
     }
   }
 
@@ -487,7 +487,7 @@
       loadManuais();
     } catch(e) {
       progressWrap.style.display = 'none';
-      document.getElementById('anexo-alert').innerHTML = alerta('warn', 'O anexo não subiu: ' + escHtml(e.message) + '.');
+      document.getElementById('anexo-alert').innerHTML = alerta('warn', escHtml(msgErro('enviar o anexo', e)));
       btnConfirmar.disabled = false;
     }
   });
@@ -541,7 +541,7 @@
       try { history.replaceState(null, '', 'meus-lancamentos.html'); } catch (e) { /* sem history */ }
     } else {
       try {
-        const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência. Verifique sua conexão.')), 8000));
+        const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter a próxima competência. Verifique a conexão.')), 8000));
         ({ mes: _um, ano: _ua } = await Promise.race([db_getProximaCompetencia(user.email), _toCmp]));
       }
       catch (e) { console.warn('[MeusLancamentos] Falha ao obter próxima competência:', e); }

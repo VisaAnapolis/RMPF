@@ -343,7 +343,7 @@
         // onAuthStateChanged (abaixo) verifica o cadastro e redireciona.
       } catch (e) {
         console.warn('[Login] Falha no signInWithCredential:', e);
-        falhar('Erro ao entrar: ' + (e.message || e.code));
+        falhar('Não foi possível concluir a autenticação. Verifique a conexão e tente novamente.');
       }
     }
     _rmpfConcluirLoginOAuth();
@@ -375,7 +375,7 @@
           showError('Acesso não autorizado: usuário não cadastrado ou inativo no RMPF. Solicite a habilitação à gerência.');
         } else {
           // Falha de verificação: sessão preservada — o usuário pode tentar de novo
-          showError('Não foi possível verificar seu cadastro (falha de conexão). ' +
+          showError('Não foi possível verificar o cadastro do usuário (falha de conexão). ' +
             '<a href="javascript:location.reload()">Tentar novamente</a>');
         }
       }
@@ -430,7 +430,8 @@
         btn.disabled = false;
         btn.innerHTML = GOOGLE_BTN_CONTENT;
         if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-          showError('Erro ao entrar: ' + (err.message || err.code));
+          console.error('[Login]', err);
+          showError('Não foi possível concluir a autenticação. Verifique a conexão e tente novamente.');
         }
       }
     });
