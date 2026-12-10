@@ -287,7 +287,6 @@
 <script src="js/guard.js"></script>
 <script src="js/plantao-escala.js"></script>
 <script src="js/visa-import.js"></script>
-<script src="js/sim-import.js"></script>
 <script src="js/visa-auto-import.js"></script>
 <script src="js/ferias-auto-sync.js"></script>
 <script src="js/notifications.js"></script>
@@ -1599,13 +1598,9 @@
       } catch (e) { console.warn('[Conferencia] Autocorreção da competência ativa:', e); }
     }
 
-    // ── Importação automática do VISA (Administrador) ───
-    // O botão manual de importação foi removido desta tela; as inspeções do
-    // VISA são importadas automaticamente para todos os fiscais quando o CSV
-    // muda (ao carregar e por polling), reusando a lógica de visa-import.js.
-    if (typeof window.iniciarAutoImportVISA === 'function') {
-      window.iniciarAutoImportVISA(user);
-    }
+    // A importação do VISA não roda mais no navegador (v1.59.0): o workflow
+    // auto-import-visa.yml é disparado pelo repositório VISA após cada envio
+    // do WCVS. Importação manual: Parametrização.
 
     // ── Sincronização automática das férias do VISA (Administrador) ───
     // Cria as ocorrências de "Férias" (pendentes) da competência aberta a

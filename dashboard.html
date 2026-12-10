@@ -288,6 +288,12 @@
         </div>
         <div class="sync-divider"></div>
         <div class="sync-line">
+          <span class="sync-icon">🗂️</span>
+          <span class="sync-label">RMPF importado:</span>
+          <span class="sync-value" id="fiscal-sync-rmpf">verificando...</span>
+        </div>
+        <div class="sync-divider"></div>
+        <div class="sync-line">
           <span class="sync-icon">⏰</span>
           <span class="sync-label">Próximo upload:</span>
           <span class="sync-value" id="fiscal-sync-proximo">calculando...</span>
@@ -385,6 +391,12 @@
           <span class="sync-icon">🔄</span>
           <span class="sync-label">CVS:</span>
           <span class="sync-value" id="admin-sync-cvs">verificando...</span>
+        </div>
+        <div class="sync-divider"></div>
+        <div class="sync-line">
+          <span class="sync-icon">🗂️</span>
+          <span class="sync-label">RMPF importado:</span>
+          <span class="sync-value" id="admin-sync-rmpf">verificando...</span>
         </div>
         <div class="sync-divider"></div>
         <div class="sync-line">
@@ -665,6 +677,29 @@
           });
         });
     });
+
+    // Última importação do RMPF (app_config/import_state, 1 leitura). A
+    // importação roda minutos depois de cada envio do WCVS (workflow
+    // auto-import-visa.yml, disparado pelo repositório VISA). Vale o mais
+    // recente entre a última importação de fato (visa.imported_at — também a
+    // manual) e a última verificação sem mudança: nos dois casos o RMPF ficou
+    // em dia com o CVS daquele momento.
+    (async () => {
+      let txt = '⚠️ não foi possível verificar';
+      try {
+        const st = await window.db_getImportState();
+        const cands = [];
+        if (st && st.visa && st.visa.imported_at) cands.push(st.visa.imported_at);
+        const v = st && st.visa_verificacao;
+        if (v && v.ts && (v.status === 'importado' || v.status === 'sem_mudanca')) cands.push(v.ts);
+        const ms = cands.map(x => new Date(x).getTime()).filter(n => !isNaN(n));
+        txt = ms.length ? parsearTimestamp(new Date(Math.max(...ms)).toISOString()) : '— ainda sem registro';
+      } catch (_) { /* mantém o aviso */ }
+      ['fiscal-sync-rmpf', 'admin-sync-rmpf'].forEach(elId => {
+        const el = document.getElementById(elId);
+        if (el) el.textContent = txt;
+      });
+    })();
 
     // Carregar próximo upload
     fetchGitHubCSV('data/exportador_config.ini')

@@ -33,7 +33,7 @@
   // Texto que as primeiras conversões anexavam em `obs` — hoje só é RETIRADO.
   const OBS_CONVERSAO =
     'Convertido de Operação fiscal para Serviços técnicos (correção da transição 360).';
-  // Vistoria do SIM: pontuação fixa (SIM_PONTOS de js/sim-import.js, item 1).
+  // Vistoria do SIM: pontuação fixa de 48 (SIM_PONTOS do antigo js/sim-import.js, item 1; SIM aposentado na v1.59.0).
   const PONTOS_VISTORIA_SIM = 48;
   const RE_ZERADO_OPF = /opera[çc][ãa]o fiscal/i;
 
