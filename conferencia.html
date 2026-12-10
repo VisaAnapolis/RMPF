@@ -122,7 +122,7 @@
         <!-- Homologar todos (RN-CNF-011): só Administrador, só com lançamentos
              aguardando homologação. Abre um modal de confirmação antes. -->
         <button class="btn btn-danger btn-sm nao-imprimir" id="btn-hom-todos" style="display:none;margin-left:auto"
-                title="Homologa de uma vez os lançamentos aguardando homologação deste fiscal">✓ Homologar todos <span id="hom-todos-qtd">(0)</span></button>
+                title="Homologa de uma vez os lançamentos aguardando homologação deste fiscal (pede confirmação)">✓ Homologar todos <span id="hom-todos-qtd">(0)</span></button>
       </div>
       <div class="table-wrap">
         <table class="rmpf-table rmpf-table--lancamentos">
@@ -239,30 +239,6 @@
           <button class="btn btn-warn" id="btn-pendente" style="display:none" title="Devolve o lançamento à fila de homologação">↩ Pendente</button>
           <button class="btn btn-danger" id="btn-recusar">✗ Recusar</button>
           <button class="btn btn-primary" id="btn-aceitar">✓ Aceitar</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal: Homologar todos (RN-CNF-011) -->
-    <div id="modal-hom-todos" class="modal-backdrop" style="display:none">
-      <div class="modal">
-        <div class="modal-header" style="background:var(--verm);color:var(--branco)">
-          <span>✓ Homologar todos os lançamentos</span>
-          <button class="modal-close" id="hom-todos-close" style="color:var(--branco)">✕</button>
-        </div>
-        <div class="modal-body">
-          <div id="hom-todos-resumo"></div>
-          <div id="hom-todos-fora" style="display:none;margin-top:.75rem"></div>
-          <label id="hom-todos-decl-wrap" style="display:flex;gap:.5rem;align-items:flex-start;margin-top:1rem;font-weight:600;cursor:pointer">
-            <input type="checkbox" id="hom-todos-decl" style="margin-top:.2rem">
-            <span>Declaro que conferi todos os lançamentos em aberto deste fiscal e que eles podem ser homologados.</span>
-          </label>
-          <div id="hom-todos-progresso" class="text-muted" style="margin-top:.75rem"></div>
-          <div id="hom-todos-alert"></div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-default" id="hom-todos-cancelar">Cancelar</button>
-          <button class="btn btn-danger" id="hom-todos-executar" disabled>✓ Homologar todos</button>
         </div>
       </div>
     </div>
@@ -1336,7 +1312,6 @@
   // Tudo o que pede olhar humano fica de fora e é listado com o motivo:
   // reaberto pelo WCVS, fora do documento, 3º fiscal pendente de autorização,
   // plantão manual fora da escala e conflito de não cumulatividade.
-  let _loteHom = null;   // { fiscalEmail, aptos: [...], fora: [...] }
 
   // Lançamentos que contam no botão: aguardando homologação e decididos por
   // si mesmos (a repetição 360 segue o original).
@@ -1462,87 +1437,38 @@
     return { fiscalEmail, aptos, fora: fora.filter(f => !noLote.has(f.m.id)) };
   }
 
-  function _loteRenderModal() {
-    const { fiscalEmail, aptos, fora } = _loteHom;
-    const totalLanc = aptos.reduce((s, a) => s + a.alvos.length, 0);
-    const fiscais = new Set(aptos.flatMap(a => a.alvos.map(d => d.fiscal_email)));
-    const doFiscal = aptos.flatMap(a => a.alvos.filter(d => d.fiscal_email === fiscalEmail)
-      .map(d => a.pontos.get(d.id)));
-    const ptsFiscal = doFiscal.reduce((s, v) => s + (Number(v) || 0), 0);
-    const nomeSel = document.getElementById('sel-fiscal').selectedOptions[0];
-    const nome = nomeSel ? nomeSel.textContent : fiscalEmail;
+  // Clique no botão: uma mensagem de confirmação e, confirmada, a execução.
+  // O que não pôde entrar no lote é listado no fim, com o motivo.
+  async function homologarTodos() {
+    const n = _loteCandidatos().length;
+    if (!n) return;
+    const ok = confirm(
+      `Confirma que TODOS os ${n} lançamento(s) em aberto deste fiscal foram conferidos?\n\n` +
+      `Eles serão homologados (aceitos) com a pontuação requerida. Lançamentos que pedem ` +
+      `conferência individual ficam de fora e serão listados ao final.`);
+    if (!ok) return;
 
-    document.getElementById('hom-todos-resumo').innerHTML = aptos.length
-      ? `<p style="margin:0 0 .5rem">Serão <strong>aceitos</strong> <strong>${aptos.length}</strong> documento(s) — ` +
-        `<strong>${totalLanc}</strong> lançamento(s) de <strong>${fiscais.size}</strong> fiscal(is), ` +
-        `pois a homologação vale para o documento inteiro (RN-CNF-002). ` +
-        `<strong>${escHtml(nomeCurto(nome))}</strong> recebe <strong>${formatPontos(round2(ptsFiscal))} pt</strong> ` +
-        `em ${doFiscal.length} lançamento(s), com a pontuação requerida` +
-        `${_fiscais30hAtivo ? ' (fator 30h aplicado quando cabível)' : ''}.</p>` +
-        `<div style="max-height:220px;overflow:auto"><table class="table" style="font-size:.85em;margin:0">` +
-        `<thead><tr><th>Data</th><th>Controle</th><th>Documento</th><th style="text-align:right">Lanç.</th>` +
-        `<th style="text-align:right">Pts (${escHtml(nomeCurto(nome))})</th></tr></thead><tbody>` +
-        aptos.map(a => {
-          const pts = a.alvos.filter(d => d.fiscal_email === fiscalEmail)
-            .reduce((s, d) => s + (Number(a.pontos.get(d.id)) || 0), 0);
-          return `<tr><td>${fmtData(a.doc.data)}</td><td>${escHtml(_loteRef(a.doc))}</td>` +
-            `<td>${escHtml(a.doc.documento || a.doc.tipo_nome || a.doc.tipo_codigo || '—')}</td>` +
-            `<td style="text-align:right">${a.alvos.length}</td>` +
-            `<td style="text-align:right">${formatPontos(round2(pts))}</td></tr>`;
-        }).join('') + `</tbody></table></div>`
-      : alerta('warn', 'Nenhum lançamento pode ser homologado em lote — todos pedem conferência individual (veja abaixo).');
-
-    const foraEl = document.getElementById('hom-todos-fora');
-    foraEl.style.display = fora.length ? '' : 'none';
-    foraEl.innerHTML = fora.length
-      ? `<div class="form-label">Ficarão de fora — conferir individualmente (${fora.length}):</div>` +
-        `<ul style="margin:.25rem 0 0;padding-left:1.2rem;max-height:160px;overflow:auto;font-size:.88em">` +
-        fora.map(f => `<li>${fmtData(f.m.data)} · <strong>${escHtml(_loteRef(f.m))}</strong> — ${escHtml(f.motivo)}</li>`).join('') +
-        `</ul>`
-      : '';
-
-    const decl = document.getElementById('hom-todos-decl');
-    decl.checked = false;
-    decl.disabled = false;
-    document.getElementById('hom-todos-decl-wrap').style.display = aptos.length ? 'flex' : 'none';
-    document.getElementById('hom-todos-executar').style.display = aptos.length ? '' : 'none';
-    document.getElementById('hom-todos-executar').disabled = true;
-    document.getElementById('hom-todos-cancelar').disabled = false;
-    document.getElementById('hom-todos-progresso').textContent = '';
-    document.getElementById('hom-todos-alert').innerHTML = '';
-    document.getElementById('modal-hom-todos').style.display = 'flex';
-  }
-
-  async function abrirHomologarTodos() {
     const fiscalEmail = document.getElementById('sel-fiscal').value;
     const btn = document.getElementById('btn-hom-todos');
-    const rotulo = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = 'Analisando…';
+    let lote;
     try {
-      _loteHom = await analisarLoteHomologacao(fiscalEmail);
-      _loteRenderModal();
+      lote = await analisarLoteHomologacao(fiscalEmail);
     } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
+      _loteAtualizarBotao();
       document.getElementById('alert-area').innerHTML +=
         alerta('danger', 'Não foi possível analisar os lançamentos: ' + escHtml((e && e.message) || String(e)));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = rotulo;
-      _loteAtualizarBotao();
+      return;
     }
-  }
 
-  async function executarHomologarTodos() {
-    if (!_loteHom || !_loteHom.aptos.length) return;
-    if (!document.getElementById('hom-todos-decl').checked) return;
-    const { aptos, fora } = _loteHom;
-    ['hom-todos-executar', 'hom-todos-cancelar', 'hom-todos-decl', 'hom-todos-close']
-      .forEach(id => { document.getElementById(id).disabled = true; });
-    const prog = document.getElementById('hom-todos-progresso');
-    const ok = [], falhas = [], ressalvas = [];
+    const { aptos, fora } = lote;
+    const sucesso = [], falhas = [], ressalvas = [];
     for (let i = 0; i < aptos.length; i++) {
       const a = aptos[i];
-      prog.textContent = `Homologando ${i + 1} de ${aptos.length}…`;
+      btn.textContent = `Homologando ${i + 1} de ${aptos.length}…`;
       try {
         // Uma transação por documento (RN-CNF-009): só grava se cada
         // lançamento ainda estiver como foi analisado.
@@ -1551,7 +1477,7 @@
           esperado: { status: alvo.status, revisao_fiscal: alvo.revisao_fiscal || 0 },
           patch: _homPatchDecisao(alvo, 'aceito', '', a.pontos.get(alvo.id)),
         })));
-        ok.push(a);
+        sucesso.push(a);
         a.ressalvas.forEach(r => ressalvas.push(`<strong>${escHtml(_loteRef(a.doc))}</strong>: ${escHtml(r)}`));
       } catch (e) {
         falhas.push({ m: a.doc, motivo: (e && e.code === 'LANCAMENTO_ALTERADO')
@@ -1559,17 +1485,17 @@
           : 'erro ao gravar: ' + ((e && e.message) || e) });
       }
     }
-    document.getElementById('hom-todos-close').disabled = false;
-    document.getElementById('modal-hom-todos').style.display = 'none';
-    _loteHom = null;
+    btn.disabled = false;
+    btn.innerHTML = '✓ Homologar todos <span id="hom-todos-qtd"></span>';
 
     const _scrollY = window.scrollY;
     await loadConferencia();
     const area = document.getElementById('alert-area');
-    const totalLanc = ok.reduce((s, a) => s + a.alvos.length, 0);
-    if (ok.length) {
-      area.innerHTML += alerta('ok', `Homologação em lote: <strong>${ok.length}</strong> documento(s) — ` +
-        `<strong>${totalLanc}</strong> lançamento(s) <strong>aceito(s)</strong>.`);
+    const totalLanc = sucesso.reduce((s, a) => s + a.alvos.length, 0);
+    if (sucesso.length) {
+      area.innerHTML += alerta('ok', `Homologação em lote: <strong>${sucesso.length}</strong> documento(s) — ` +
+        `<strong>${totalLanc}</strong> lançamento(s) <strong>aceito(s)</strong>` +
+        `${totalLanc > n ? ' (inclui os demais fiscais dos mesmos documentos)' : ''}.`);
     }
     const pend = fora.concat(falhas);
     if (pend.length) {
@@ -1586,17 +1512,7 @@
     requestAnimationFrame(() => window.scrollTo(0, _scrollY));
   }
 
-  document.getElementById('btn-hom-todos').addEventListener('click', abrirHomologarTodos);
-  document.getElementById('hom-todos-executar').addEventListener('click', executarHomologarTodos);
-  document.getElementById('hom-todos-decl').addEventListener('change', e => {
-    document.getElementById('hom-todos-executar').disabled = !e.target.checked;
-  });
-  ['hom-todos-close', 'hom-todos-cancelar'].forEach(id => {
-    document.getElementById(id).addEventListener('click', () => {
-      document.getElementById('modal-hom-todos').style.display = 'none';
-      _loteHom = null;
-    });
-  });
+  document.getElementById('btn-hom-todos').addEventListener('click', homologarTodos);
 
   // ── Modal "Dados do Regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
