@@ -515,7 +515,7 @@
       const u = _todosUsuarios.find(x => (x.email || x.id) === email);
       if (u) { u.matricula = mat || null; u.matricula_origem = mat ? 'admin' : null; }
       document.getElementById('edit-matricula').value = mat;
-      box.innerHTML = alerta('ok', mat ? `Matrícula ${escHtml(mat)} salva.` : 'Matrícula retirada.');
+      box.innerHTML = alerta('ok', mat ? `Matrícula ${escHtml(mat)} salva.` : 'Matrícula excluída.');
     } catch (e) {
       box.innerHTML = alerta('warn', /permission/i.test(e.message)
         ? 'Somente o administrador-geral do APP VISA pode alterar o cadastro de outro usuário.'
@@ -555,7 +555,7 @@
     try {
       await carregarUsuarios();
     } catch(e) {
-      document.getElementById('alert-area').innerHTML = alerta('danger', 'Erro ao carregar usuários: ' + escHtml(e.message));
+      document.getElementById('alert-area').innerHTML = alerta('danger', escHtml(msgErro('carregar os usuários', e)));
       document.getElementById('tbody-usuarios').innerHTML =
         '<tr class="empty-row"><td colspan="9">Erro ao carregar dados. Tente recarregar a página.</td></tr>';
     }

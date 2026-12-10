@@ -98,7 +98,7 @@
           <table class="rmpf-table">
             <thead><tr>
               <th>Fiscal (na escala)</th><th>Tipo (obs)</th><th>Início</th><th>Fim</th>
-              <th>Tratamento</th><th>Fatia na competência</th><th>Fiscal no RMPF</th>
+              <th>Tratamento</th><th>Período na competência</th><th>Fiscal no RMPF</th>
             </tr></thead>
             <tbody id="r-escala"></tbody>
           </table>
@@ -117,9 +117,9 @@
           </table>
         </div>
         <div class="sim-muted" style="margin-top:6px">
-          Efeito: <span class="sim-tag novo">criar</span> não existe hoje e seria criada;
-          <span class="sim-tag igual">mantida</span> já existe igual;
-          <span class="sim-tag remove">remover</span> existe hoje mas saiu da escala (os pontos dela também seriam apagados).
+          Efeito: <span class="sim-tag novo">Inclusão</span> não existe hoje e seria incluída;
+          <span class="sim-tag igual">Mantida</span> já existe igual;
+          <span class="sim-tag remove">Exclusão</span> existe hoje, mas saiu da escala (a pontuação correspondente também seria excluída).
           Pontos/dia = 1000 ÷ dias úteis do mês, sem fator 30h.
         </div>
       </div>
@@ -128,7 +128,7 @@
         <div class="card-title">Totais por fiscal (pontos de ocorrência que existiriam na competência)</div>
         <div class="table-wrap">
           <table class="rmpf-table">
-            <thead><tr><th>Fiscal</th><th class="num">Dias com OCR</th><th class="num">Pontos OCR</th><th>Dias</th></tr></thead>
+            <thead><tr><th>Fiscal</th><th class="num">Dias de afastamento</th><th class="num">Pontuação do afastamento</th><th>Dias</th></tr></thead>
             <tbody id="r-fiscais"></tbody>
           </table>
         </div>
@@ -298,7 +298,7 @@
     antes.forEach(o => { if (!idsDepois.has(o.id)) linhas.push({ efeito: 'remove', o, ms: [], total: 0 }); });
     const ordem = { novo: 0, igual: 1, remove: 2 };
     linhas.sort((a, b) => ordem[a.efeito] - ordem[b.efeito] || (a.o.fiscal_nome || '').localeCompare(b.o.fiscal_nome || ''));
-    const tagTxt = { novo: 'criar', igual: 'mantida', remove: 'remover' };
+    const tagTxt = { novo: 'Inclusão', igual: 'Mantida', remove: 'Exclusão' };
     document.getElementById('r-ocorrencias').innerHTML = linhas.length ? linhas.map(({ efeito, o, ms, total }) => {
       const per = o.data_fim ? `${fmtData(o.data_inicio)} a ${fmtData(o.data_fim)}` : fmtData(o.data_inicio);
       const dias = ms.length ? `<details class="sim-dias"><summary>${ms.length} dia(s)</summary><ul>${ms.map(m => `<li>${fmtData(m.data)} — ${formatPontos(m.pontos)}</li>`).join('')}</ul></details>` : '0';

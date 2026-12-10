@@ -72,8 +72,8 @@ O motor de pontuação de inspeção (`montarCnaeMapVisa`,
 | `conferencia.html` | Conferência e homologação de lançamentos, por documento | Administrador |
 | `fechamento.html` | Visão geral de todos os fiscais (competência aberta de cada um, situação, pendências), fechamento/reabertura individual e em lote, relatório em PDF | Administrador |
 | `admin.html` | Administração: usuários (perfil e situação só para consulta — cadastro no APP VISA), matrícula, versão do aplicativo, forma de acesso | Administrador |
-| `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, token do GitHub, importações em lote e simulação, índices, push, custos de leitura | Administrador |
-| `libera-terceiro-fiscal.html` | Libera em lote os pendentes do 3º fiscal em diante (inspeção com mais de dois fiscais) de um mês — padrão o mês corrente; simula antes de gravar. Link no card da Parametrização | Administrador |
+| `parametrizacao.html` | Competência aberta (correção manual; resumo do fechamento com link), flags, importações em lote e simulação, custos de leitura; seção recolhida "Manutenção técnica" (credencial de integração/token do GitHub, índices, disparo de notificações, anexos, conversão de ocorrências, exclusão de lançamentos) | Administrador |
+| `libera-terceiro-fiscal.html` | "Autorização em lote: equipes com mais de dois fiscais" — autoriza em lote os pendentes do 3º fiscal em diante (inspeção com mais de dois fiscais) de um mês — padrão o mês corrente; simula antes de gravar. Link no card da Parametrização | Administrador |
 | `changelog.html` | Histórico de versões | Fiscal e Administrador |
 | `corrige-plantao.html`, `corrige-certidoes.html` | Correções pontuais de jun/2026 (histórico, acesso só pela URL) | Só o desenvolvedor |
 | `corrige-opf-srv.html` | Correção pontual de nov/2026 (início do Lançamento manual do 360): Operação fiscal no mesmo dia de inspeção → Serviços técnicos, se não houver outro SRV/plantão no dia (acesso só pela URL) | Só o desenvolvedor |

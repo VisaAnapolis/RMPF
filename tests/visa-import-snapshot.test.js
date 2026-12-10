@@ -240,6 +240,12 @@ function clonar(db) {
   return novo;
 }
 
+// Textos gravados reescritos na v1.63.0 (redação, não regra): na comparação
+// com a BASE vale só a PRESENÇA do texto (motivos, rótulos do diff, motivo do
+// relatório); a redação nova é coberta pelos testes próprios. Pontos, status e
+// campos de origem seguem comparados por valor.
+const CAMPOS_TEXTO_V163 = new Set(['reaberto_motivo', 'zerado_motivo', 'cnae_migrado_motivo',
+  'motivo_pendencia', 'tipo_nome', 'dispositivo_legal', 'dispositivo_legal_nominal', 'label', 'motivo']);
 const CAMPOS_TEMPO = new Set(['created_at', 'updated_at', 'reaberto_em', 'recusa_alterado_em',
   'cnae_migrado_em', 'fechado_em', 'ts', 'expira_em', 'iniciado_em', 'heartbeat']);
 function normalizar(v) {
@@ -247,13 +253,19 @@ function normalizar(v) {
   if (v && typeof v === 'object') {
     if (typeof v.toMillis === 'function') return '<ts>';
     const o = {};
-    for (const k of Object.keys(v).sort()) if (!CAMPOS_TEMPO.has(k)) o[k] = normalizar(v[k]);
+    for (const k of Object.keys(v).sort()) {
+      if (CAMPOS_TEMPO.has(k)) continue;
+      o[k] = (CAMPOS_TEXTO_V163.has(k) && typeof v[k] === 'string' && v[k]) ? '<texto>' : normalizar(v[k]);
+    }
     return o;
   }
   return v;
 }
 // `doc_nao_entregue` (marca do documento não entregue, dez/2026) não existe na
 // versão BASE: fica fora da comparação de equivalência — é coberto à parte.
+// Textos gravados reescritos na v1.63.0 (redação, não regra): na comparação
+// com a BASE vale só a PRESENÇA do texto; a redação nova é coberta pelos testes
+// próprios. Os valores (pontos, status, campos de origem) seguem comparados.
 const _semCamposNovos = doc => {
   if (!doc || typeof doc !== 'object') return doc;
   const { doc_nao_entregue, ...resto } = doc; // eslint-disable-line no-unused-vars

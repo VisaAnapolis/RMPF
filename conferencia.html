@@ -610,7 +610,7 @@
 
     try {
       const _timeout = new Promise((_, rej) =>
-        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique sua conexão e clique em Consultar para tentar novamente.')), 15000));
+        setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique a conexão e clique em Consultar para tentar novamente.')), 15000));
       _manuais = (await Promise.race([db_getManuais(fiscalEmail, mes, ano), _timeout])).filter(m => m.status !== 'rascunho');
       // Lançamentos 360 gravados antes da marca do documento não entregue (📭):
       // preenche a partir da inspeção 360, em segundo plano, e redesenha.
@@ -649,13 +649,13 @@
       const _reab = _manuais.filter(m => m.reaberto_motivo && m.status === 'enviado').length;
       document.getElementById('alert-area').innerHTML = _reab
         ? alerta('warn', `<strong>${_reab} lançamento(s)</strong> deste fiscal foram reabertos porque a ` +
-            `inspeção foi alterada no WCVS depois de já ter sido homologada — por exemplo, a data do ` +
+            `inspeção foi alterada no CVS depois de já ter sido homologada — por exemplo, a data do ` +
             `documento foi alterada. ` +
-            `Clique no ícone 🔄 na coluna Status para ver o motivo de cada um antes de homologar novamente.`)
+            `Clique no ícone 🔄 na coluna Situação para ver o motivo de cada um antes de homologar novamente.`)
         : '';
       renderTabela();
     } catch(e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger','Erro: '+escHtml(e.message))}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger', escHtml(msgErro('carregar os lançamentos', e)))}</td></tr>`;
     }
   }
 
@@ -789,9 +789,9 @@
         <td data-label="Grau de complexidade" class="c-cplx td-center" title="${escHtml(window.complexidadeTitulo ? window.complexidadeTitulo(m) : '')}">${window.complexidadeHtml ? window.complexidadeHtml(m) : (m.complexidade || '—')}${window.cnaeAltaIndicadaHtml ? window.cnaeAltaIndicadaHtml(m, isAdmin) : ''}</td>
         <td data-label="Equipe" class="c-fisc td-center td-nowrap">${window.fiscaisCountHtml(m)}${window.fiscaisAlertaHtml(m)}</td>
         <td data-label="Descrição" class="c-desc${(m.codigo || m.razao) ? '' : ' c-desc-ativ'}">${(m.codigo || m.razao) ? `<a href="#" class="link-regulado" onclick="abrirRegulado('${escHtml(m.id)}');return false">${escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao)||'—')}</a>` : escHtml((window.descricaoLancamentoTxt ? window.descricaoLancamentoTxt(m) : m.descricao)||'—')}</td>
-        <td data-label="Pontuação requerida" class="c-preq td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m)}</td>
+        <td data-label="Pontuação requerida" class="c-preq td-num">${m.pontos!=null?formatPontos(m.pontos):'—'}${window.zeradoWarningHtml(m, isAdmin)}</td>
         <td data-label="Pontuação homologada" class="c-phom td-num">${m.pontos_homologado!=null?formatPontos(m.pontos_homologado):'—'}</td>
-        <td data-label="Situação" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status)), [window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : '', window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : '', window.reabertoWarningHtml(m), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
+        <td data-label="Situação" class="c-status">${window.statusCelulaHtml(m.status === 'pendente' && m.motivo_pendencia ? badge('pendente-fiscal') : (m.reaberto_motivo && m.status === 'enviado' ? badge('reaberto') : badge(m.status)), [window.duplicidade360Html ? window.duplicidade360Html(m, _dup360) : '', window.docNaoEntregueHtml ? window.docNaoEntregueHtml(m, true) : '', window.assinaturas360Html ? window.assinaturas360Html(m) : '', window.alteradoFiscalHtml ? window.alteradoFiscalHtml(m) : '', window.reabertoWarningHtml(m, isAdmin), window.cnaeMigradoWarningHtml ? window.cnaeMigradoWarningHtml(m, isAdmin) : '', window.recusaAlteradaWarningHtml ? window.recusaAlteradaWarningHtml(m, isAdmin) : '', window.motivoRecusaHtml ? window.motivoRecusaHtml(m, isAdmin) : '', window.detalhesLancamentoHtml(m)].join(''))}</td>
         <td data-label="Anexo" class="c-anexo${m.anexo_url ? '' : ' vazio'} td-center nao-imprimir">${anexoCell}</td>
         <td data-label="Ações" class="c-acoes${acoes === '—' ? ' vazio' : ''} nao-imprimir" style="white-space:nowrap">${acoes}</td>
       </tr>`;
@@ -1069,7 +1069,7 @@
           : 'Devolver este lançamento para a fila de homologação?\n\n') +
         'A decisão atual é desfeita' +
         (homologados.length ? ' e a pontuação homologada é zerada' : '') +
-        '. O lançamento volta a aparecer como pendente de homologação.');
+        '. O lançamento volta a constar como aguardando homologação. Esta ação não poderá ser desfeita.');
       if (!okDevolver) return;
     }
 
@@ -1085,7 +1085,7 @@
         const okAut = confirm(
           `⚠️ Este documento tem ${pendentes.length} lançamento(s) pendente(s) de autorização ` +
           `prévia (3º fiscal em diante): ${_homNomesFiscais(pendentes)}.\n\n` +
-          `Homologar o documento AUTORIZA esse(s) fiscal(is) e homologa todos juntos.\n\n` +
+          `A homologação do documento autoriza esse(s) fiscal(is) e homologa todos os lançamentos em conjunto.\n\n` +
           `Continuar?`);
         if (!okAut) return;
       }
@@ -1124,9 +1124,9 @@
       const escala = await window.fiscalEscaladoNoDia(nomeFiscal || '', manual.data);
       if (escala.status === 'nao_escalado') {
         const okAdm = confirm(
-          `⚠️ O fiscal NÃO consta na escala de plantão da gerência (VISA) em ${fmtData(manual.data)}.\n\n` +
-          `Se houve substituição autorizada, o ideal é atualizar a escala no VISA.\n\n` +
-          `Deseja homologar este Plantão fiscal mesmo assim?`);
+          `⚠️ O fiscal não consta da escala de plantão da gerência (APP VISA) em ${fmtData(manual.data)}.\n\n` +
+          `Em caso de substituição autorizada, recomenda-se atualizar a escala no APP VISA.\n\n` +
+          `Confirma a homologação deste plantão fiscal?`);
         if (!okAdm) return;
       }
     }
@@ -1156,8 +1156,8 @@
       if (conflitos.length) {
         const okAdm = confirm(
           `⚠️ Conflito de não cumulatividade:\n\n${conflitos.join('\n')}\n\n` +
-          `Pela regra, essa(s) vistoria(s) seria(m) homologada(s) com pontuação ZERO.\n\n` +
-          `Deseja homologar mesmo assim?`);
+          `Pela regra, essa(s) inspeção(ões) seria(m) homologada(s) com pontuação zero.\n\n` +
+          `Confirma a homologação?`);
         if (!okAdm) return;
       }
     }
@@ -1196,7 +1196,7 @@
       for (const alvo of _homGrupoForaDoDoc) {
         ressalvas.push(`<li><strong>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email))}</strong> ` +
                        `(CNAE ${escHtml(alvo.visa_cnae || '—')}) — não faz mais parte deste documento ` +
-                       `(fiscal removido da inspeção no WCVS): não alterado, aguarda decisão em separado.</li>`);
+                       `(fiscal excluído da equipe da inspeção no CVS): não alterado, aguarda decisão em separado.</li>`);
       }
       for (const alvo of _homGrupoFechados) {
         ressalvas.push(`<li><strong>${escHtml(nomeCurto(alvo.fiscal_nome || alvo.fiscal_email))}</strong> ` +
@@ -1245,8 +1245,8 @@
             const tituloRec = '📝 Lançamento devolvido pela gerência';
             const corpoRec =
               `O lançamento ${controle} foi devolvido. Motivo da devolução: ${motivo}. ` +
-              `Se for uma atividade extra inspeção, é só ajustar e reenviar em Meus Lançamentos; ` +
-              `se veio do CVS, procure a gerência para a reavaliação.`;
+              `Atividade extra inspeção: ajuste e reenvie em Meus lançamentos. ` +
+              `Atividade proveniente do CVS: procure a gerência para a reavaliação.`;
             // A marca `recusa_notificada_em` só é gravada se algum canal confirmar.
             // Falhando os dois (sem PAT, aba fechada antes do fetch, rede), o
             // lançamento fica SEM marca e o job manual notify-recusas.yml o
@@ -1297,7 +1297,7 @@
     } catch(e) {
       document.getElementById('hom-alert').innerHTML = alerta(
         e && e.code === 'LANCAMENTO_ALTERADO' ? 'warn' : 'danger',
-        (e && e.code === 'LANCAMENTO_ALTERADO' ? '✏️ ' : 'Erro: ') + escHtml(e.message));
+        (e && e.code === 'LANCAMENTO_ALTERADO' ? '✏️ ' : '') + escHtml(msgErro('registrar a decisão', e)));
     }
   }
 
@@ -1459,7 +1459,7 @@
       btn.innerHTML = '✓ Homologar em lote <span id="hom-todos-qtd"></span>';
       _loteAtualizarBotao();
       document.getElementById('alert-area').innerHTML +=
-        alerta('danger', 'Não foi possível analisar os lançamentos: ' + escHtml((e && e.message) || String(e)));
+        alerta('danger', escHtml(msgErro('analisar os lançamentos', e)));
       return;
     }
 
@@ -1624,7 +1624,7 @@
 
     let _um = new Date().getMonth() + 1, _ua = new Date().getFullYear();
     try {
-      const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter próxima competência. Verifique sua conexão.')), 8000));
+      const _toCmp = new Promise((_, rej) => setTimeout(() => rej(new Error('Tempo limite esgotado ao obter a próxima competência. Verifique a conexão.')), 8000));
       ({ mes: _um, ano: _ua } = await Promise.race([db_getProximaCompetencia(), _toCmp]));
     } catch (e) { console.warn('[Conferencia] Falha ao obter próxima competência:', e); }
     document.getElementById('sel-mes').value = _um;

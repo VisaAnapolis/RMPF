@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Seed de Dados — RMPF</title>
+  <title>Dados de teste — RMPF</title>
   <link rel="stylesheet" href="css/rmpf.css">
   <link rel="icon" type="image/x-icon"     href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -24,7 +24,7 @@
 </head>
 <body>
 <div class="seed-wrap">
-  <div style="font-size:1.4rem;font-weight:700;color:var(--verde);margin-bottom:4px">🌱 Seed de Dados — RMPF</div>
+  <div style="font-size:1.4rem;font-weight:700;color:var(--verde);margin-bottom:4px">🌱 Dados de teste — RMPF</div>
   <p style="color:var(--cinzaT);margin-bottom:20px">Popula o Firestore com dados de exemplo para testes.</p>
 
   <div id="login-section">
@@ -35,14 +35,14 @@
   <div id="seed-section" style="display:none">
     <div class="alert alert-info mb-2">
       <span class="alert-icon">ℹ️</span>
-      <div>Logado como <strong id="user-email">—</strong>. Selecione o que deseja criar:</div>
+      <div>Sessão iniciada como <strong id="user-email">—</strong>. Selecione os dados de teste a criar:</div>
     </div>
 
     <div class="btn-group mb-3">
-      <button class="btn btn-primary" id="btn-seed-usuarios">👥 Seed Usuários</button>
-      <button class="btn btn-outline" id="btn-seed-manuais">📋 Seed Manuais</button>
-      <button class="btn btn-outline" id="btn-seed-ocorrencias">📌 Seed Ocorrências</button>
-      <button class="btn btn-warn"    id="btn-seed-all">🚀 Seed Tudo</button>
+      <button class="btn btn-primary" id="btn-seed-usuarios">👥 Usuários de teste</button>
+      <button class="btn btn-outline" id="btn-seed-manuais">📋 Lançamentos de teste</button>
+      <button class="btn btn-outline" id="btn-seed-ocorrencias">📌 Ocorrências de teste</button>
+      <button class="btn btn-warn"    id="btn-seed-all">🚀 Todos os dados de teste</button>
     </div>
 
     <div class="log-box" id="log"></div>
@@ -192,18 +192,18 @@
 
   document.getElementById('btn-seed-usuarios').addEventListener('click', async () => {
     await seedUsuarios();
-    log('\nDone ✓', 'log-ok');
+    log('\nConcluído.', 'log-ok');
   });
   document.getElementById('btn-seed-manuais').addEventListener('click', async () => {
     await seedManuais();
-    log('\nDone ✓', 'log-ok');
+    log('\nConcluído.', 'log-ok');
   });
   document.getElementById('btn-seed-ocorrencias').addEventListener('click', async () => {
     await seedOcorrencias();
-    log('\nDone ✓', 'log-ok');
+    log('\nConcluído.', 'log-ok');
   });
   document.getElementById('btn-seed-all').addEventListener('click', async () => {
-    log('=== Seed Completo ===', 'log-info');
+    log('=== Dados de teste: carga completa ===', 'log-info');
     await seedUsuarios();
     await seedManuais();
     await seedOcorrencias();

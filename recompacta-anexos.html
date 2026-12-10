@@ -276,7 +276,7 @@
     const lista = (_itens || []).filter(i => i.acao === 'trocar' && i.blob);
     if (!lista.length) return;
     const libera = lista.reduce((s, i) => s + i.bytesOriginal - i.blob.size, 0);
-    if (!confirm(`Trocar ${lista.length} arquivo(s) pela versão reduzida e APAGAR os originais (libera ~${mb(libera)})?\n\nNão há como desfazer.`)) return;
+    if (!confirm(`Trocar ${lista.length} arquivo(s) pela versão reduzida e excluir os originais (libera ~${mb(libera)})?\n\nEsta ação não poderá ser desfeita.`)) return;
 
     const btnS = document.getElementById('btn-simular');
     const btnE = document.getElementById('btn-executar');
@@ -307,7 +307,7 @@
       }
       log(`\n[INFO] Concluído: ${cont.ok} trocada(s) com original apagado (${mb(liberado)} liberados), ` +
           `${cont.semApagar} trocada(s) sem apagar o original, ${cont.parcial} parcial(is), ${cont.erro} erro(s).`, 'log-info');
-      if (cont.erro || cont.parcial) log('[INFO] Itens com erro ficaram como estavam. Rode a simulação de novo para tentar outra vez.', 'log-info');
+      if (cont.erro || cont.parcial) log('[INFO] Itens com erro ficaram como estavam. Execute a simulação novamente para nova tentativa.', 'log-info');
     } catch (e) {
       log('[ERRO GERAL] ' + ((e && e.message) || e), 'log-erro');
     } finally {

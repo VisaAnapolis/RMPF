@@ -62,8 +62,8 @@ test('fora do documento (órfão / fiscal removido) fica de fora', () => {
   assert.match(fora({ ...base, reaberto_tipo: 'fiscal_removido', reaberto_motivo: 'x' }), /não faz mais parte/);
 });
 
-test('reaberto pelo WCVS fica de fora', () => {
-  assert.match(fora({ ...base, reaberto_tipo: 'alterado', reaberto_motivo: 'Data alterada' }), /reaberto/);
+test('retornado à conferência por alteração no CVS fica de fora', () => {
+  assert.match(fora({ ...base, reaberto_tipo: 'alterado', reaberto_motivo: 'Data alterada' }), /retornou à conferência por alteração no CVS/);
 });
 
 test('Plantão Fiscal reconhecido com e sem acento/caixa', () => {

@@ -44,6 +44,61 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.64.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 5): ferramentas e seção &ldquo;Manutenção técnica&rdquo;</div>
+          <ul class="changelog-changes">
+            <li><strong>Parametrização: seção &ldquo;🛠️ Manutenção técnica&rdquo;</strong> &mdash; os cartões técnicos foram reunidos numa seção recolhida no fim da página: credencial de integração (antes &ldquo;Token do GitHub&rdquo;), índices do banco, disparo manual de notificações, anexos, conversão de ocorrências em pontos e exclusão de lançamentos por fiscal e competência. Regras de negócio, competência, fechamento e importação ficam fora dela. Os endereços diretos (âncoras) continuam válidos e abrem a seção automaticamente.</li>
+            <li><strong>Textos da Parametrização</strong> &mdash; &ldquo;Enviar resumo mensal por e-mail / por notificação&rdquo;, &ldquo;Solicitação enviada.&rdquo; no lugar de &ldquo;Workflow disparado!&rdquo;, explicação por extenso no lugar do nome do campo de devoluções notificadas e confirmação da cópia de segurança em forma de pergunta. A caixa alta dá lugar ao negrito, e as ações irreversíveis terminam com &ldquo;Esta ação não poderá ser desfeita.&rdquo; Os erros mostram &ldquo;Não foi possível {ação}. Detalhe técnico: …&rdquo;.</li>
+            <li><strong>Log da importação</strong> &mdash; &ldquo;Obtendo a base de inspeções do CVS…&rdquo;, &ldquo;Controle nº X&rdquo;, &ldquo;pontos&rdquo; por extenso, &ldquo;devolvido pela gerência&rdquo;, datas em dd/mm/aaaa e sem caixa alta. As mensagens sobre a credencial indicam o caminho Parametrização → Manutenção técnica → Credencial de integração.</li>
+            <li><strong>Diagnóstico do Lançamento 360</strong> &mdash; correção de conteúdo: a operação fiscal só aparece como não cumulativa quando essa regra estiver ativada na Parametrização (RN-NCU-010). Os nomes de campos dão lugar a rótulos (&ldquo;pontuação de referência&rdquo;, &ldquo;motivo da pendência&rdquo;); &ldquo;lançamento em dobro&rdquo; passa a &ldquo;duplicidade de lançamento&rdquo; e INS/CAE a &ldquo;CNAE informado / adicional&rdquo;; o resultado vazio diz &ldquo;Nenhuma inconsistência encontrada.&rdquo;</li>
+            <li><strong>Ferramentas de correção</strong> &mdash; &ldquo;altera registros oficiais&rdquo;, &ldquo;Total de registros encontrados&rdquo;, &ldquo;[IGNORADO]&rdquo; no lugar de &ldquo;[SKIP]&rdquo; e concordância corrigida. A correção OPF → SRV não cita mais o SIM, já aposentado. A antiga &ldquo;Liberar pendentes do 3º fiscal&rdquo; passa a &ldquo;Autorização em lote: equipes com mais de dois fiscais&rdquo;.</li>
+            <li><strong>Outras ferramentas</strong> &mdash; o simulador de férias usa &ldquo;Período na competência&rdquo;, &ldquo;Dias de afastamento&rdquo; e as etiquetas Inclusão / Mantida / Exclusão. A carga de dados de teste e a migração de cadastro usam &ldquo;Dados de teste&rdquo;, &ldquo;Concluído.&rdquo;, &ldquo;Sessão iniciada como&rdquo; e &ldquo;normalizado&rdquo;. Na recompactação de anexos, a confirmação termina com &ldquo;Esta ação não poderá ser desfeita.&rdquo;</li>
+            <li><strong>Convite de notificações</strong> &mdash; botões &ldquo;Agora não&rdquo; e &ldquo;Ativar&rdquo;, botão do cabeçalho &ldquo;🔔 Ativar notificações&rdquo; e textos impessoais.</li>
+            <li><strong>&ldquo;WCVS&rdquo; → &ldquo;CVS&rdquo;</strong> &mdash; nos últimos textos visíveis que ainda usavam a sigla antiga: aviso de reabertura na Conferência, motivos de fora do lote em &ldquo;Homologar em lote&rdquo;, aviso de CNAE reclassificado na importação automática e dicas da Parametrização.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>parametrizacao.html</code>, <code>css/rmpf.css</code>, <code>js/visa-import.js</code>, <code>js/visa-auto-import.js</code>, <code>js/firestore.js</code>, <code>.github/scripts/auto-import-visa.js</code>, <code>js/diagnostico-360.js</code>, <code>diagnostico-360.html</code>, <code>js/utils.js</code>, <code>js/firebase-config.js</code>, <code>conferencia.html</code>, <code>corrige-*.html</code>, <code>libera-terceiro-fiscal.html</code>, <code>simula-ferias.html</code>, <code>seed-produtividade.html</code>, <code>migra-email.html</code>, <code>analise-anexos.html</code>, <code>recompacta-anexos.html</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.64.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.64.0</code>.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
+            <span class="badge-version">v1.63.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 4): textos gravados pela importação</div>
+          <ul class="changelog-changes">
+            <li><strong>Motivos de retorno à conferência</strong> &mdash; redação impessoal e padronizada, com &ldquo;controle nº&rdquo;, &ldquo;CVS&rdquo; e sem caixa alta. Exemplos: &ldquo;Reaberto para nova homologação: a inspeção de controle nº X teve dados alterados no CVS após a homologação (…)&rdquo;, &ldquo;Reaberto com pontuação zerada: o fiscal deixou de constar da equipe…&rdquo; e &ldquo;…retornaram à conferência para a gerência definir qual prevalece&rdquo;. As instruções sobre como agir no CVS foram mantidas.</li>
+            <li><strong>Pontuação não computada</strong> &mdash; um só modelo, sempre com a data, na importação e na revalidação do mês. Exemplo: &ldquo;Plantão fiscal registrado em 14/11/2026; a inspeção não é cumulativa com o plantão na mesma data.&rdquo; A citação legal sai do texto e fica apenas em <code>dispositivo_legal</code>, que já era gravado. A vistoria com origem da demanda &ldquo;Plantão fiscal&rdquo;, que ficava zerada sem explicação, passa a gravar o motivo.</li>
+            <li><strong>Pendência do 3º fiscal</strong> &mdash; &ldquo;…sem autorização prévia registrada na OS ou no ofício de origem; aguarda autorização da gerência.&rdquo; No 360 e na equipe alterada, o texto também diz &ldquo;gerência&rdquo;. O reconhecimento automático da pendência continua o mesmo.</li>
+            <li><strong>Termos</strong> &mdash; tipo MAN gravado como &ldquo;Manifestação do fiscal autuante&rdquo;. A redução por dupla ou trio passa a ser citada como &ldquo;letra E.2 do Anexo VII&rdquo;. Férias sincronizadas aparecem como &ldquo;registro automático a partir da escala de férias&rdquo;, e ocorrência aceita como &ldquo;deferida pela gerência&rdquo;. A tabela do que mudou no CVS usa os rótulos do glossário, e a notificação ao fiscal passa a ser &ldquo;Lançamento retornado à conferência&rdquo;.</li>
+            <li><strong>Registros antigos</strong> &mdash; o texto gravado não é reescrito. Na exibição, a redação antiga é convertida para a nova (&ldquo;CONTROLE&rdquo; → &ldquo;controle nº&rdquo;, datas em dd/mm/aaaa, &ldquo;aceita pelo administrador&rdquo; → &ldquo;deferida pela gerência&rdquo; etc.).</li>
+            <li><strong>Sem efeito sobre homologados</strong> &mdash; nenhum desses campos entra na comparação com o CVS, então a nova redação não reabre lançamentos homologados. Ela vale para os lançamentos criados ou ainda não homologados. O grau de complexidade gravado (&ldquo;media&rdquo;/&ldquo;média&rdquo;) foi deixado como está de propósito, porque uniformizá-lo reabriria as vistorias homologadas. O layout do PDF do fechamento não muda.</li>
+            <li><strong>Testes</strong> &mdash; o teste de equivalência da importação com a versão de referência passa a comparar a presença desses textos, não a redação. Pontos, situação e campos de origem continuam comparados por valor. Há teste novo para a pendência, a letra E.2 e a conversão dos textos antigos.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/visa-import.js</code>, <code>js/insp360.js</code>, <code>js/utils.js</code>, <code>js/ferias-auto-sync.js</code>, <code>js/firestore.js</code>, <code>parametrizacao.html</code> (texto da conversão de ocorrências), <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.63.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.63.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
+            <span class="badge-version">v1.62.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 3): mensagens, alertas e confirmações</div>
+          <ul class="changelog-changes">
+            <li><strong>Situações negativas sem base legal na tela</strong> &mdash; as janelas &ldquo;Pontuação não computada nesta data&rdquo; (ℹ️) e de retorno à conferência (🔄) deixam de exibir o &ldquo;ver base legal&rdquo; e terminam com &ldquo;Em caso de dúvida, procure a gerência.&rdquo; O mesmo vale para a ocorrência indeferida e, no Lançamento 360, para as linhas com pontuação zerada. A citação continua gravada no registro e no PDF do fechamento, que não muda.</li>
+            <li><strong>Variante para a gerência</strong> &mdash; na Conferência, essas janelas trazem um texto próprio para quem homologa, sem as frases dirigidas ao fiscal.</li>
+            <li><strong>Erros técnicos</strong> &mdash; a mensagem técnica do sistema, em geral em inglês, não aparece mais na tela. O detalhe fica no console, e o usuário vê &ldquo;Não foi possível {ação}. Verifique a conexão e tente novamente. Se o problema persistir, procure a gerência.&rdquo; As recusas de negócio, como inspeção já conferida ou anexo acima de 10 MB, continuam com o próprio texto. Novas funções <code>msgErro</code> e <code>msgErroTecnico</code>.</li>
+            <li><strong>Tratamento impessoal</strong> &mdash; saem &ldquo;Pronto!&rdquo;, &ldquo;Não conseguimos&rdquo;, &ldquo;você&rdquo;, &ldquo;é só&rdquo;, &ldquo;à vontade&rdquo;, &ldquo;Quase lá&rdquo; e as palavras em caixa alta. Exemplos: &ldquo;Lançamento X enviado para conferência.&rdquo;, &ldquo;Para salvar, complete os itens abaixo:&rdquo;, &ldquo;💾 Confirmar e salvar&rdquo;, &ldquo;Modo de consulta&rdquo; e &ldquo;Pontuação não computada nesta data para o fiscal logado&rdquo;. Os bloqueios de plantão, operação fiscal e jornada integral terminam com a orientação de procurar a gerência.</li>
+            <li><strong>Confirmações</strong> &mdash; devolver à fila de homologação, reduzir a execução prevista do 360, remover o PDF da inspeção e remover o anexo do lançamento passam a terminar com &ldquo;Esta ação não poderá ser desfeita.&rdquo;</li>
+            <li><strong>Tabela &ldquo;o que mudou no CVS&rdquo;</strong> &mdash; rótulos e valores conforme o glossário: &ldquo;Item da tabela de pontuação&rdquo; no lugar de &ldquo;Item do Anexo VII&rdquo;, que mostrava a numeração interna; datas em dd/mm/aaaa; &ldquo;informado/adicional&rdquo; no lugar de INS/CAE; grau de complexidade e tipo de atividade por extenso.</li>
+            <li>Só textos: nada muda no cálculo, na pontuação nem nos campos gravados.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code>, <code>js/insp360.js</code>, <code>js/firestore.js</code>, <code>js/notifications.js</code>, <code>index.html</code>, <code>dashboard.html</code>, <code>lancamento.html</code>, <code>lancamento-360.html</code>, <code>meus-lancamentos.html</code>, <code>ocorrencias.html</code>, <code>conferencia.html</code>, <code>fechamento.html</code> (só a parte de tela), <code>admin.html</code>, <code>docs/</code>, <code>tests/insp360-calculo.test.js</code>; <code>js/version.js</code> &mdash; 1.62.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.62.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.61.0</span>
             <span class="badge-date">10/12/2026</span>
           </div>

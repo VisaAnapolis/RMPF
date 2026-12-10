@@ -111,7 +111,7 @@ test('Férias que cruzam meses: só a fatia da competência aberta, aceita e rat
   assert.equal(o.data_fim, '2026-10-14');
   assert.equal(o.mes, 10); assert.equal(o.ano, 2026);
   assert.equal(o.dispositivo_legal, 'Art. 11, inciso I, da Lei Complementar nº 548/2023');
-  assert.match(o.descricao, /^Férias — sincronizado automaticamente do VISA$/);
+  assert.match(o.descricao, /^Férias — registro automático a partir da escala de férias$/);
 
   // 01–14/10/2026: dias úteis = 1,2,5,6,7,8,9,13,14 (12/10 é feriado) → 9
   const ms = manuaisDe(A.email, 'ocorrencia');
@@ -123,7 +123,7 @@ test('Férias que cruzam meses: só a fatia da competência aberta, aceita e rat
     assert.equal(m.tipo_codigo, 'OCR');
     assert.equal(m.ocorrencia_id, o.id);
     assert.equal(m.dispositivo_legal, 'Art. 11, inciso I, da Lei Complementar nº 548/2023');
-    assert.match(m.descricao, /Ocorrência: Férias — sincronizada automaticamente do VISA \(1000 pts ÷ 21 dias úteis/);
+    assert.match(m.descricao, /Ocorrência: Férias — registrada automaticamente a partir da escala de férias \(1000 pts ÷ 21 dias úteis/);
   }
   assert.ok(!ms.some(m => m.data === '2026-10-12'), 'feriado de 12/10 não gera OCR');
   assert.ok(!ms.some(m => m.data < '2026-10-01'), 'setembro (fechado) não é tocado');
@@ -138,14 +138,14 @@ test('"Licença-prêmio anterior LC 548" vira ocorrência própria com o mesmo r
   assert.equal(o.tipo, 'licenca_premio_pre_lc548');
   assert.equal(o.status, 'aceito');
   assert.equal(o.dispositivo_legal, DISPOSITIVO_LP);
-  assert.equal(o.descricao, 'Licença-prêmio anterior à LC 548 — sincronizado automaticamente do VISA');
+  assert.equal(o.descricao, 'Licença-prêmio anterior à LC 548 — registro automático a partir da escala de férias');
 
   // 05–23/10: 5-9 (5) + 13-16 (4, sem 12/10) + 19-23 (5) = 14 dias úteis
   const ms = manuaisDe(B.email, 'ocorrencia');
   assert.equal(ms.length, 14);
   assert.ok(ms.every(m => m.pontos === TAXA_OUT), 'mesma taxa diária das férias');
   assert.ok(ms.every(m => m.dispositivo_legal === DISPOSITIVO_LP));
-  assert.match(ms[0].descricao, /^Ocorrência: Licença-prêmio anterior à LC 548 — sincronizada automaticamente do VISA \(/);
+  assert.match(ms[0].descricao, /^Ocorrência: Licença-prêmio anterior à LC 548 — registrada automaticamente a partir da escala de férias \(/);
   // Soma do mês inteiro nunca passa do teto: 14 × 47,62 < 1000
   const soma = ms.reduce((s, m) => s + m.pontos, 0);
   assert.ok(soma < 1000 && soma > 600, `soma ${soma}`);

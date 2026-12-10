@@ -462,8 +462,8 @@
       <div class="card" style="max-width:560px">
         <div class="card-title">🏛️ Boas-vindas ao RMPF</div>
         <p>O <strong>Relatório Mensal de Produtividade Fiscal (RMPF)</strong> é o sistema de apuração de produtividade da Divisão de Fiscalização da Vigilância Sanitária de Anápolis.</p>
-        <p>Neste sistema, os fiscais registram suas atividades mensais, que são conferidas e homologadas pela gerência para fins de cálculo da produtividade.</p>
-        <p style="color:var(--cinzaM);font-size:.9rem">Seu perfil (<strong>Administrativo</strong>) possui acesso de visualização a esta página.</p>
+        <p>Neste sistema, os fiscais registram as atividades mensais, que são conferidas e homologadas pela gerência para fins de cálculo da produtividade.</p>
+        <p style="color:var(--cinzaM);font-size:.9rem">O perfil <strong>Administrativo</strong> possui acesso de visualização a esta página.</p>
       </div>
     </div>
   </main>
@@ -914,7 +914,7 @@
       if (result.atingiuTetoPV)    alerts += alerta('ok',  'Teto de 1.000 pontos válidos atingido; a pontuação excedente não é computada na competência.');
       if (result.atingiuTetoFinal) alerts += alerta('ok',  'Percentual apurado no limite máximo de 200%.');
       const pendentes = manuais.filter(m => m.status === 'enviado').length;
-      if (pendentes > 0)           alerts += alerta('info',  `<strong>${pendentes}</strong> lançamento(s) seu(s) estão na fila de conferência da gerência.`);
+      if (pendentes > 0)           alerts += alerta('info',  `<strong>${pendentes}</strong> lançamento(s) do fiscal aguardando a conferência da gerência.`);
       if (aguard.qtdAutorizacao > 0) alerts += alerta('info', `<strong>${aguard.qtdAutorizacao}</strong> lançamento(s) (<strong>${formatPontos(aguard.autorizacao)}</strong> pts) de inspeções com mais de dois fiscais aguardam a autorização da gerência — não é preciso fazer nada.`);
       document.getElementById('alert-fiscal').innerHTML = alerts;
 
@@ -926,7 +926,7 @@
 
       renderCalendarioFiscal(manuais, mes, ano).catch(e => {
         console.warn('[Dashboard] Falha ao montar o calendário:', e);
-        calEl.innerHTML = alerta('warn', 'O calendário não carregou agora (' + escHtml(e.message) + '). Tente atualizar a página.');
+        calEl.innerHTML = alerta('warn', escHtml(msgErro('carregar o calendário', e)));
       });
 
       const ordenados = manuais.slice().sort((a, b) =>
@@ -945,8 +945,8 @@
         </tr>`;
       }).join('');
     } catch (e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${alerta('danger','Não conseguimos carregar seus dados agora (' + escHtml(e.message) + '). Tente atualizar a página.')}</td></tr>`;
-      calEl.innerHTML = alerta('danger', 'Não conseguimos carregar seus dados agora (' + escHtml(e.message) + '). Tente atualizar a página.');
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${alerta('danger', escHtml(msgErro('carregar os dados', e)))}</td></tr>`;
+      calEl.innerHTML = alerta('danger', escHtml(msgErro('carregar os dados', e)));
     }
   }
 
@@ -1016,7 +1016,7 @@
             ? `🔔 Autorização pendente: <strong>${formatPontos(_aguardTodos.autorizacao)}</strong> pts · ${_aguardTodos.qtdAutorizacao} lanç.`
             : `🔔 Autorização pendente: <strong>${_aguardTodos.qtdAutorizacao} lanç.</strong> (sem pontos)`)
         : '🔔 Nenhuma autorização de 3º fiscal pendente';
-      _linhaAut.title = 'Lançamentos do 3º fiscal em diante aguardando a sua autorização (não somam em “Aguardando homologação”). ' +
+      _linhaAut.title = 'Lançamentos do 3º fiscal em diante aguardando autorização da gerência (não somam em “Aguardando homologação”). ' +
         'Um lançamento pode valer zero (ex.: vistoria zerada pela regra do dia) e ainda assim precisar ser decidido. ' +
         'Os fiscais estão marcados com a ampulheta vermelha.';
       _linhaAut.style.display = '';
@@ -1063,7 +1063,7 @@
         </tr>`;
       }).join('');
     } catch (e) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="9">${alerta('danger','Erro: ' + e.message)}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="9">${alerta('danger', escHtml(msgErro('carregar o resumo dos fiscais', e)))}</td></tr>`;
       tbodyMini.innerHTML = `<tr class="empty-row"><td colspan="5">Erro</td></tr>`;
     }
   }

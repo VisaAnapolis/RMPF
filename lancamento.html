@@ -301,15 +301,15 @@
     if (m.fiscal_email !== user.email) return 'Este lançamento pertence a outro fiscal.';
     if (ORIGENS_NAO_MANUAIS.includes(m.origem)) {
       return m.origem === 'insp360'
-        ? 'Este lançamento é do Lançamento manual do 360 — ajuste-o por aquela página.'
-        : 'Este lançamento vem do CVS/SIM — os ajustes são feitos no sistema de origem.';
+        ? 'Este lançamento provém do Lançamento 360 e deve ser ajustado naquela página.'
+        : 'Este lançamento provém do CVS; os ajustes são feitos no sistema de origem.';
     }
     if (!['rascunho', 'enviado', 'recusado'].includes(m.status)) {
-      return 'Este lançamento já foi conferido pela gerência. Se precisar de algum ajuste, ' +
-        'solicite à gerência para devolvê-lo à conferência — aí ele volta a ficar editável.';
+      return 'Este lançamento já foi conferido pela gerência. Para ajustá-lo, ' +
+        'solicite à gerência a devolução à conferência; devolvido, o lançamento volta a ser editável.';
     }
     if (m.status !== 'recusado' && m.pontos_homologado != null) {
-      return 'Este lançamento já foi homologado. Se precisar de algum ajuste, solicite à gerência para devolvê-lo à conferência.';
+      return 'Este lançamento já foi homologado. Para ajustá-lo, solicite à gerência a devolução à conferência.';
     }
     return null;
   }
@@ -328,7 +328,7 @@
 
     const tipo    = TIPOS_ATIVIDADE.find(t => t.id === tipoId);
     if (tipo && tipo.somenteCsv) {
-      showAlert('info', `O tipo <strong>[${tipo.codigo}] ${tipo.nome}</strong> chega automaticamente pela importação do CVS, então não precisa ser lançado aqui.`);
+      showAlert('info', `O tipo <strong>[${tipo.codigo}] ${tipo.nome}</strong> é recebido automaticamente pela importação do CVS e não deve ser lançado nesta tela.`);
       return;
     }
 
@@ -409,10 +409,11 @@
       const vistorias = await window.vistoriasImportadasNoDia(user.email, data, editId);
       if (vistorias.length) {
         showAlert('info',
-          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) com pontuação (CVS ou Lançamento manual do 360). O plantão fiscal não soma com ` +
-          `vistorias no mesmo dia, por isso não dá para lançá-lo nesta data. ` +
-          `Se alguma dessas vistorias foi registrada por engano, corrigindo-a o plantão fica liberado.`);
+          `Em <strong>${fmtData(data)}</strong> já consta(m) <strong>${vistorias.length}</strong> ` +
+          `inspeção(ões) pontuada(s) do fiscal (CVS ou Lançamento 360). O plantão fiscal não é cumulativo ` +
+          `com inspeção na mesma data e, por isso, não pode ser lançado. ` +
+          `Corrigido o registro da inspeção, quando lançada por engano, o lançamento do plantão é liberado. ` +
+          window.ORIENTACAO_GERENCIA);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -425,9 +426,9 @@
         const escala = await window.fiscalEscaladoNoDia(user.nome || '', data);
         if (escala.status === 'nao_escalado') {
           showAlert('info',
-            `A escala de plantão de <strong>${fmtData(data)}</strong> ainda não traz o seu nome. ` +
-            `Se houve troca ou substituição, é só pedir à gerência para atualizar a escala — ` +
-            `depois disso o lançamento do plantão fica liberado.`);
+            `O fiscal não consta da escala de plantão de <strong>${fmtData(data)}</strong>. ` +
+            `Em caso de troca ou substituição, solicite à gerência a atualização da escala; ` +
+            `atualizada a escala, o lançamento do plantão é liberado.`);
           btns.forEach(b => { b.disabled = false; });
           return;
         }
@@ -443,9 +444,9 @@
       const vistorias = await window.vistoriasNoDia(user.email, data, editId);
       if (vistorias.length) {
         showAlert('info',
-          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${vistorias.length}</strong> ` +
-          `vistoria(s) (CVS ou Lançamento manual do 360). A operação fiscal não soma com vistorias no ` +
-          `mesmo dia, por isso não dá para lançá-la nesta data.`);
+          `Em <strong>${fmtData(data)}</strong> já consta(m) <strong>${vistorias.length}</strong> ` +
+          `inspeção(ões) do fiscal (CVS ou Lançamento 360). A operação fiscal não é cumulativa com ` +
+          `inspeção na mesma data e, por isso, não pode ser lançada. ` + window.ORIENTACAO_GERENCIA);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -462,10 +463,10 @@
       if (diaInteiro.length) {
         const existente = diaInteiro[0];
         showAlert('info',
-          `Em <strong>${fmtData(data)}</strong> você já tem <strong>${escHtml(rotuloTipoAtividade(existente.tipo_codigo, existente.tipo_nome))}</strong> lançado(a). ` +
-          `Plantão, operação fiscal e serviços técnicos contam como um dia inteiro (48 pontos), então ` +
-          `cada um entra uma vez por dia e o plantão não soma com os outros dois. ` +
-          `Operação fiscal e serviços técnicos podem, sim, ficar no mesmo dia.`);
+          `Em <strong>${fmtData(data)}</strong> já consta lançamento de <strong>${escHtml(rotuloTipoAtividade(existente.tipo_codigo, existente.tipo_nome))}</strong>. ` +
+          `Plantão fiscal, operação fiscal e serviços técnicos correspondem a jornada integral (48 pontos): ` +
+          `cada um admite um lançamento por dia, e o plantão não é cumulativo com os outros dois. ` +
+          `Operação fiscal e serviços técnicos podem ser lançados na mesma data. ` + window.ORIENTACAO_GERENCIA);
         btns.forEach(b => { b.disabled = false; });
         return;
       }
@@ -483,9 +484,9 @@
     if (!validacaoOcorr.ok) {
       const tipoLabel = rotuloAfastamento(validacaoOcorr.ocorrencia.tipo);
       showAlert('info',
-        `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
-        `já registrado, então esse dia não recebe outros lançamentos. Se a data da ocorrência ` +
-        `estiver errada, procure a gerência para ajustá-la.`
+        `<strong>${fmtData(data)}</strong> está compreendido no período de <strong>${escHtml(tipoLabel)}</strong> ` +
+        `já registrado para o fiscal, que não admite outros lançamentos. Em caso de erro na data da ` +
+        `ocorrência, procure a gerência para o ajuste.`
       );
       btns.forEach(b => { b.disabled = false; });
       return;
@@ -540,22 +541,23 @@
           }, { substituir: anexoAnterior, bytesOriginal: anexo.bytesOriginal });
           progressWrap.style.display = 'none';
           _campoAnexo.limpar();
-          showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}, com o anexo. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
+          showAlert('ok', `Lançamento <strong>${controle}</strong> ${status === 'rascunho' ? 'salvo como rascunho' : 'enviado para conferência'}, com o anexo. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
         } catch (uploadErr) {
           progressWrap.style.display = 'none';
           uploadFalhou = true;
           showAlert('warn', anexoAnterior
-            ? `A atividade foi salva, mas o anexo novo não subiu (${escHtml(uploadErr.message)}). O anexo anterior foi mantido — tente trocá-lo de novo.`
-            : `A atividade foi salva, mas o anexo não subiu (${escHtml(uploadErr.message)}). Você pode anexá-lo depois em Meus lançamentos.`);
+            ? `O lançamento foi salvo, mas não foi possível enviar o novo anexo. O anexo anterior foi mantido; tente substituí-lo novamente.`
+            : `O lançamento foi salvo, mas não foi possível enviar o anexo. O anexo pode ser incluído posteriormente em Meus lançamentos.`);
+          console.error('[Lançamento] anexo:', uploadErr);
         }
       } else {
-        showAlert('ok', `Pronto! A atividade <strong>${controle}</strong> foi ${status === 'rascunho' ? 'guardada como rascunho' : 'enviada para conferência'}. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
+        showAlert('ok', `Lançamento <strong>${controle}</strong> ${status === 'rascunho' ? 'salvo como rascunho' : 'enviado para conferência'}. <a href="meus-lancamentos.html">Ver meus lançamentos</a>`);
       }
 
       if (_edicao && uploadFalhou) return;
       if (_edicao) {
-        const txt = { rascunho: 'guardado como rascunho', enviado: 'atualizado e enviado para conferência' }[status] || 'atualizado';
-        showAlert('ok', `Pronto! O lançamento <strong>${escHtml(controle)}</strong> foi ${txt}. Retornando a Meus lançamentos…`);
+        const txt = { rascunho: 'salvo como rascunho', enviado: 'atualizado e enviado para conferência' }[status] || 'atualizado';
+        showAlert('ok', `Lançamento <strong>${escHtml(controle)}</strong> ${txt}. Retornando a Meus lançamentos…`);
         _redirecionando = true;   // botões seguem desativados até sair da página
         setTimeout(() => { window.location.href = 'meus-lancamentos.html'; }, 1500);
         return;
@@ -567,7 +569,7 @@
       document.getElementById('f-mes').value  = mes;
       document.getElementById('f-ano').value  = ano;
     } catch (e) {
-      showAlert('danger', 'Não conseguimos salvar agora (' + escHtml(e.message) + '). Confira a conexão e tente de novo — nada do que você digitou foi perdido.');
+      showAlert('danger', escHtml(msgErro('salvar o lançamento', e)) + ' Os dados preenchidos foram mantidos.');
     } finally {
       if (!_redirecionando) btns.forEach(b => { b.disabled = false; });
     }
@@ -640,8 +642,8 @@
       if (ocorrConflito) {
         const tipoLabel = rotuloAfastamento(ocorrConflito.tipo);
         alertDataEl.innerHTML = alerta('info',
-          `<strong>${fmtData(data)}</strong> está dentro do seu período de <strong>${escHtml(tipoLabel)}</strong> ` +
-          `já registrado, então esse dia não recebe outros lançamentos.`
+          `<strong>${fmtData(data)}</strong> está compreendido no período de <strong>${escHtml(tipoLabel)}</strong> ` +
+          `já registrado para o fiscal, que não admite outros lançamentos. ` + window.ORIENTACAO_GERENCIA
         );
         alertDataEl.style.display = '';
       } else {
@@ -688,7 +690,7 @@
       ['btn-rascunho', 'btn-enviar'].forEach(b => { document.getElementById(b).style.display = 'none'; });
     };
     let m = null;
-    try { m = await db_getManualPorId(id); } catch (e) { bloquear('Não conseguimos abrir o lançamento agora (' + e.message + '). Tente de novo em instantes.'); return; }
+    try { m = await db_getManualPorId(id); } catch (e) { bloquear(msgErro('abrir o lançamento', e)); return; }
     const motivo = motivoNaoEditavel(m, user);
     if (motivo) { bloquear(motivo); return; }
     _edicao = m;
@@ -725,19 +727,19 @@
       btnRascunho.style.display = 'none';
       btnEnviar.textContent = '💾 Salvar alterações';
       banner.innerHTML = alerta('info',
-        '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a conferência. Você pode ajustá-lo ' +
-        'à vontade até a gerência decidir — a gerência verá que ele foi atualizado.');
+        '✏️ Este lançamento já foi <strong>enviado</strong> e aguarda a conferência. Pode ser ajustado ' +
+        'até a decisão da gerência, que visualizará a atualização.');
     } else if (m.status === 'recusado') {
       btnRascunho.style.display = 'none';
-      btnEnviar.textContent = '📤 Corrigir e Reenviar';
+      btnEnviar.textContent = '📤 Corrigir e reenviar';
       banner.innerHTML = alerta('info',
         '<strong>📝 Lançamento devolvido pela gerência.</strong>' +
-        (m.motivo_recusa ? ' Observação: ' + escHtml(m.motivo_recusa) : '') +
-        '<br>Ajuste o que for preciso e reenvie — ele volta para a conferência.');
+        (m.motivo_recusa ? ' Motivo da devolução: ' + escHtml(m.motivo_recusa) : '') +
+        '<br>Ajuste o lançamento conforme o apontamento e reenvie; ele retornará à conferência.');
     } else {
       // Rascunho antigo (de antes de o botão sair): só "Enviar".
       btnEnviar.textContent = '📤 Enviar para conferência';
-      banner.innerHTML = alerta('info', '✏️ Editando um <strong>rascunho</strong> — ao enviar, ele segue para a conferência e você ainda pode ajustá-lo até a decisão da gerência.');
+      banner.innerHTML = alerta('info', '✏️ Edição de <strong>rascunho</strong>: enviado, o lançamento segue para a conferência e pode ser ajustado até a decisão da gerência.');
     }
     banner.style.display = '';
   }

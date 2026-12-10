@@ -45,7 +45,7 @@
   // Sem OS não há autorização prévia a conferir: o 3º fiscal em diante entra
   // pendente e o administrador autoriza na Conferência, como no CVS.
   const MOTIVO_PENDENCIA_360 =
-    'Inspeção com mais de dois fiscais — no Lançamento manual do 360 não há OS para conferir a autorização prévia; aguarda autorização do administrador';
+    'Inspeção com mais de dois fiscais registrada no Lançamento 360, sem OS para verificação da autorização prévia; aguarda autorização da gerência.';
 
   // Link do portal 360 (opcional): validação e exibição em js/utils.js
   // (insp360LinkValido / insp360LinkHtml), que a Conferência também carrega.
@@ -280,7 +280,7 @@
       };
       if (ehUsuario && ctx.diaCobertoUsuario) {
         res.geraLancamento = false;
-        res.ignoradoMotivo = 'o dia está dentro de uma ocorrência sua já registrada (afastamento), que não recebe outros lançamentos';
+        res.ignoradoMotivo = 'a data está compreendida em afastamento (ocorrência) já registrado para o fiscal, que não admite outros lançamentos';
       }
       // Estado do dia: o do logado (lido do banco) ou vazio para colegas — os
       // lançamentos deles não podem ser lidos pelo fiscal; a revalidação
@@ -451,7 +451,7 @@
     else if (!cnaeMap.has(insp.cnae)) add('f-cnae', `O CNAE ${insp.cnae} não está na tabela de competência da vigilância — escolha um da lista.`);
     const extrasInvalidos = (insp.cnaesExtras || []).filter(c => !cnaeMap.has(c));
     if (extrasInvalidos.length) {
-      add('f-cnae-extra', `Estes CNAEs extras não estão na tabela de competência: ${extrasInvalidos.join(', ')} — dá para corrigir ou retirar.`);
+      add('f-cnae-extra', `Estes CNAEs extras não estão na tabela de competência: ${extrasInvalidos.join(', ')}. Corrija ou exclua os códigos indicados.`);
     }
 
     // CNAE só das atividades cadastradas do regulado, como no CVS (o combo
@@ -470,14 +470,14 @@
       }
       const extrasFora = (insp.cnaesExtras || []).filter(c => cnaeMap.has(c) && !cadastradas.has(c));
       if (extrasFora.length) {
-        add('f-cnae-extra', `Estes CNAEs extras não constam nas atividades cadastradas deste regulado no CVS: ${extrasFora.join(', ')} — dá para corrigir ou retirar.`);
+        add('f-cnae-extra', `Estes CNAEs extras não constam nas atividades cadastradas deste regulado no CVS: ${extrasFora.join(', ')}. Corrija ou exclua os códigos indicados.`);
       }
     }
 
     const fiscais = insp.fiscais || [];
     if (!fiscais.length) add('fiscais-linhas', 'Faltam os fiscais.');
     else if (ctx.usuarioEmail && !fiscais.some(f => f.email === ctx.usuarioEmail)) {
-      add('fiscais-linhas', 'Inclua o seu nome entre os fiscais da inspeção.');
+      add('fiscais-linhas', 'Inclua o fiscal logado na equipe da inspeção.');
     }
     const emails = fiscais.map(f => f.email).filter(Boolean);
     if (new Set(emails).size !== emails.length) add('fiscais-linhas', 'Um fiscal aparece duas vezes na lista.');
@@ -544,10 +544,18 @@
   // 'automatica'` em vez de aguardar o "🔔 Autorizar". Sem `terceiro_autorizado`
   // — as rules não deixam o fiscal gravá-lo; a sessão do Administrador completa
   // a marca só dos que ficarem pendentes (liberarPendentesTerceiroFiscal).
+  // Recusa de negócio: o texto é dirigido ao usuário e vai para a tela como
+  // está (msgErro em js/utils.js só esconde erros técnicos).
+  function erroNegocio360(msg) {
+    const err = new Error(msg);
+    err.negocio = true;
+    return err;
+  }
+
   async function salvarInspecao360({ insp, calc, existente, usuario, herdarAutorizacao = true, liberarTerceiro = false }) {
     if (existente) {
       const decidido = await lancamentoDecidido360(existente);
-      if (decidido) throw new Error(msgDecidida360(decidido));
+      if (decidido) throw erroNegocio360(msgDecidida360(decidido));
     }
     const jaLancadas = await window.db_getInsp360PorRegulado(String(insp.codigo || ''));
     const duplicada = insp360Duplicada(insp, jaLancadas, existente && existente.numero);
@@ -560,7 +568,7 @@
     const numero = existente ? existente.numero : await window.db_proximoNumeroInsp360(ano);
     const editores = calc.porFiscal.filter(f => f.eh360 && f.email).map(f => f.email);
     if (!editores.includes(usuario.email)) {
-      throw new Error('Para salvar, o seu nome precisa estar entre os fiscais da inspeção.');
+      throw erroNegocio360('Para salvar, o fiscal logado deve constar da equipe da inspeção.');
     }
 
     // Feriados municipais prontos antes de calcular a data de cada repetição.
@@ -707,7 +715,7 @@
       if (!atual) continue;
       if (ehTravado(atual)) {
         const sit = window.rotuloSituacao ? window.rotuloSituacao(atual.status).toLowerCase() : 'conferido';
-        throw new Error(`O lançamento de ${atual.fiscal_nome || 'um dos fiscais da equipe'} já foi conferido pela gerência (${sit}); por isso, a inspeção não pode ser excluída. Em caso de dúvida, procure a gerência.`);
+        throw erroNegocio360(`O lançamento de ${atual.fiscal_nome || 'um dos fiscais da equipe'} já foi conferido pela gerência (${sit}); por isso, a inspeção não pode ser excluída. Em caso de dúvida, procure a gerência.`);
       }
       ids.push(id);
     }

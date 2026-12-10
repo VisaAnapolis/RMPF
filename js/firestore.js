@@ -73,9 +73,10 @@ async function decidirManuais(itens) {
       if (mudou) {
         const quem = (atual && (atual.fiscal_nome || atual.fiscal_email)) || lista[k].id;
         const err = new Error(
-          `O lançamento de ${quem} foi alterado (pelo fiscal ou pela importação) depois que ` +
-          `esta tela foi carregada. Nada foi gravado — recarregue a Conferência e confira de novo.`);
+          `O lançamento de ${quem} foi alterado (pelo fiscal ou pela importação) após o carregamento ` +
+          `desta tela. Nenhuma alteração foi gravada: recarregue a Conferência e confira novamente.`);
         err.code = 'LANCAMENTO_ALTERADO';
+        err.negocio = true;
         throw err;
       }
     });
@@ -326,7 +327,7 @@ async function aceitarOcorrencia(o, opts) {
   // 2. Gerar 1 manual por dia útil, rateando 1000 pts pelos dias úteis do mês.
   const feriados = await window.carregarFeriadosMunicipais();
   const label  = window.labelOcorrencia ? window.labelOcorrencia(o.tipo) : o.tipo;
-  const sufixo = opts.sufixoDescricao || 'aceita pelo administrador';
+  const sufixo = opts.sufixoDescricao || 'deferida pela gerência';
   const obs    = opts.obsAdmin || null;
   for (const { mes, ano, dias } of Object.values(porMes)) {
     // Regra única em window.taxaDiariaOcorrencia (js/utils.js) — o fator 30h
@@ -1042,7 +1043,7 @@ async function db_validateDeadlineReleaseDate(dataISO) {
  */
 async function fetchGitHubCSV(filePath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/contents/${filePath}`;
 
   const controller = new AbortController();
@@ -1058,14 +1059,14 @@ async function fetchGitHubCSV(filePath) {
     });
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('Tempo limite excedido ao conectar com o GitHub (20 s). Verifique sua conexão ou se api.github.com está acessível na sua rede.');
+      throw new Error('Tempo limite excedido ao conectar com o GitHub (20 s). Verifique a conexão e se api.github.com está acessível na rede.');
     }
-    throw new Error('Falha de rede ao acessar o GitHub. Verifique sua conexão com a internet e se api.github.com está acessível.');
+    throw new Error('Falha de rede ao acessar o GitHub. Verifique a conexão com a internet e se api.github.com está acessível.');
   } finally {
     clearTimeout(timeoutId);
   }
 
-  if (resp.status === 401) throw new Error('Token do GitHub inválido ou expirado. Atualize-o em Parametrização → 🔑 Token do GitHub.');
+  if (resp.status === 401) throw new Error('Token do GitHub inválido ou expirado. Atualize-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   if (resp.status === 403) throw new Error('Acesso negado ao repositório VISA. Verifique as permissões do token do GitHub.');
   if (resp.status === 404) return null;
   if (!resp.ok) throw new Error('Não foi possível acessar o arquivo do repositório VISA: HTTP ' + resp.status);
@@ -1081,7 +1082,7 @@ async function fetchGitHubCSV(filePath) {
  */
 async function fetchGitHubFileCommitSha(filePath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/commits?path=${encodeURIComponent(filePath)}&per_page=1`;
 
   const controller = new AbortController();
@@ -1123,7 +1124,7 @@ async function fetchGitHubFileCommitSha(filePath) {
  */
 async function fetchGitHubDirBlobShas(dirPath) {
   const token = await db_getGitHubToken();
-  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → 🔑 Token do GitHub.');
+  if (!token) throw new Error('Token do GitHub não configurado. Configure-o em Parametrização → Manutenção técnica → 🔑 Credencial de integração.');
   const url = `https://api.github.com/repos/garrado/VISA/contents/${dirPath}`;
 
   const controller = new AbortController();
@@ -1218,13 +1219,14 @@ const ANEXO_EXTENSOES_ACEITAS = {
 async function uploadAnexoManual(docId, file, onProgress, opts) {
   const MAX_BYTES = 10 * 1024 * 1024;
   const o = opts || {};
-  if (!file) throw new Error('Nenhum arquivo selecionado.');
+  const erroAnexo = (msg) => { const e = new Error(msg); e.negocio = true; return e; };
+  if (!file) throw erroAnexo('Nenhum arquivo selecionado.');
   const ext = '.' + file.name.toLowerCase().split('.').pop();
   if (!ANEXO_TIPOS_ACEITOS[file.type] && !ANEXO_EXTENSOES_ACEITAS[ext]) {
-    throw new Error('o anexo precisa ser PDF ou imagem (JPEG, PNG, WebP ou GIF)');
+    throw erroAnexo('O anexo deve ser PDF ou imagem (JPEG, PNG, WebP ou GIF).');
   }
   if (file.size >= MAX_BYTES) {
-    throw new Error(`o arquivo tem ${(file.size / 1024 / 1024).toFixed(1)} MB e o limite é 10 MB — tente uma versão menor`);
+    throw erroAnexo(`O arquivo tem ${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB, acima do limite de 10 MB. Selecione uma versão menor.`);
   }
 
   const path = `anexos/${docId}/${file.name}`;
