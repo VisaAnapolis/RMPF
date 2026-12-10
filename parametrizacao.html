@@ -209,9 +209,9 @@
       <p style="font-size:.88rem;color:var(--cinzaT);margin-bottom:14px">
         A importação é automática, logo depois de cada envio do WCVS: às 8h25, 10h25, 12h25, 14h25, 16h25
         e 18h25 nos dias úteis e à 1h25 todos os dias. Aqui você pode importar manualmente as inspeções do VISA para todos os fiscais
-        em uma competência específica, ou apagar todos os lançamentos importados de um mês (VISA e os
-        antigos do SIM).
-        Lançamentos realizados pelos próprios fiscais <strong>não são apagados</strong>.
+        em uma competência específica, ou apagar os lançamentos importados do VISA de um mês.
+        Lançamentos realizados pelos próprios fiscais <strong>não são apagados</strong>, nem os antigos
+        do SIM (aposentado), que ficam como histórico.
       </p>
       <div class="form-row cols-2" style="max-width:320px;margin-bottom:14px">
         <div class="form-group">
@@ -233,8 +233,8 @@
         </button>
         <button class="btn btn-outline" id="param-btn-apagar-todos" type="button"
                 style="color:var(--verm);border-color:var(--verm)"
-                title="Apagar lançamentos importados (VISA e SIM) do mês — lançamentos dos fiscais NÃO são apagados">
-          🗑️ Apagar Lançamentos Importados (VISA e SIM)
+                title="Apagar lançamentos importados do VISA no mês — lançamentos dos fiscais e os antigos do SIM NÃO são apagados">
+          🗑️ Apagar Lançamentos Importados (VISA)
         </button>
       </div>
       <!-- Situação da importação automática (app_config/import_state): última
@@ -517,7 +517,7 @@
         OPF em dia que já tem vistoria.
       </p>
       <p style="font-size:.85rem;color:var(--cinzaT);margin-bottom:14px">
-        Vale para a importação do CVS e do SIM, o Lançamento manual do 360, a revalidação do mês, a
+        Vale para a importação do CVS, o Lançamento manual do 360, a revalidação do mês, a
         homologação (Conferência) e o Lançar Atividade. Lançamentos não homologados se ajustam na próxima
         importação/revalidação; os <strong>já homologados não mudam sozinhos</strong>. Plantão fiscal e
         relatório técnico de alta seguem zerando a vistoria do dia, como sempre.
@@ -777,7 +777,8 @@ async function renderStatusImportAuto() {
 
     // A importação automática do VISA não roda mais aqui (v1.59.0): o workflow
     // auto-import-visa.yml roda logo depois de cada envio do WCVS (às :25).
-    // O SIM foi aposentado. Aqui fica só a importação manual (botões).
+    // O SIM foi aposentado (seus lançamentos antigos ficam como histórico).
+    // Aqui fica só a importação manual (botões).
     // Sincronização automática das férias do VISA (Administrador): cria as
     // ocorrências de "Férias" (pendentes) da competência aberta a partir do
     // doc ferias/escala mantido pela gestão no VISA.
@@ -979,7 +980,7 @@ async function renderStatusImportAuto() {
         if (_calc && (_calc.mes !== mes || _calc.ano !== ano)) {
           const atras = fechCompIdx(mes, ano) < fechCompIdx(_calc.mes, _calc.ano);
           const efeito = atras
-            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência ativa estiver nele, as importações do CVS/SIM e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
+            ? `${_rot({ mes, ano })} já está fechado para todos os fiscais ativos: enquanto a competência ativa estiver nele, a importação do CVS e as férias NÃO gravam nada (e ela volta sozinha para ${_rot(_calc)} quando um administrador abrir o Dashboard, a Conferência ou esta página).`
             : `${_rot({ mes, ano })} fica à frente do mês que ainda está aberto (${_rot(_calc)}): as importações passam a gravar em ${_rot({ mes, ano })} e deixam de atualizar ${_rot(_calc)}.`;
           if (!confirm(`Pelos fechamentos, a competência ativa é ${_rot(_calc)}.
 
@@ -2158,7 +2159,7 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
       }
     }
 
-    // ── Importação VISA e SIM ─────────────────────────────
+    // ── Importação VISA ───────────────────────────────────
     (function() {
       const selM = document.getElementById('import-param-mes');
       const selA = document.getElementById('import-param-ano');
@@ -2394,8 +2395,8 @@ Definir ${_rot({ mes, ano })} assim mesmo?`)) return;
           return;
         }
 
-        if (!confirm(`⚠️ Apagar lançamentos importados (VISA e SIM) de ${mesNome}/${ano}?\n\nLançamentos dos fiscais NÃO serão apagados.\nEsta ação é IRREVERSÍVEL.`)) return;
-        if (!confirm(`Confirmação final: apagar lançamentos importados (VISA e SIM) de ${mesNome}/${ano}?`)) return;
+        if (!confirm(`⚠️ Apagar lançamentos importados do VISA de ${mesNome}/${ano}?\n\nLançamentos dos fiscais e os antigos do SIM NÃO serão apagados.\nEsta ação é IRREVERSÍVEL.`)) return;
+        if (!confirm(`Confirmação final: apagar lançamentos importados do VISA de ${mesNome}/${ano}?`)) return;
 
         btnApagarTodos.disabled = true;
         logEl.innerHTML = alerta('info', '🗑️ Apagando lançamentos importados…');

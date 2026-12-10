@@ -37,7 +37,7 @@ function resolverSentinelas(obj) {
 }
 
 class DocSnapshot {
-  constructor(id, data) { this.id = id; this._data = data; }
+  constructor(id, data, ref) { this.id = id; this._data = data; this.ref = ref; }
   get exists() { return this._data !== undefined; }
   data() { return this._data === undefined ? undefined : { ...this._data }; }
 }
@@ -52,7 +52,7 @@ class QuerySnapshot {
 class DocRef {
   constructor(db, col, id) { this._db = db; this._col = col; this.id = id; }
   _store() { return this._db._col(this._col); }
-  async get() { return new DocSnapshot(this.id, this._store().get(this.id)); }
+  async get() { return new DocSnapshot(this.id, this._store().get(this.id), this); }
   async set(data, opts) {
     const atual = this._store().get(this.id);
     const novo = resolverSentinelas(data);
@@ -82,7 +82,7 @@ class Query {
     let docs = [...this._db._col(this._col).entries()]
       .filter(([, d]) => this._filtros.every(([c, v, op]) =>
         op === 'array-contains' ? (Array.isArray(d[c]) && d[c].includes(v)) : d[c] === v))
-      .map(([id, d]) => new DocSnapshot(id, d));
+      .map(([id, d]) => new DocSnapshot(id, d, new DocRef(this._db, this._col, id)));
     for (const [campo, dir] of [...this._ordem].reverse()) {
       docs.sort((a, b) => {
         const x = a._data[campo], y = b._data[campo];

@@ -829,7 +829,7 @@ window.fcmOptInClick = async function fcmOptInClick(email) {
   var FLUSH_MS = 60000;
   var buf = { total: 0, col: {}, ctx: {} };
   var sessionTotal = 0;   // acumulado da sessão (mede execuções de import)
-  var ctxAtual = null;    // ex.: 'import_visa' | 'import_sim' | 'ferias_sync'
+  var ctxAtual = null;    // ex.: 'import_visa' | 'ferias_sync'
   var timer = null;
   var flushing = false;
 

@@ -95,7 +95,7 @@ async function verificarESincronizarFerias(user) {
 
   _feriasSyncRodando = true;
   try {
-    // 1. Competência aberta (mesmo critério dos imports SIM/VISA)
+    // 1. Competência aberta (mesmo critério da importação do VISA)
     let mes, ano;
     try {
       ({ mes, ano } = await window.db_getProximaCompetencia());
