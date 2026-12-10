@@ -3,7 +3,8 @@
 //
 // Desde a v1.59.0 NÃO roda mais no navegador: quem chama verificarEImportarVISA
 // é o workflow auto-import-visa.yml (.github/scripts/auto-import-visa.js),
-// disparado pelo repositório VISA logo após cada envio do WCVS. As páginas só
+// agendado logo depois de cada envio do WCVS (8h25 a 18h25 de 2 em 2 horas nos
+// dias úteis, e 1h25 todos os dias). As páginas só
 // usam registrarImportStateVisa na importação manual da Parametrização.
 // Só dispara a importação pesada quando algum dos CSVs
 // mudou de fato — comparando o SHA do último commit que tocou

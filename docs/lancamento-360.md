@@ -148,12 +148,12 @@ o que vem do `inspecoes.csv`, porque as regras reconhecem a origem `insp360`
 |---|---|
 | Lançar plantão/OPF depois (`lancamento.html`, edição em `meus-lancamentos.html`) | Plantão bloqueado em dia com vistoria 360 que pontua; OPF bloqueada em dia com qualquer vistoria 360; serviço técnico (SRV) permitido — mesmas mensagens do CSV, citando "CVS, SIM ou Lançamento manual do 360". |
 | Lançar a inspeção no 360 depois — **fiscal logado** | A página lê os próprios lançamentos, ocorrências aceitas e escala: vistoria zerada (com `zerado_motivo` e ℹ️) ou não lançada em dia de ocorrência. A zeragem do próprio fiscal **não bloqueia** (a inspeção aconteceu e precisa ficar registrada; os colegas pontuam): aparece como aviso azul no topo da prévia e, ao Salvar, um aviso azul (sem janela modal, mesmo padrão do Lançar Atividade) traz o botão **💾 Salvar assim mesmo** — a ciência vale para o formulário exatamente como está (`zeragensDoUsuario`, `lancamento-360.html`). O mesmo vale para inspeção que não gera pontos. No sentido inverso, o `lancamento.html` bloqueia a OPF/plantão. |
-| Lançar a inspeção no 360 depois — **colegas 360** | O fiscal não lê lançamentos, ocorrências (licenças médicas) nem escala dos colegas: o lançamento nasce com a pontuação nominal e a **revalidação do mês** (importação automática após o envio do WCVS) aplica as regras do dia. |
+| Lançar a inspeção no 360 depois — **colegas 360** | O fiscal não lê lançamentos, ocorrências (licenças médicas) nem escala dos colegas: o lançamento nasce com a pontuação nominal e a **revalidação do mês** (importação automática, logo depois de cada envio do WCVS) aplica as regras do dia. |
 
 **Revalidação disparada pelo 360.** Todo salvamento/exclusão no 360 grava
 `insp360_sequencia/rev` (`{ em, por }`). A importação automática
-(`js/visa-auto-import.js`, no workflow `auto-import-visa.yml`, disparado após
-cada envio do WCVS — 8h, 10h, 12h, 14h, 16h, 18h e 1h30) compara com `app_config/import_state.insp360_rev`: CSVs sem mudança e 360
+(`js/visa-auto-import.js`, no workflow `auto-import-visa.yml`, logo depois de
+cada envio do WCVS — 8h25 a 18h25 de 2 em 2 horas nos dias úteis, e 1h25) compara com `app_config/import_state.insp360_rev`: CSVs sem mudança e 360
 mudou → roda só `revalidarMesVISA` (mesmo lock, sem reimportar). A importação
 completa também carimba a marca. No painel de execuções aparece como `revalida_360`.
 
