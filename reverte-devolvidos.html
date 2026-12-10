@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reverter Lançamentos Devolvidos — RMPF</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#1565c0">
+  <style>
+    .log-box {
+      background: #0d1117; color: #c9d1d9;
+      font-family: monospace; font-size: .8rem;
+      border-radius: 8px; padding: 16px;
+      max-height: 420px; overflow-y: auto;
+      margin-top: 16px; white-space: pre-wrap;
+      line-height: 1.6;
+    }
+    .log-ok    { color: #3fb950; }
+    .log-skip  { color: #d29922; }
+    .log-erro  { color: #f85149; }
+    .log-info  { color: #58a6ff; }
+    .resumo-card {
+      background: var(--cinzaL); border-radius: 8px;
+      padding: 18px 20px; margin: 16px 0;
+    }
+    .resumo-num {
+      font-size: 1.8rem; font-weight: 700; color: var(--azul);
+    }
+    .resumo-skip { color: #d29922; }
+    .resumo-erro  { color: var(--verm); }
+    .acao-opcao {
+      display: flex; gap: 10px; align-items: flex-start;
+      border: 1px solid var(--cinzaB); border-radius: 8px;
+      padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+    }
+    .acao-opcao.sel { border-color: var(--azul); background: #e8f0fe; }
+    .acao-opcao input { margin-top: 3px; }
+    .acao-opcao .tit { font-weight: 600; }
+    .acao-opcao .sub { font-size: .82rem; color: var(--cinzaT); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner spinner-lg"></div>
+  <div class="loading-text">Carregando…</div>
+</div>
+
+<div class="app-layout" id="app" style="display:none">
+  <header class="app-header nao-imprimir">
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    <div>
+      <div class="logo-text">🏛️ RMPF</div>
+      <div class="logo-sub">Reverter Devolvidos</div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Menu lateral"></nav>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">↩️ Reverter Lançamentos Devolvidos — Dezembro/2026</h1>
+      <p style="color:var(--cinzaT);font-size:.9rem;margin-top:4px">
+        Localiza, na competência <strong>12/2026</strong>, todos os lançamentos
+        <strong>devolvidos</strong> (status <code>recusado</code>) e reverte a devolução.
+        Use quando a <strong>conferência do gerente teve equívoco</strong> e a correção
+        cabe ao usuário Master / desenvolvedor do sistema.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Parâmetros da reversão</div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
+        <div class="form-group">
+          <label class="form-label">Alvo</label>
+          <input class="form-control" value="status = recusado (❌ Devolvido)" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mês</label>
+          <input class="form-control" value="12 (Dezembro)" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ano</label>
+          <input class="form-control" value="2026" disabled>
+        </div>
+      </div>
+
+      <!-- Escolha da ação — você decide o destino na hora -->
+      <div class="form-group">
+        <label class="form-label">O que fazer com cada devolvido</label>
+        <label class="acao-opcao sel" id="op-fila-wrap">
+          <input type="radio" name="acao" value="fila" id="op-fila" checked>
+          <span>
+            <span class="tit">↩️ Reverter para a fila de Conferência <em>(recomendado)</em></span>
+            <span class="sub">Tira o ❌, o item volta a ⏳ “Aguardando decisão” e aparece na
+            Conferência com o ícone 🔄 explicando o porquê. A homologação/pagamento final é
+            dada na tela oficial de Conferência (auditada, por fiscal).</span>
+          </span>
+        </label>
+        <label class="acao-opcao" id="op-pagar-wrap">
+          <input type="radio" name="acao" value="pagar" id="op-pagar">
+          <span>
+            <span class="tit">✅ Reverter e homologar (pagar direto)</span>
+            <span class="sub">Grava <code>aceito</code> e paga a <strong>pontuação requerida</strong>
+            de cada lançamento, sem passar pela fila. Afeta diretamente a remuneração — use com
+            consciência.</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="justificativa">
+          Justificativa da reversão <span style="color:var(--verm)">*</span>
+          <span style="font-weight:400;color:var(--cinzaT);font-size:.82rem">(fica registrada em cada lançamento)</span>
+        </label>
+        <textarea class="form-control" id="justificativa" rows="3"
+          placeholder="Ex.: Devoluções feitas por equívoco do gerente na conferência de dez/2026; reversão determinada pelo Master."></textarea>
+      </div>
+
+      <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px">
+        ⚠️ <strong>Atenção:</strong> Esta operação altera diretamente registros oficiais e pode
+        afetar remuneração. O <strong>motivo originalmente alegado pelo gerente é preservado</strong>
+        em cada lançamento (campo <code>revertido_motivo_gerente</code>), junto de quem reverteu,
+        quando e a justificativa — para a trilha de auditoria. <strong>Simule</strong> primeiro e
+        confira o log antes de executar.
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-outline" id="btn-dryrun">🔍 Simular (ver quantos serão revertidos)</button>
+        <button class="btn btn-primary" id="btn-executar" style="display:none">↩️ Executar Reversão</button>
+      </div>
+
+      <div id="resumo" style="display:none" class="resumo-card">
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div>
+            <div class="resumo-num" id="cnt-afetados">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Serão revertidos</div>
+          </div>
+          <div>
+            <div class="resumo-num resumo-skip" id="cnt-skip">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Ignorados</div>
+          </div>
+          <div>
+            <div class="resumo-num" id="cnt-total">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Devolvidos em 12/2026</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultado" style="display:none" class="resumo-card">
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div>
+            <div class="resumo-num" id="res-ok">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Revertidos com sucesso</div>
+          </div>
+          <div>
+            <div class="resumo-num resumo-skip" id="res-skip">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Ignorados</div>
+          </div>
+          <div>
+            <div class="resumo-num resumo-erro" id="res-erro">0</div>
+            <div style="font-size:.8rem;color:var(--cinzaT)">Erros</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="log" class="log-box" style="display:none"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/version.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/calculo.js"></script>
+<script src="js/firestore.js"></script>
+<script src="js/versiculo.js"></script>
+<script src="js/acesso-log.js"></script>
+<script src="js/guard.js"></script>
+<script>
+  const COMP_MES = 12, COMP_ANO = 2026;
+
+  function buildSidebar(perfil) {
+    const links = perfil === 'Administrador' ? [
+      { href: 'dashboard.html',        icon: '📊', label: 'Painel'   },
+      { href: 'conferencia.html',      icon: '🔍', label: 'Conferência' },
+      { href: 'ocorrencias.html',      icon: '📌', label: 'Ocorrências' },
+      { href: 'fechamento.html',       icon: '🔒', label: 'Fechamento'  },
+      { href: 'admin.html',            icon: '⚙️',  label: 'Administração'       },
+      { href: 'parametrizacao.html',   icon: '🛠️', label: 'Parametrização' },
+    ] : [];
+    const nav = document.getElementById('sidebar');
+    nav.innerHTML = links.map(l =>
+      `<a class="sidebar-link${location.pathname.endsWith(l.href)?'  sidebar-link--active':''}" href="${l.href}">${l.icon} ${l.label}</a>`
+    ).join('') + visaAppSidebarLink() + `<div class="sidebar-version">v${window.APP_VERSION || ''}</div>`;
+  }
+
+  const hamburger = document.getElementById('hamburger');
+  const sidebar   = document.getElementById('sidebar');
+  hamburger.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('sidebar--open');
+    hamburger.setAttribute('aria-expanded', open);
+  });
+
+  // Realce visual do rádio selecionado
+  document.querySelectorAll('input[name="acao"]').forEach(r => {
+    r.addEventListener('change', () => {
+      document.getElementById('op-fila-wrap').classList.toggle('sel', document.getElementById('op-fila').checked);
+      document.getElementById('op-pagar-wrap').classList.toggle('sel', document.getElementById('op-pagar').checked);
+    });
+  });
+
+  function acaoSelecionada() {
+    return document.querySelector('input[name="acao"]:checked').value; // 'fila' | 'pagar'
+  }
+
+  // Helpers tolerantes a cache antigo do js/utils.js
+  const _fmtPt   = (n) => (typeof formatPontos === 'function' ? formatPontos(n) : String(n));
+  const _nome    = (n) => (typeof nomeCurto === 'function' ? nomeCurto(n) : (n || '—'));
+  const _fmtData = (d) => (typeof fmtData === 'function' ? fmtData(d) : (d || '—'));
+
+  // ── Predicado do alvo ────────────────────────────────────────────────
+  // Devolvido = status 'recusado' (ver conferencia.html: badge 'devolvido').
+  function ehDevolvido(m) {
+    return !!m && m.status === 'recusado';
+  }
+
+  // ── Log ──────────────────────────────────────────────────────────────
+  const logBox = document.getElementById('log');
+  function log(msg, cls = '') {
+    logBox.style.display = 'block';
+    const span = document.createElement('span');
+    if (cls) span.className = cls;
+    span.textContent = msg + '\n';
+    logBox.appendChild(span);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  // ── Busca devolvidos de 12/2026 ──────────────────────────────────────
+  async function buscarAlvos() {
+    const todos = await window.db_getManuaisTodos(COMP_MES, COMP_ANO);
+    return todos.filter(ehDevolvido);
+  }
+
+  // Monta o patch de reversão de UM lançamento, conforme a ação escolhida.
+  // Espelha conferencia.html::_homPatchDecisao (limpeza das marcas de recusa) e
+  // o fluxo de reabertura (reaberto_*), para a Conferência exibir o 🔄.
+  function montarPatch(m, acao, justificativa, ts, email) {
+    const motivoGerente = m.motivo_recusa || null;
+
+    // Trilha de auditoria gravada no próprio registro (viaja com o documento).
+    const auditoria = {
+      revertido_em: ts,
+      revertido_por: email || null,
+      revertido_motivo_gerente: motivoGerente,   // preserva o que o gerente alegou
+      revertido_justificativa: justificativa,
+      updated_at: ts,
+    };
+
+    // Marcas de recusa que saem em qualquer caminho (mesmo conjunto do
+    // _homPatchDecisao quando o status final não é 'recusado').
+    const limpaRecusa = {
+      motivo_recusa: null,
+      motivo_pendencia: null,
+      recusa_notificada_em: null,
+      recusa_alterado_diff: null,
+      recusa_alterado_em: null,
+    };
+
+    if (acao === 'pagar') {
+      // Reverter e homologar: idêntico ao homologar da Conferência
+      // (status 'aceito' + pontos_homologado = pontuação requerida).
+      const pontos = Number(m.pontos) || 0;
+      return {
+        ...limpaRecusa,
+        status: 'aceito',
+        pontos_homologado: pontos,
+        // Sem rastro de reabertura: foi decidido aqui, direto.
+        reaberto_tipo: null,
+        reaberto_motivo: null,
+        reaberto_em: null,
+        reaberto_diff: null,
+        reaberto_pontos_homologado_anterior: null,
+        ...auditoria,
+      };
+    }
+
+    // acao === 'fila': volta à fila de Conferência (status 'enviado') com o
+    // rastro de reabertura — a Conferência mostra o 🔄 e o motivo.
+    const reabMotivo =
+      'Devolução revertida administrativamente (equívoco na conferência do gerente). ' +
+      'Motivo originalmente alegado: "' + (motivoGerente || '—') + '". ' +
+      'Justificativa: ' + justificativa;
+
+    return {
+      ...limpaRecusa,
+      status: 'enviado',
+      reaberto_tipo: 'devolucao_revertida',
+      reaberto_motivo: reabMotivo,
+      reaberto_em: ts,
+      reaberto_pontos_homologado_anterior: m.pontos_homologado != null ? m.pontos_homologado : null,
+      ...auditoria,
+    };
+  }
+
+  function validar() {
+    const just = document.getElementById('justificativa').value.trim();
+    if (just.length < 10) {
+      alert('Informe uma justificativa da reversão (mínimo 10 caracteres). Ela fica registrada em cada lançamento.');
+      document.getElementById('justificativa').focus();
+      return null;
+    }
+    return just;
+  }
+
+  // ── Simular ──────────────────────────────────────────────────────────
+  document.getElementById('btn-dryrun').addEventListener('click', async () => {
+    const just = validar();
+    if (just === null) return;
+
+    const btn = document.getElementById('btn-dryrun');
+    btn.disabled = true;
+    btn.textContent = '⏳ Buscando…';
+    logBox.innerHTML = '';
+    document.getElementById('resumo').style.display = 'none';
+    document.getElementById('resultado').style.display = 'none';
+    document.getElementById('btn-executar').style.display = 'none';
+
+    try {
+      const acao = acaoSelecionada();
+      log(`[INFO] Buscando devolvidos (status recusado) em ${COMP_MES}/${COMP_ANO}…`, 'log-info');
+      log(`[INFO] Ação escolhida: ${acao === 'pagar' ? 'REVERTER E HOMOLOGAR (pagar direto)' : 'reverter para a fila de Conferência'}.`, 'log-info');
+      const alvos = await buscarAlvos();
+      log(`[INFO] ${alvos.length} lançamento(s) devolvido(s) encontrado(s).`, 'log-info');
+
+      for (const m of alvos) {
+        const destino = acao === 'pagar'
+          ? `homologa com ${_fmtPt(Number(m.pontos) || 0)} ponto(s)`
+          : 'volta à Conferência (⏳)';
+        const mot = m.motivo_recusa ? ` | motivo gerente: "${m.motivo_recusa}"` : '';
+        log(`[REVERTER] ${m.id}  ${_nome(m.fiscal_nome)}  ${_fmtData(m.data)}  ${m.controle || ''}  → ${destino}${mot}`, 'log-ok');
+      }
+
+      document.getElementById('cnt-afetados').textContent = alvos.length;
+      document.getElementById('cnt-skip').textContent     = 0;
+      document.getElementById('cnt-total').textContent    = alvos.length;
+      document.getElementById('resumo').style.display      = 'block';
+
+      if (alvos.length > 0) {
+        document.getElementById('btn-executar').style.display = 'inline-flex';
+        log(`\n[INFO] ${alvos.length} devolvido(s) serão revertidos. Clique em "Executar Reversão" para confirmar.`, 'log-info');
+      } else {
+        log('\n[INFO] Nenhum lançamento devolvido em 12/2026.', 'log-info');
+      }
+    } catch (e) {
+      log(`[ERRO] ${e.message}`, 'log-erro');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Simular (ver quantos serão revertidos)';
+    }
+  });
+
+  // ── Executar ─────────────────────────────────────────────────────────
+  document.getElementById('btn-executar').addEventListener('click', async () => {
+    const just = validar();
+    if (just === null) return;
+
+    const acao = acaoSelecionada();
+    const aviso = acao === 'pagar'
+      ? 'ATENÇÃO: isto vai REVERTER e HOMOLOGAR (pagar) os devolvidos de 12/2026, afetando a remuneração. Confirmar?'
+      : 'Reverter os devolvidos de 12/2026 para a fila de Conferência? Eles voltam a “Aguardando decisão”.';
+    if (!confirm(aviso)) return;
+
+    const btnEx = document.getElementById('btn-executar');
+    const btnDr = document.getElementById('btn-dryrun');
+    btnEx.disabled = true;
+    btnDr.disabled = true;
+    btnEx.textContent = '⏳ Executando…';
+    logBox.innerHTML = '';
+    document.getElementById('resultado').style.display = 'none';
+
+    let ok = 0, skip = 0, erros = 0;
+
+    try {
+      log(`[INFO] Iniciando reversão — ação: ${acao === 'pagar' ? 'pagar direto' : 'voltar à fila'}…`, 'log-info');
+      const alvos = await buscarAlvos();
+      const db = firebase.firestore();
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      const email = (firebase.auth().currentUser && firebase.auth().currentUser.email) || null;
+
+      for (const m of alvos) {
+        if (!ehDevolvido(m)) { // defesa: estado mudou entre buscar e gravar
+          log(`[IGNORADO]  ${m.id}  → não está mais devolvido`, 'log-skip');
+          skip++;
+          continue;
+        }
+        const patch = montarPatch(m, acao, just, ts, email);
+        try {
+          await db.collection('manuais').doc(m.id).update(patch);
+          const destino = acao === 'pagar' ? `homologado (${_fmtPt(patch.pontos_homologado)} pt)` : 'enviado (fila)';
+          log(`[OK]    ${m.id}  ${_nome(m.fiscal_nome)}  ${_fmtData(m.data)}  → ${destino}`, 'log-ok');
+          ok++;
+        } catch (err) {
+          log(`[ERRO]  ${m.id}  ${err.message}`, 'log-erro');
+          erros++;
+        }
+      }
+
+      log(`\n[INFO] Concluído: ${ok} revertido(s), ${skip} ignorado(s), ${erros} erro(s).`, 'log-info');
+
+      document.getElementById('res-ok').textContent   = ok;
+      document.getElementById('res-skip').textContent = skip;
+      document.getElementById('res-erro').textContent = erros;
+      document.getElementById('resultado').style.display = 'block';
+      document.getElementById('btn-executar').style.display = 'none';
+    } catch (e) {
+      log(`[ERRO GERAL] ${e.message}`, 'log-erro');
+    } finally {
+      btnEx.disabled = false;
+      btnDr.disabled = false;
+      btnEx.textContent = '↩️ Executar Reversão';
+    }
+  });
+
+  // ── Guard / Auth ─────────────────────────────────────────────────────
+  // Exclusiva do desenvolvedor, pelo e-mail e não pelo perfil (requireDev, js/guard.js)
+  requireDev(async user => {
+    buildSidebar(user.perfil);
+    document.getElementById('loading-overlay').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+  });
+
+  // Exporto para teste (Node): a lógica pura de montagem do patch.
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { montarPatch, ehDevolvido };
+  }
+</script>
+</body>
+</html>
