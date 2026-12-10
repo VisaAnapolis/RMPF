@@ -173,7 +173,7 @@ const TABELA_PONTUACAO = [
   { item: 5,  complexidade: "Média", pontos: 12, descricao: "Análise de projeto arquitetônico por estabelecimento" },
   { item: 6,  complexidade: "—",     pontos: 48, descricao: "Plantão fiscal (não cumulativo com pontuação de vistorias realizadas)" },
   { item: 7,  complexidade: "—",     pontos: 12, descricao: "Coleta de amostra para análise em laboratório oficial por coleta" },
-  { item: 8,  complexidade: "—",     pontos: 12, descricao: "Manifestação do servidor autuante por peça" },
+  { item: 8,  complexidade: "—",     pontos: 12, descricao: "Manifestação do fiscal autuante por peça" },
   { item: 9,  complexidade: "—",     pontos: 24, descricao: "Participação, preparação e/ou apresentação de cursos, palestras, encontros e eventos similares" },
   { item: 10, complexidade: "Alta",  pontos: 48, descricao: "Elaboração de relatório técnico de inspeção por estabelecimento (não cumulativo com vistoria)" },
   { item: 11, complexidade: "Média", pontos: 12, descricao: "Elaboração de relatório técnico de inspeção por estabelecimento" },
@@ -430,7 +430,7 @@ function dispositivoLegal(itemPontuacao, pontos, duplaReducao, itemDecretoOverri
   }
   if (itemDecretoOverride) {
     let textoOverride = `Item ${itemDecretoOverride} do Anexo VII do Decreto 49.723/2023`;
-    if (duplaReducao) textoOverride += ' combinado com Item E.2 do Anexo VII do Decreto 49.723/2023';
+    if (duplaReducao) textoOverride += ' combinado com a letra E.2 do Anexo VII do Decreto 49.723/2023';
     return textoOverride;
   }
   if (itemPontuacao === 1 && pontos === 8)  return 'Item 6 do Anexo VII do Decreto 49.723/2023';
@@ -438,7 +438,8 @@ function dispositivoLegal(itemPontuacao, pontos, duplaReducao, itemDecretoOverri
   const decretoItem = _ITEM_PONTUACAO_TO_DECRETO[itemPontuacao];
   if (!decretoItem) return null;
   let texto = `Item ${decretoItem} do Anexo VII do Decreto 49.723/2023`;
-  if (duplaReducao) texto += ' combinado com Item E.2 do Anexo VII do Decreto 49.723/2023';
+  // E.2 é LETRA do Anexo VII (redução por dupla ou trio), não item (v1.63.0).
+  if (duplaReducao) texto += ' combinado com a letra E.2 do Anexo VII do Decreto 49.723/2023';
   return texto;
 }
 
@@ -1789,6 +1790,7 @@ function alertaRecusadosHtml(lista, opts) {
 const _RE_CITACOES_LEGAIS = [
   /\s*\((?:Anexo VII,\s*)?item\s+[\w.]+(?:\s+do\s+Anexo VII)?\)/gi,               // (Anexo VII, item 9)
   /\s*\(?Item\s+[\w.]+\s+do\s+Anexo VII do Decreto\s+[\d.]+\/\d{4}[^)]*\)?/gi,    // Item 9 do Anexo VII do Decreto 49.723/2023
+  /\s*\(?(?:combinado com )?(?:a )?letra\s+[A-Z]\.\d+\s+do\s+Anexo VII(?:\s+do\s+Decreto\s+[\d.]+\/\d{4})?\)?/gi, // letra E.2 do Anexo VII
   /\s*\(?Decreto\s+(?:Municipal\s+)?(?:n[ºo°]\s*)?[\d.]+\/\d{4}[^)]*\)?/gi,          // (Decreto 49.723/2023 …)
   /\s*\(?Art\.\s*\d+[^()]*?(?:Lei Complementar|LC)\s*(?:n[ºo°]\s*)?[\d.]+\/\d{4}\)?/gi, // Art. 11 … da LC 548/2023
 ];
@@ -1824,11 +1826,23 @@ const _TROCAS_TEXTO_GRAVADO = [
   [/tornou não cumulativa/gi, 'fez deixar de somar'],
   [/\bWCVS\b/g, 'CVS'],
   // Quem decide é a gerência (glossário v1.61.0); o texto gravado não muda.
+  // (a ocorrência aceita vem antes: "aceita pelo administrador" → "deferida pela gerência")
+  [/\baceita pelo administrador\b/g, 'deferida pela gerência'],
   [/\b(d|a|pel)o administrador\b/g, (_, p) => ({ d: 'da', a: 'à', pel: 'pela' }[p]) + ' gerência'],
   [/\bo administrador\b/g, 'a gerência'],
   [/\b(d|pel)a chefia\b/g, '$1a gerência'],
   [/(^|\s)(à|a) chefia\b/g, '$1$2 gerência'],
   [/\bManifestação do servidor autuante\b/g, 'Manifestação do fiscal autuante'],
+  // Redação v1.63.0 dos textos gravados pela importação: os registros antigos
+  // são exibidos já no padrão novo (o texto gravado não muda).
+  [/\b[Aa] inspeção CONTROLE (\S+)/g, (m, c) => (m[0] === 'A' ? 'A' : 'a') + ' inspeção de controle nº ' + c],
+  [/\(CONTROLE (\S+?)\)/g, '(controle nº $1)'],
+  [/\b(o dia) (\d{4})-(\d{2})-(\d{2})\b/g, 'a data $4/$3/$2'],
+  [/\bafastamento aceito\b/g, 'afastamento deferido'],
+  [/ — sincronizado automaticamente do VISA\b/g, ' — registro automático a partir da escala de férias'],
+  [/\bsincronizada automaticamente do VISA\b/g, 'registrada automaticamente a partir da escala de férias'],
+  [/\bLançamento manual do 360\b/g, 'Lançamento 360'],
+  [/ — aguardando nova autorização da gerência$/, '; aguarda nova autorização da gerência.'],
 ];
 function _suavizarCaixaAlta(texto) {
   let t = String(texto == null ? '' : texto);
@@ -2102,7 +2116,7 @@ function autorizacaoTerceiroVigente(existente, nomesAtuais) {
 }
 
 const MOTIVO_EQUIPE_ALTERADA =
-  'A equipe da inspeção mudou depois da autorização — aguardando nova autorização da chefia';
+  'A equipe da inspeção foi alterada após a autorização; aguarda nova autorização da gerência.';
 
 // `motivo_pendencia` gravado (texto técnico, às vezes citando CSV/OS) → frase
 // curta e tranquila para o fiscal. O texto gravado continua igual (a

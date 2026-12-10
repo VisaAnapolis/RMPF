@@ -44,6 +44,24 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.63.0</span>
+            <span class="badge-date">10/12/2026</span>
+          </div>
+          <div class="changelog-title">Revisão de redação (fase 4): textos gravados pela importação</div>
+          <ul class="changelog-changes">
+            <li><strong>Motivos de retorno à conferência</strong> &mdash; redação impessoal e padronizada, com &ldquo;controle nº&rdquo;, &ldquo;CVS&rdquo; e sem caixa alta. Exemplos: &ldquo;Reaberto para nova homologação: a inspeção de controle nº X teve dados alterados no CVS após a homologação (…)&rdquo;, &ldquo;Reaberto com pontuação zerada: o fiscal deixou de constar da equipe…&rdquo; e &ldquo;…retornaram à conferência para a gerência definir qual prevalece&rdquo;. As instruções sobre como agir no CVS foram mantidas.</li>
+            <li><strong>Pontuação não computada</strong> &mdash; um só modelo, sempre com a data, na importação e na revalidação do mês. Exemplo: &ldquo;Plantão fiscal registrado em 14/11/2026; a inspeção não é cumulativa com o plantão na mesma data.&rdquo; A citação legal sai do texto e fica apenas em <code>dispositivo_legal</code>, que já era gravado. A vistoria com origem da demanda &ldquo;Plantão fiscal&rdquo;, que ficava zerada sem explicação, passa a gravar o motivo.</li>
+            <li><strong>Pendência do 3º fiscal</strong> &mdash; &ldquo;…sem autorização prévia registrada na OS ou no ofício de origem; aguarda autorização da gerência.&rdquo; No 360 e na equipe alterada, o texto também diz &ldquo;gerência&rdquo;. O reconhecimento automático da pendência continua o mesmo.</li>
+            <li><strong>Termos</strong> &mdash; tipo MAN gravado como &ldquo;Manifestação do fiscal autuante&rdquo;. A redução por dupla ou trio passa a ser citada como &ldquo;letra E.2 do Anexo VII&rdquo;. Férias sincronizadas aparecem como &ldquo;registro automático a partir da escala de férias&rdquo;, e ocorrência aceita como &ldquo;deferida pela gerência&rdquo;. A tabela do que mudou no CVS usa os rótulos do glossário, e a notificação ao fiscal passa a ser &ldquo;Lançamento retornado à conferência&rdquo;.</li>
+            <li><strong>Registros antigos</strong> &mdash; o texto gravado não é reescrito. Na exibição, a redação antiga é convertida para a nova (&ldquo;CONTROLE&rdquo; → &ldquo;controle nº&rdquo;, datas em dd/mm/aaaa, &ldquo;aceita pelo administrador&rdquo; → &ldquo;deferida pela gerência&rdquo; etc.).</li>
+            <li><strong>Sem efeito sobre homologados</strong> &mdash; nenhum desses campos entra na comparação com o CVS, então a nova redação não reabre lançamentos homologados. Ela vale para os lançamentos criados ou ainda não homologados. O grau de complexidade gravado (&ldquo;media&rdquo;/&ldquo;média&rdquo;) foi deixado como está de propósito, porque uniformizá-lo reabriria as vistorias homologadas. O layout do PDF do fechamento não muda.</li>
+            <li><strong>Testes</strong> &mdash; o teste de equivalência da importação com a versão de referência passa a comparar a presença desses textos, não a redação. Pontos, situação e campos de origem continuam comparados por valor. Há teste novo para a pendência, a letra E.2 e a conversão dos textos antigos.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>js/visa-import.js</code>, <code>js/insp360.js</code>, <code>js/utils.js</code>, <code>js/ferias-auto-sync.js</code>, <code>js/firestore.js</code>, <code>parametrizacao.html</code> (texto da conversão de ocorrências), <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code>, <code>tests/</code>; <code>js/version.js</code> &mdash; 1.63.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.63.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.62.0</span>
             <span class="badge-date">10/12/2026</span>
           </div>

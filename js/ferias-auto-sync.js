@@ -225,7 +225,7 @@ async function verificarESincronizarFerias(user) {
               tipo: d.tipo,
               data_inicio: d.data_inicio,
               data_fim: d.data_fim,
-              descricao: `${label} — sincronizado automaticamente do VISA`,
+              descricao: `${label} — registro automático a partir da escala de férias`,
               status: 'pendente',
               origem: 'ferias_visa',
               dispositivo_legal: window.dispositivoLegalOcorrencia
@@ -251,7 +251,7 @@ async function verificarESincronizarFerias(user) {
       // 8c. Aceitar (gera os pontos por dia útil) — mesmo rateio do aceite manual.
       for (const o of aAceitar) {
         try {
-          const r = await window.db_aceitarOcorrencia(o, { sufixoDescricao: 'sincronizada automaticamente do VISA' });
+          const r = await window.db_aceitarOcorrencia(o, { sufixoDescricao: 'registrada automaticamente a partir da escala de férias' });
           if (r && r.ok) aceitas++;
           else if (r && r.motivo === 'dia_com_lancamento') {
             bloqueadas.push(`${window.nomeCurto ? window.nomeCurto(o.fiscal_nome) : o.fiscal_nome} (${window.fmtData(r.dia)})`);

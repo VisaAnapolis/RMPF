@@ -327,7 +327,7 @@ async function aceitarOcorrencia(o, opts) {
   // 2. Gerar 1 manual por dia útil, rateando 1000 pts pelos dias úteis do mês.
   const feriados = await window.carregarFeriadosMunicipais();
   const label  = window.labelOcorrencia ? window.labelOcorrencia(o.tipo) : o.tipo;
-  const sufixo = opts.sufixoDescricao || 'aceita pelo administrador';
+  const sufixo = opts.sufixoDescricao || 'deferida pela gerência';
   const obs    = opts.obsAdmin || null;
   for (const { mes, ano, dias } of Object.values(porMes)) {
     // Regra única em window.taxaDiariaOcorrencia (js/utils.js) — o fator 30h

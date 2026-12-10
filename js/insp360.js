@@ -45,7 +45,7 @@
   // Sem OS não há autorização prévia a conferir: o 3º fiscal em diante entra
   // pendente e o administrador autoriza na Conferência, como no CVS.
   const MOTIVO_PENDENCIA_360 =
-    'Inspeção com mais de dois fiscais — no Lançamento manual do 360 não há OS para conferir a autorização prévia; aguarda autorização do administrador';
+    'Inspeção com mais de dois fiscais registrada no Lançamento 360, sem OS para verificação da autorização prévia; aguarda autorização da gerência.';
 
   // Link do portal 360 (opcional): validação e exibição em js/utils.js
   // (insp360LinkValido / insp360LinkHtml), que a Conferência também carrega.

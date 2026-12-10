@@ -52,7 +52,7 @@ Todas as regras deste documento são **[C]**, salvo indicação.
 | ARQ — Análise de projeto arquitetônico | 4 / 5 → itens 7 / 8 | Alta 24 · Média 12 | só importação |
 | PLT — Plantão fiscal | 6 → item 9 | 48 | manual |
 | COL — Coleta de amostra | 7 → item 10 | 12 | só importação |
-| MAN — Manifestação do servidor autuante | 8 → item 11 | 12 | só importação |
+| MAN — Manifestação do fiscal autuante | 8 → item 11 | 12 | só importação |
 | CUR — Curso, palestra, evento | 9 → item 12 | 24 | manual |
 | REL — Relatório técnico de inspeção | 10 / 11 / 12 → itens 13 / 14 / 15 | Alta 48 · Média 12 · Baixa 6 | só importação |
 | RLH — Relatório técnico harmonizado (SNVS) | 13 → item 16 | 48 | só importação |

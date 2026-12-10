@@ -294,11 +294,17 @@ const VISA_CAMPOS_ORIGEM = [
 ];
 
 // Rótulos legíveis para o modal — o nome cru do campo não diz nada ao fiscal.
+// Pendência do 3º fiscal em diante (texto gravado). Precisa conter "mais de
+// dois fiscais": é o que ehPendenteTerceiroFiscal (js/utils.js) reconhece.
+const MOTIVO_PENDENCIA_CVS =
+  'Inspeção com mais de dois fiscais sem autorização prévia registrada na OS ou no ofício de origem; aguarda autorização da gerência.';
+
 const VISA_CAMPOS_ORIGEM_LABEL = {
-  data: 'Data', tipo_codigo: 'Tipo', item_pontuacao: 'Item do Anexo VII',
-  complexidade: 'Complexidade', visa_cnae: 'CNAE', cnae_origem: 'Origem do CNAE',
-  pontos: 'Pontos', visa_area: 'Área (m²)', qtd_fiscais: 'Qtd. de fiscais',
-  documento: 'Documento', codigo: 'Regulado (código)', motivo_os: 'Origem da demanda',
+  // item_pontuacao guarda o número INTERNO da tabela, não o do Anexo VII.
+  data: 'Data', tipo_codigo: 'Tipo de atividade', item_pontuacao: 'Item da tabela de pontuação',
+  complexidade: 'Grau de complexidade', visa_cnae: 'CNAE', cnae_origem: 'Origem do CNAE',
+  pontos: 'Pontuação', visa_area: 'Área do regulado (m²)', qtd_fiscais: 'Nº de fiscais',
+  documento: 'Documento lavrado', codigo: 'Código do regulado (CVS)', motivo_os: 'Origem da demanda',
   os_numero: 'Nº da OS',
 };
 
@@ -393,24 +399,24 @@ function visaClassificaDiff(diff, existing, zeradoMotivoNovo) {
   return (soPontos && zeradoMudou) ? 'incompatibilidade' : 'origem';
 }
 
-// Textos das reaberturas (exibidos ao fiscal e ao administrador no modal).
+// Textos das reaberturas (exibidos ao fiscal e à gerência no modal).
+// Redação v1.63.0: impessoal, "controle nº", "CVS", sem caixa alta.
 function _motivoReaberturaOrigem(controle, diff) {
-  return 'A inspeção CONTROLE ' + controle + ' foi alterada no WCVS depois de ter sido homologada. ' +
-    'Campo(s) alterado(s): ' + diff.map(d => d.label).join(', ') + '. ' +
-    'O lançamento foi atualizado com o dado atual da origem e devolvido à conferência para nova homologação.';
+  return 'Reaberto para nova homologação: a inspeção de controle nº ' + controle + ' teve dados alterados ' +
+    'no CVS após a homologação (' + diff.map(d => d.label).join(', ') + '). ' +
+    'O lançamento foi atualizado conforme a base de origem.';
 }
 
 function _motivoReaberturaIncompat(controle, zeradoMotivo) {
-  return 'A pontuação da inspeção CONTROLE ' + controle + ' mudou porque outro lançamento do mesmo dia ' +
-    'a tornou não cumulativa' + (zeradoMotivo ? ' — ' + zeradoMotivo : '') + '. ' +
-    'Como esse lançamento (no WCVS ou manual) foi feito DEPOIS da homologação, o registro voltou à conferência.';
+  return 'Reaberto para nova homologação: a pontuação da inspeção de controle nº ' + controle + ' foi alterada ' +
+    'por atividade não cumulativa registrada na mesma data após a homologação' +
+    (zeradoMotivo ? ' (' + String(zeradoMotivo).replace(/\.$/, '') + ')' : '') + '.';
 }
 
 function _motivoReaberturaOrfao(controle) {
-  return 'A inspeção CONTROLE ' + controle + ' foi alterada no WCVS depois de ter sido homologada e não ' +
-    'pertence mais a esta competência — normalmente porque a data do documento foi alterada para outro mês. ' +
-    'A pontuação foi zerada e o lançamento devolvido à conferência. ' +
-    'Se a alteração não estava correta, basta ajustar a data no WCVS que ele volta na próxima importação.';
+  return 'Reaberto com pontuação zerada: a inspeção de controle nº ' + controle + ' deixou de constar desta ' +
+    'competência no CVS após a homologação (data do documento alterada para outro mês ou registro excluído). ' +
+    'Corrigida a data no CVS, o lançamento é restabelecido na importação seguinte.';
 }
 
 // CNAE reclassificado ≠ data alterada na origem: o CONTROLE continua no CSV, só sob
@@ -425,14 +431,13 @@ function _motivoCnaeReclassificado(controle, cnaeAntigo, cnaesAtuais, documento,
   // certidão, a manifestação) e concordar com cada um exigiria uma tabela.
   const refDoc = doc
     ? ('o documento ' + doc + (num ? ' nº ' + num : '') + ' (inspeção ' + controle + ')')
-    : ('a inspeção CONTROLE ' + controle);
-  return 'Este lançamento é da atividade (CNAE) ' + (cnaeAntigo || '—') + ', que não está ' +
-    'selecionada como atividade inspecionada' + (lista ? ' — no WCVS a inspeção está como ' + lista : '') +
-    '. Por isso ele está sem pontuação. ' +
-    'Se a atividade ' + (cnaeAntigo || '—') + ' TAMBÉM foi inspecionada nesta ocasião, abra no WCVS ' +
-    refDoc + ' e, em "Marque as demais atividades inspecionadas nesta visita", selecione essa ' +
-    'atividade e grave: na próxima importação ela volta a pontuar automaticamente. ' +
-    'Se ela não foi inspecionada, não é preciso fazer nada.';
+    : ('a inspeção de controle nº ' + controle);
+  return 'Lançamento sem pontuação: a atividade (CNAE) ' + (cnaeAntigo || '—') + ' não consta como ' +
+    'atividade inspecionada' + (lista ? '; no CVS, a inspeção está registrada sob o(s) CNAE(s) ' + lista : '') +
+    '. Se a atividade ' + (cnaeAntigo || '—') + ' também foi inspecionada nesta ocasião, abra no CVS ' +
+    refDoc + ' e, em "Marque as demais atividades inspecionadas nesta visita", selecione-a e grave: ' +
+    'a pontuação é restabelecida na importação seguinte. ' +
+    'Se a atividade não foi inspecionada, nenhuma providência é necessária.';
 }
 
 // CNAE reclassificado com lan\u00e7amento novo j\u00e1 criado: a homologa\u00e7\u00e3o MIGRA para a
@@ -446,16 +451,15 @@ function _motivoCnaeMigrado(controle, cnaeAntigo, cnaeNovo, pontosNovos, documen
   // certidão, a manifestação) e concordar com cada um exigiria uma tabela.
   const refDoc = doc
     ? ('o documento ' + doc + (num ? ' nº ' + num : '') + ' (inspeção ' + controle + ')')
-    : ('a inspeção CONTROLE ' + controle);
-  const pts = (pontosNovos == null || pontosNovos === '') ? '' : ' (' + pontosNovos + ' pt)';
-  return 'A atividade (CNAE) ' + (cnaeAntigo || '—') + ', sob a qual esta inspeção estava homologada, ' +
-    'não está mais selecionada como atividade inspecionada' +
-    (cnaeNovo ? ' — no WCVS a inspeção está como ' + cnaeNovo : '') + '. ' +
-    'Este lançamento já traz a pontuação do CNAE atual' + pts + ' e aguarda nova homologação. ' +
-    'A linha do CNAE anterior foi removida para não duplicar a mesma inspeção. ' +
-    'Se a atividade ' + (cnaeAntigo || '—') + ' TAMBÉM foi inspecionada nesta ocasião, abra no WCVS ' +
-    refDoc + ' e, em "Marque as demais atividades inspecionadas nesta visita", selecione essa ' +
-    'atividade e grave: na próxima importação ela entra como lançamento próprio e volta a pontuar.';
+    : ('a inspeção de controle nº ' + controle);
+  const pts = (pontosNovos == null || pontosNovos === '') ? ''
+    : ' (' + String(pontosNovos).replace('.', ',') + ' pontos)';
+  return 'A homologação anterior, feita sob o CNAE ' + (cnaeAntigo || '—') + ', foi transferida para este ' +
+    'lançamento' + (cnaeNovo ? ' (CNAE ' + cnaeNovo + ')' : '') + ', que já traz a pontuação do CNAE atual' + pts +
+    ' e aguarda nova homologação. O lançamento do CNAE anterior foi excluído para evitar duplicidade. ' +
+    'Se a atividade ' + (cnaeAntigo || '—') + ' também foi inspecionada nesta ocasião, abra no CVS ' +
+    refDoc + ' e, em "Marque as demais atividades inspecionadas nesta visita", selecione-a e grave: ' +
+    'na importação seguinte, ela entra como lançamento próprio e volta a pontuar.';
 }
 
 // Destino da migra\u00e7\u00e3o: entre os CNAEs que a inspe\u00e7\u00e3o tem hoje, o lan\u00e7amento que
@@ -494,20 +498,38 @@ function _motivoFiscalRemovido(controle, documento, numero) {
   // certidão, a manifestação) e concordar com cada um exigiria uma tabela.
   const refDoc = doc
     ? ('o documento ' + doc + (num ? ' nº ' + num : '') + ' (inspeção ' + controle + ')')
-    : ('a inspeção CONTROLE ' + controle);
-  return 'A inspeção CONTROLE ' + controle + ' continua nesta competência, mas este fiscal não ' +
-    'consta mais entre os participantes dela no WCVS. Por isso a pontuação foi zerada e o ' +
-    'lançamento devolvido à conferência. ' +
-    'Se a participação estava correta, abra no WCVS ' + refDoc + ' e inclua o fiscal entre os ' +
-    'que realizaram a inspeção: na próxima importação ele volta a pontuar automaticamente. ' +
-    'Se ele realmente não participou, não é preciso fazer nada.';
+    : ('a inspeção de controle nº ' + controle);
+  return 'Reaberto com pontuação zerada: o fiscal deixou de constar da equipe da inspeção de controle nº ' +
+    controle + ' no CVS. Se houve participação, abra no CVS ' + refDoc + ' e inclua o fiscal na equipe: ' +
+    'a pontuação é restabelecida na importação seguinte. ' +
+    'Se não houve participação, nenhuma providência é necessária.';
 }
 
 function _motivoReaberturaConflito(descricaoConflito) {
-  return 'Este lançamento ficou incompatível com outro do mesmo dia: ' + descricaoConflito + '. ' +
-    'O conflito surgiu DEPOIS da homologação — por isso os dois lançamentos envolvidos voltaram à ' +
-    'conferência para o administrador decidir qual prevalece.';
+  return 'Reaberto por não cumulatividade surgida após a homologação: ' + descricaoConflito + '. ' +
+    'Os lançamentos envolvidos retornaram à conferência para a gerência definir qual prevalece.';
 }
+
+// Pontuação não computada por atividade não cumulativa na mesma data (v1.63.0):
+// um só modelo, com data, para a importação (regraDiaVistoriaVisa) e para a
+// revalidação do mês (revalidarCruzadoMes). A citação legal NÃO entra no texto:
+// fica em `dispositivo_legal`. "operação fiscal" é mantido de propósito
+// (RE_ZERADO_OPF em js/corrige-opf-srv.js depende da expressão).
+const _CAUSA_DIA = {
+  plt:    (d) => 'plantão fiscal registrado em ' + d,
+  escala: (d) => 'escala de plantão do fiscal em ' + d,
+  opf:    (d) => 'operação fiscal registrada em ' + d,
+  rel:    (d) => 'relatório técnico de inspeção (alta complexidade) registrado em ' + d,
+};
+const _ZERADO_DIA = {
+  plt:    (d) => `Plantão fiscal registrado em ${d}; a inspeção não é cumulativa com o plantão na mesma data.`,
+  escala: (d) => `Fiscal escalado na escala de plantão de ${d}; a inspeção não é cumulativa com o plantão na mesma data.`,
+  opf:    (d) => `Operação fiscal registrada em ${d}; a inspeção não é cumulativa com a operação fiscal na mesma data.`,
+  rel:    (d) => `Relatório técnico de inspeção (alta complexidade) registrado em ${d}; a inspeção não é cumulativa com o relatório na mesma data.`,
+};
+const ZERADO_ORIGEM_PLANTAO = 'Inspeção originada de demanda de plantão fiscal: a pontuação é computada no próprio plantão, não em separado.';
+function _causaDia(tipo, dataISO) { return _CAUSA_DIA[tipo](fmtData(dataISO)); }
+function _zeradoDia(tipo, dataISO) { return _ZERADO_DIA[tipo](fmtData(dataISO)); }
 
 function visaMesAberto(mes, ano) {
   mes = Number(mes); ano = Number(ano);
@@ -628,7 +650,7 @@ function resolverTipoVisa(tipoRaw, complexidade, dataISO) {
   // O WCVS grafava "ATUANTE" (erro); a tabela está sendo corrigida para
   // "AUTUANTE". Aceita as duas grafias para não cair no default (Vistoria).
   if (norm === 'MANIFESTACAO DO FISCAL AUTUANTE' || norm === 'MANIFESTACAO DO FISCAL ATUANTE') {
-    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do servidor autuante',
+    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do fiscal autuante',
              item_pontuacao: 8, pontos: 12, descLabel: 'Manifestação do fiscal autuante' };
   }
   if (norm === 'TERMO DE COLETA DE AMOSTRA') {
@@ -650,7 +672,7 @@ function resolverTipoVisa(tipoRaw, complexidade, dataISO) {
   if (norm === 'ANALISE DE RPA' && aposCorteNaoEntregue(dataISO)) {
     // RPA (a partir do corte) = Manifestação do fiscal autuante: 12 pts fixos,
     // na importação do CSV e no Lançamento 360. Antes do corte, cai em VIS.
-    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do servidor autuante',
+    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do fiscal autuante',
              item_pontuacao: 8, pontos: 12, descLabel: 'Análise de RPA' };
   }
   if (norm === 'ANALISE DE PAS') {
@@ -907,13 +929,13 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
               anota('excluir_360_ocorrencia', {
                 controle: m.controle, fiscal: m.fiscal_email, cnae: m.visa_cnae,
                 data: m.data, status_atual: m.status,
-                motivo: 'dia ' + dia + ' coberto por afastamento aceito (ocorrência)',
+                motivo: 'dia ' + fmtData(dia) + ' coberto por afastamento deferido (ocorrência)',
               });
               continue;
             }
             if (m.origem === 'ocorrencia' || !_ehHomologado(m)) continue;
             await reabrir(m, _motivoReaberturaConflito(
-              'o dia ' + dia + ' passou a ser coberto por um afastamento aceito (ocorrência), ' +
+              'a data ' + fmtData(dia) + ' passou a ser coberta por afastamento deferido (ocorrência), ' +
               'que não admite outros lançamentos'), {});
           }
           continue;   // dia resolvido; as demais regras não se aplicam
@@ -930,30 +952,27 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
         const escalado = escalaDatas.has(dia);
 
         // ── A: vistoria pontuando num dia que deveria zerá-la ──
-        let itemDecreto = null, causa = null, culpado = null;
-        if (plt.length)          { itemDecreto = 9;  culpado = plt[0];
-          causa = 'plantão fiscal manual no mesmo dia (Anexo VII, item 9)'; }
-        else if (escalado)       { itemDecreto = 9;
-          causa = 'fiscal escalado pela gerência para plantão fiscal no mesmo dia — escala de plantão do VISA (Anexo VII, item 9)'; }
-        else if (opf.length)     { itemDecreto = 18; culpado = opf[0];
-          causa = 'operação fiscal manual no mesmo dia (Anexo VII, item 18)'; }
-        else if (relAlta.length) { itemDecreto = 13; culpado = relAlta[0];
-          causa = 'relatório técnico de inspeção (alta complexidade) no mesmo dia (Anexo VII, item 13)'; }
+        let itemDecreto = null, tipoCausa = null, culpado = null;
+        if (plt.length)          { itemDecreto = 9;  culpado = plt[0];  tipoCausa = 'plt'; }
+        else if (escalado)       { itemDecreto = 9;  tipoCausa = 'escala'; }
+        else if (opf.length)     { itemDecreto = 18; culpado = opf[0];  tipoCausa = 'opf'; }
+        else if (relAlta.length) { itemDecreto = 13; culpado = relAlta[0]; tipoCausa = 'rel'; }
 
-        if (causa) {
+        if (tipoCausa) {
+          const causa = _zeradoDia(tipoCausa, dia);
           const pontuando = vistorias.filter(v => (Number(v.pontos) || 0) > 0);
           for (const v of pontuando) {
             await reabrir(v, _motivoReaberturaConflito(
-              'a vistoria deixou de ser cumulativa por ' + causa), zerarVistoria(v, itemDecreto, causa));
+              'a inspeção deixou de ser cumulativa por ' + _causaDia(tipoCausa, dia)), zerarVistoria(v, itemDecreto, causa));
           }
           // Decisão do gestor: reabrir os DOIS lados, para o administrador
           // escolher qual prevalece — a vistoria do WCVS ou o lançamento manual.
           if (pontuando.length && culpado && _ehHomologado(culpado)) {
             await reabrir(culpado, _motivoReaberturaConflito(
               pontuando[0].origem === 'insp360'
-                ? 'passou a existir vistoria do Lançamento manual do 360 no mesmo dia (' +
+                ? 'passou a constar inspeção do Lançamento 360 na mesma data (' +
                   (pontuando[0].controle || '—') + '), não cumulativa com este lançamento'
-                : 'passou a existir vistoria do WCVS no mesmo dia (CONTROLE ' +
+                : 'passou a constar inspeção do CVS na mesma data (controle nº ' +
                   (pontuando[0].visa_controle || '—') + '), não cumulativa com este lançamento'), {});
           }
         } else {
@@ -991,9 +1010,10 @@ async function revalidarCruzadoMes({ mes, ano, fiscalEmail, escrever, anota, onP
               x.id !== m.id && conflitamDiaInteiro(m.tipo_codigo, x.tipo_codigo));
             if (!outro) continue;
             await reabrir(m, _motivoReaberturaConflito(
-              'há outra atividade de dia inteiro (48 pontos) lançada no mesmo dia — ' +
-              (outro.tipo_nome || outro.tipo_codigo || 'plantão/operação/serviços técnicos') +
-              ' —, e elas não são cumulativas entre si (plantão × operação/serviços técnicos, ou a mesma atividade repetida)'), {});
+              'há outra atividade de jornada integral (48 pontos) na mesma data — ' +
+              (window.rotuloTipoAtividade ? window.rotuloTipoAtividade(outro.tipo_codigo, outro.tipo_nome)
+                : (outro.tipo_nome || outro.tipo_codigo || 'plantão/operação/serviços técnicos')) +
+              ' —, não cumulativa com esta'), {});
           }
         }
       } catch (e) {
@@ -1158,14 +1178,14 @@ function regraDiaVistoriaVisa({ tipoInfoA, dataISO, pontosFinalA, pontosBaseA, p
     if (estadoPontos.plantaoDatas.has(dataISO)) {
       pontosFiscal = 0;
       itemDecretoZerado = 9;
-      zeradoMotivo = `Plantão fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 9).`;
+      zeradoMotivo = _zeradoDia('plt', dataISO);
       avisa(`plantão fiscal manual em ${fmtData(dataISO)}`);
     } else if (estadoPontos.escalaDatas.has(dataISO)) {
       // Escalado pela gerência para plantão nesta data (escala do VISA), mesmo
       // sem PLT manual lançado — força o cumprimento da escala (item 9).
       pontosFiscal = 0;
       itemDecretoZerado = 9;
-      zeradoMotivo = `Fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala de plantão do VISA) — não cumulativo com vistoria (Anexo VII, item 9).`;
+      zeradoMotivo = _zeradoDia('escala', dataISO);
       avisa(`fiscal escalado pela gerência para plantão fiscal em ${fmtData(dataISO)} (escala VISA)`);
     // Operação fiscal (OPF) NÃO zera mais a vistoria (dez/2026, decisão da
     // gerência — RN-NCU-010): OPF e inspeção acumulam no mesmo dia, nos dois
@@ -1174,16 +1194,22 @@ function regraDiaVistoriaVisa({ tipoInfoA, dataISO, pontosFinalA, pontosBaseA, p
     } else if (!opfAcumulaVistoria() && estadoPontos.opfDatas && estadoPontos.opfDatas.has(dataISO)) {
       pontosFiscal = 0;
       itemDecretoZerado = 18;
-      zeradoMotivo = `Operação fiscal manual em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 18).`;
+      zeradoMotivo = _zeradoDia('opf', dataISO);
       avisa(`operação fiscal (OPF) manual em ${fmtData(dataISO)}`);
     } else if (estadoPontos.relAltaDatas.has(dataISO)) {
       pontosFiscal = 0;
       itemDecretoZerado = 13;
-      zeradoMotivo = `Relatório técnico de inspeção (alta complexidade) em ${fmtData(dataISO)} — não cumulativo com vistoria (Anexo VII, item 13).`;
+      zeradoMotivo = _zeradoDia('rel', dataISO);
       avisa(`relatório técnico de inspeção (alta) em ${fmtData(dataISO)}`);
     }
   } else if (tipoInfoA.tipo_codigo === 'REL' && tipoInfoA.item_pontuacao === 10 && dataISO) {
     estadoPontos.relAltaDatas.add(dataISO);
+  }
+  // Origem da demanda "Plantão fiscal": a vistoria já sai zerada (item 9), mas
+  // até a v1.62.0 ficava sem motivo gravado — o lançamento aparecia zerado sem
+  // explicação para o fiscal.
+  if (!zeradoMotivo && pontosFiscal === 0 && itemDecretoZerado === 9 && plantaoFiscalOS) {
+    zeradoMotivo = ZERADO_ORIGEM_PLANTAO;
   }
 
   // Item 4 do Anexo VII (alimentação alta, faixa ≥400m²/sem área — 48 pontos):
@@ -2239,7 +2265,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                   updateData.status = 'pendente';
                   updateData.motivo_pendencia = _equipeMudou
                     ? window.MOTIVO_EQUIPE_ALTERADA
-                    : 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
+                    : MOTIVO_PENDENCIA_CVS;
                   onProgress(_equipeMudou
                     ? `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: equipe alterada no WCVS depois da autorização — volta a pendente.`
                     : `⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
@@ -2287,7 +2313,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 onProgress(`🔓 CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais, liberado automaticamente (Parametrização).`, 'info');
               } else if (isTerceiro && !isTerceiroFiscalAutorizado(os, oficio, requerimentoMap, oficioMap)) {
                 statusInicial = 'pendente';
-                motivoPendencia = 'Inspeção com mais de dois fiscais sem autorização prévia (OS/Ofício não consta como autorizado)';
+                motivoPendencia = MOTIVO_PENDENCIA_CVS;
                 onProgress(`⚠️ CONTROLE ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: inspeção com mais de dois fiscais sem autorização prévia, marcado como pendente.`, 'warn');
               }
               const _duplaReducaoVisCreate = alvo.qtd_fiscais != null;
@@ -2566,9 +2592,9 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
         try {
           window.dispararNotificacaoFiscal(
             email,
-            '🔄 Lançamento em nova conferência',
-            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para uma nova conferência ` +
-            `porque algo mudou na origem ou no mesmo dia. Nada foi perdido — o ícone 🔄 em Meus Lançamentos mostra o que mudou.`
+            '🔄 Lançamento retornado à conferência',
+            `${qtd} lançamento(s) da competência ${fmtCompetencia(mes, ano)} retornaram à conferência ` +
+            `por alteração no CVS ou por atividade não cumulativa na mesma data. Os detalhes constam em Meus lançamentos.`
           );
         } catch (_) { /* notificação nunca derruba a importação */ }
       }
@@ -2649,9 +2675,9 @@ async function revalidarMesVISA({ mes, ano, onProgress, quemEmail, quemNome }) {
     if (reabertosPorFiscal.size && typeof window.dispararNotificacaoFiscal === 'function') {
       for (const [email, qtd] of reabertosPorFiscal.entries()) {
         try {
-          window.dispararNotificacaoFiscal(email, '🔄 Lançamento em nova conferência',
-            `${qtd} lançamento(s) de ${String(mes).padStart(2, '0')}/${ano} voltaram para uma nova conferência ` +
-            `por causa de outra atividade no mesmo dia. Nada foi perdido — o ícone 🔄 em Meus Lançamentos mostra o que mudou.`);
+          window.dispararNotificacaoFiscal(email, '🔄 Lançamento retornado à conferência',
+            `${qtd} lançamento(s) da competência ${fmtCompetencia(mes, ano)} retornaram à conferência ` +
+            `por atividade não cumulativa na mesma data. Os detalhes constam em Meus lançamentos.`);
         } catch (_) { /* notificação nunca derruba a revalidação */ }
       }
     }
