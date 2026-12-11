@@ -1,28 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bgm" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%"   stop-color="#1565c0"/>
-      <stop offset="100%" stop-color="#002060"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e88e5"/>
+      <stop offset="0.5" stop-color="#1565c0"/>
+      <stop offset="1" stop-color="#002060"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.12" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="note" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#4caf50"/>
+      <stop offset="0.55" stop-color="#2e7d32"/>
+      <stop offset="1" stop-color="#1b5e20"/>
+    </linearGradient>
+    <linearGradient id="noteBack" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#388e3c"/>
+      <stop offset="1" stop-color="#14501a"/>
+    </linearGradient>
+    <radialGradient id="seal" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#2e7d32"/>
+      <stop offset="1" stop-color="#103d14"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe57f"/>
+      <stop offset="0.5" stop-color="#ffc107"/>
+      <stop offset="1" stop-color="#e09600"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.30"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000c26" flood-opacity="0.45"/>
+    </filter>
+    <filter id="shadowSoft" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
   </defs>
-  <!-- full-bleed background (no rounded corners — OS applies its own mask) -->
-  <rect width="512" height="512" fill="url(#bgm)"/>
-  <!-- banknote body — pushed into safe zone (top/bottom ~10% padding = 51px) -->
-  <rect x="64" y="160" width="384" height="208" rx="22" fill="#2e7d32"/>
-  <rect x="64" y="160" width="384" height="208" rx="22" fill="none"
-        stroke="#a5d6a7" stroke-width="8"/>
-  <!-- inner oval -->
-  <ellipse cx="256" cy="264" rx="72" ry="72" fill="#1b5e20" stroke="#a5d6a7" stroke-width="5"/>
-  <!-- R$ -->
-  <text x="256" y="287" font-family="Arial Black,Arial,sans-serif" font-size="66"
-        font-weight="900" fill="#f5c518" text-anchor="middle">R$</text>
-  <!-- corner labels -->
-  <text x="92"  y="204" font-family="Arial,sans-serif" font-size="28"
-        font-weight="bold" fill="#a5d6a7">RMPF</text>
-  <text x="420" y="356" font-family="Arial,sans-serif" font-size="28"
-        font-weight="bold" fill="#a5d6a7" text-anchor="end"
-        transform="rotate(180,420,356)">RMPF</text>
-  <!-- decorative bars -->
-  <line x1="90"  y1="186" x2="90"  y2="346" stroke="#a5d6a7" stroke-width="4" opacity="0.4"/>
-  <line x1="422" y1="186" x2="422" y2="346" stroke="#a5d6a7" stroke-width="4" opacity="0.4"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <g filter="url(#shadow)" transform="translate(256 250) rotate(-12) scale(0.82) translate(-267 -271)">
+      <g transform="translate(22 30)"><rect x="56" y="146" width="400" height="220" rx="24" fill="#0f3d13"/></g>
+      <g transform="translate(11 15)"><rect x="56" y="146" width="400" height="220" rx="24" fill="url(#noteBack)"/><rect x="70" y="160" width="372" height="192" rx="14" fill="none" stroke="#a5d6a7" stroke-width="4" opacity="0.5"/></g>
+      <rect x="56" y="146" width="400" height="220" rx="24" fill="#e8f5e9" opacity="0.9" transform="translate(7.3 10.0)"/>
+      <rect x="56" y="146" width="400" height="220" rx="24" fill="#e8f5e9" opacity="0.9" transform="translate(3.7 5.0)"/>
+      <rect x="56" y="146" width="400" height="220" rx="24" fill="url(#note)"/>
+      <rect x="70" y="160" width="372" height="192" rx="14" fill="none" stroke="#c8e6c9" stroke-width="5" opacity="0.85"/>
+      <!-- guilhoché discreto -->
+      <ellipse cx="256" cy="256" rx="128" ry="80" fill="none" stroke="#a5d6a7" stroke-width="3" opacity="0.30"/>
+      <ellipse cx="256" cy="256" rx="152" ry="92" fill="none" stroke="#a5d6a7" stroke-width="2" opacity="0.20"/>
+      <!-- selo central com R$ -->
+      <circle cx="256" cy="256" r="74" fill="url(#seal)" stroke="#c8e6c9" stroke-width="6"/>
+      <path d="M212.4 283.6H226.3V266.7H231.1L240.1 283.6H255.2L244.8 264.5C250.2 261.9 253.5 256.9 253.5 249.8C253.5 238.9 245.9 232.4 234.4 232.4H212.4ZM226.3 255.9V243.5H231.1C236.1 243.5 239 245.4 239 249.8C239 254.2 236.1 255.9 231.1 255.9ZM276.7 290H280.9V284.2C292.6 283.6 299.6 278.1 299.6 268.5C299.6 260.7 294.9 255.2 283.6 252.8L280.9 252.2V243.3C283.9 243.8 285.4 245.7 285.6 248.4H298.9C298.9 239 292 232.5 280.9 231.8V226H276.7V231.8C265.6 232.5 258 238.8 258 248C258 256 263.6 260.5 272.6 262.4L276.7 263.3V272.7C272.5 272.2 270.1 269.7 269.9 265.6H256.7C256.8 277.8 264.6 283.6 276.7 284.2ZM280.9 272.6V264.3C284.2 265.4 285.5 266.7 285.5 268.5C285.5 270.6 283.9 272.1 280.9 272.6ZM276.7 251.2C273.8 250.3 272.5 249 272.5 247C272.5 245.1 273.8 243.7 276.7 243.3Z" fill="url(#gold)"/>
+      <!-- legendas RMPF nos cantos (dentro da cédula) -->
+      <path d="M86.2 197H91.4V189.4H94.2L98.2 197H104L99.4 188.6C101.8 187.5 103.2 185.4 103.2 182.3C103.2 177.8 100.1 175 95.2 175H86.2ZM91.4 185.3V179.2H94.1C96.5 179.2 97.8 180.3 97.8 182.3C97.8 184.4 96.5 185.3 94.1 185.3ZM106.3 197H111.6V187.5C111.6 185.9 111.4 182.4 111.4 179.5C112.1 182.6 113 185.9 113.5 187.5L116.7 197H121.1L124.2 187.5C124.7 185.8 125.7 182.4 126.4 179.3C126.3 182.2 126.2 185.9 126.2 187.5V197H131.4V175H123.3L120.5 183.6C120.1 185.1 119.4 188.2 118.9 190.9C118.4 188.2 117.7 185.1 117.3 183.6L114.5 175H106.3ZM135 197H140.2V190.1H143.9C148.9 190.1 152 187.1 152 182.6C152 178.1 149 175 144 175H135ZM140.2 186V179.2H142.9C145.4 179.2 146.6 180.5 146.6 182.6C146.6 184.6 145.4 186 142.9 186ZM154.9 197H160.1V189H168.9V184.8H160.1V179.3H169.8V175H154.9Z" fill="#c8e6c9"/>
+      <path d="M342.2 337H347.4V329.4H350.2L354.2 337H360L355.4 328.6C357.8 327.5 359.2 325.4 359.2 322.3C359.2 317.8 356.1 315 351.2 315H342.2ZM347.4 325.3V319.2H350.1C352.5 319.2 353.8 320.3 353.8 322.3C353.8 324.4 352.5 325.3 350.1 325.3ZM362.3 337H367.6V327.5C367.6 325.9 367.4 322.4 367.4 319.5C368.1 322.6 369 325.9 369.5 327.5L372.7 337H377.1L380.2 327.5C380.7 325.8 381.7 322.4 382.4 319.3C382.3 322.2 382.2 325.9 382.2 327.5V337H387.4V315H379.3L376.5 323.6C376.1 325.1 375.4 328.2 374.9 330.9C374.4 328.2 373.7 325.1 373.3 323.6L370.5 315H362.3ZM391 337H396.2V330.1H399.9C404.9 330.1 408 327.1 408 322.6C408 318.1 405 315 400 315H391ZM396.2 326V319.2H398.9C401.4 319.2 402.6 320.5 402.6 322.6C402.6 324.6 401.4 326 398.9 326ZM410.9 337H416.1V329H424.9V324.8H416.1V319.3H425.8V315H410.9Z" fill="#c8e6c9" transform="rotate(180 384 326)"/>
+      <rect x="56" y="146" width="400" height="220" rx="24" fill="url(#gloss)"/>
+  </g>
 </svg>
