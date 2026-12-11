@@ -122,6 +122,16 @@
       font-size: .9rem;
     }
     .adm-aut-linha.zero { background: transparent; color: var(--cinzaT); border-left-color: var(--cinzaL); }
+    /* Autorização de 3º fiscal pendente: emoji não aceita cor, então a
+       ampulheta vai dentro de um círculo vermelho (celular e computador). */
+    .st-aut {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.75em; height: 1.75em; border-radius: 50%;
+      background: var(--vermP); box-shadow: 0 0 0 2px var(--verm);
+    }
+    .admin-legenda .st-aut { width: 1.45em; height: 1.45em; font-size: .85em; }
+    /* Coluna "Pendentes" do computador: ícone de situação + quantidade. */
+    .pend-situacao { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     /* Mini-resumo de fiscais — visível apenas em mobile */
     .admin-mini-resumo { display: none; }
     @media (max-width: 600px) {
@@ -162,13 +172,6 @@
       .admin-mini-resumo tbody td.td-num { text-align: right; font-variant-numeric: tabular-nums; }
       .admin-mini-resumo tbody td.td-status { text-align: center; font-size: 1rem; }
       .admin-mini-resumo tbody tr:last-child td { border-bottom: none; }
-      /* Autorização de 3º fiscal pendente: emoji não aceita cor, então a
-         ampulheta vai dentro de um círculo vermelho. */
-      .st-aut {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 1.75em; height: 1.75em; border-radius: 50%;
-        background: var(--vermP); box-shadow: 0 0 0 2px var(--verm);
-      }
       .mini-resumo-legenda { margin-top: .45rem; font-size: .72rem; color: var(--cinzaT); }
       .mini-resumo-legenda .st-aut { width: 1.45em; height: 1.45em; font-size: .85em; }
       .mini-resumo-link {
@@ -453,7 +456,7 @@
             </tbody>
           </table>
         </div>
-        <div class="admin-legenda"><span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
+        <div class="admin-legenda">✅ Homologado · ⏳ Aguardando homologação · <span class="st-aut">⏳</span> Autorização de 3º fiscal pendente · ⚠️ Possui lançamento devolvido · <span class="nome-abaixo200">Nome</span> Abaixo de 200% (do último dia do mês até o fechamento)</div>
       </div>
     </div>
 
@@ -970,6 +973,22 @@
     return `conferencia.html?fiscal=${encodeURIComponent(f.email || f.id)}&mes=${mes}&ano=${ano}`;
   }
 
+  // Ícone de situação do fiscal — o mesmo no celular (Visão Geral) e no
+  // computador (coluna "Pendentes" do Resumo por Fiscal). Autorização de 3º
+  // fiscal pendente vem primeiro: é a única situação que espera uma ação do
+  // gestor antes mesmo da homologação.
+  function situacaoFiscalIcone(manuais) {
+    const ic = (txt, titulo, classe = '') =>
+      `<span${classe ? ` class="${classe}"` : ''} title="${titulo}" aria-label="${titulo}">${txt}</span>`;
+    if (manuais.some(m => m.status === 'pendente'))
+      return ic('⏳', 'Autorização de 3º fiscal pendente', 'st-aut');
+    if (manuais.some(m => m.status === 'recusado'))
+      return ic('⚠️', 'Possui lançamento devolvido');
+    if (manuais.some(m => m.status === 'enviado'))
+      return ic('⏳', 'Aguardando homologação');
+    return manuais.length ? ic('✅', 'Homologado') : '—';
+  }
+
   async function loadAdmin() {
     const mes = Number(document.getElementById('admin-sel-mes').value);
     const ano = Number(document.getElementById('admin-sel-ano').value);
@@ -1035,7 +1054,7 @@
           <td data-label="PN" class="td-num">${formatPontos(result.pn)}</td>
           <td data-label="PV" class="td-num">${formatPontos(result.pv)}</td>
           <td data-label="Apuração" class="td-num fw-bold ${apurClasse(result.apuracao)}">${result.apuracao}%</td>
-          <td data-label="Pendentes" class="td-num">${pendentes > 0 ? `<span class="badge badge-pendente">${pendentes}</span>` : '—'}</td>
+          <td data-label="Pendentes" class="td-num"><span class="pend-situacao">${situacaoFiscalIcone(manuais)}${pendentes > 0 ? ` <span class="badge badge-pendente">${pendentes}</span>` : ''}</span></td>
           <td data-label="Ações" class="nao-imprimir">
             <a href="${linkConferencia(f, mes, ano)}" class="btn btn-outline btn-sm">Conferir</a>
           </td>
@@ -1046,14 +1065,7 @@
         const manuais   = todosManuais.filter(m => m.fiscal_email === f.email || m.fiscal_email === f.id);
         const result    = calcular([], manuais, 0);
         const ptosReq   = window.resumoPontosAguardando(manuais).enviados;
-        const temRecusado  = manuais.some(m => m.status === 'recusado');
-        const temPendente  = manuais.some(m => m.status === 'enviado' || m.status === 'pendente');
-        // Autorização de 3º fiscal pendente vem primeiro: é a única situação
-        // que espera uma ação do gestor antes mesmo da homologação.
-        const temAutorizacao = manuais.some(m => m.status === 'pendente');
-        const statusIcon   = temAutorizacao
-          ? '<span class="st-aut" title="Autorização de 3º fiscal pendente" aria-label="Autorização de 3º fiscal pendente">⏳</span>'
-          : temRecusado ? '<span title="Possui lançamento devolvido">⚠️</span>' : temPendente ? '⏳' : manuais.length ? '✅' : '—';
+        const statusIcon = situacaoFiscalIcone(manuais);
         return `<tr${classeAbaixo200(f, result)}>
           <td><a href="${linkConferencia(f, mes, ano)}" class="mini-resumo-link" title="Conferir">${escHtml(nomeAbrev(f.nome || f.id))}</a></td>
           <td class="td-num">${ptosReq > 0 ? formatPontos(ptosReq) : '—'}</td>
