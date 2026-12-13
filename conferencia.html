@@ -55,6 +55,16 @@
         to   { outline: 3px solid transparent; outline-offset: 2px; }
       }
     }
+    /* "Homologar todos os fiscais": bloco próprio abaixo da barra de filtros */
+    .hom-geral-wrap {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 12px; margin: -6px 0 18px;
+    }
+    .hom-geral-desc { font-size: .8rem; color: var(--cinzaT, #6b7280); }
+    @media (max-width: 768px) {
+      .hom-geral-wrap { flex-direction: column; align-items: stretch; gap: 8px; margin: 16px 0 22px; }
+      .hom-geral-wrap .btn { width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -88,10 +98,16 @@
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
       <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
-      <!-- Homologar todos os fiscais (extensão do RN-CNF-011): só Administrador.
-           Faz, fiscal por fiscal, o mesmo que o "Homologar em lote" do cartão
-           de lançamentos, na competência selecionada. Pede confirmação. -->
-      <button class="btn btn-outline btn-sm nao-imprimir" id="btn-hom-todos-geral" style="display:none"
+    </div>
+
+    <!-- Homologar todos os fiscais (RN-CNF-012): só Administrador e só enquanto
+         nenhum fiscal está selecionado (atualizarBotaoHomGeral). Fica fora da
+         barra de filtros, longe do "Consultar", para não ser tocado por engano.
+         Faz, fiscal por fiscal, o mesmo que o "Homologar em lote" do cartão
+         de lançamentos, na competência selecionada. Pede confirmação. -->
+    <div class="hom-geral-wrap nao-imprimir" id="hom-geral-wrap" style="display:none">
+      <span class="hom-geral-desc">Sem fiscal selecionado: homologa os lançamentos em aberto de todos os fiscais na competência acima.</span>
+      <button class="btn btn-outline btn-sm" id="btn-hom-todos-geral"
               title="Homologa de uma vez os lançamentos aguardando homologação de TODOS os fiscais na competência selecionada (pede confirmação)">✓ Homologar todos os fiscais</button>
     </div>
 
@@ -1657,6 +1673,17 @@
 
   document.getElementById('btn-hom-todos-geral').addEventListener('click', homologarTodosGeral);
 
+  // O botão geral só aparece para o Administrador, com a lista de fiscais
+  // carregada e NENHUM fiscal selecionado: com um fiscal aberto, a ação é o
+  // "Homologar em lote" do cartão de lançamentos.
+  let _fiscaisCarregados = false;
+  function atualizarBotaoHomGeral() {
+    const visivel = _perfil === 'Administrador' && _fiscaisCarregados &&
+      !document.getElementById('sel-fiscal').value;
+    document.getElementById('hom-geral-wrap').style.display = visivel ? '' : 'none';
+  }
+  document.getElementById('sel-fiscal').addEventListener('change', atualizarBotaoHomGeral);
+
   // ── Modal "Dados do regulado" (abre ao clicar na Descrição) ──
   function abrirRegulado(id) {
     const m = _manuais.find(x => x.id === id);
@@ -1720,9 +1747,7 @@
     } else {
       try {
         await loadFiscais();
-        if (user.perfil === 'Administrador') {
-          document.getElementById('btn-hom-todos-geral').style.display = '';
-        }
+        _fiscaisCarregados = true;
       } catch (e) {
         console.warn('[Conferencia] Falha ao carregar fiscais:', e);
         document.getElementById('alert-area').innerHTML = alerta('warn', 'Não foi possível carregar a lista de fiscais. Recarregue a página.');
@@ -1733,6 +1758,7 @@
     // before the async db_getProximaCompetencia call that follows.
     const params = new URLSearchParams(location.search);
     if (params.get('fiscal')) document.getElementById('sel-fiscal').value = params.get('fiscal');
+    atualizarBotaoHomGeral();
 
     // Autocorreção só para frente da competência ativa (js/fechamento.js) ANTES
     // das importações automáticas, que gravam só na competência ativa: se todos
