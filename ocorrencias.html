@@ -481,6 +481,15 @@
         return;
       }
       document.getElementById('modal-rev').style.display = 'none';
+      if (o && window.db_registrarAcao) {
+        const _c = String(o.data_inicio || '').split('-');
+        window.db_registrarAcao('deferir_ocorrencia', {
+          fiscal_email: o.fiscal_email, fiscal_nome: o.fiscal_nome || o.fiscal_email,
+          mes: _c[1], ano: _c[0],
+          referencia: `${TIPO_LABELS[o.tipo] || o.tipo} ${fmtData(o.data_inicio)}${o.data_fim && o.data_fim !== o.data_inicio ? ' a ' + fmtData(o.data_fim) : ''}`,
+          detalhe: obs,
+        });
+      }
       document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>deferida</strong>.');
       loadOcorrencias();
       return;
@@ -489,6 +498,15 @@
     // status === 'recusado'
     try {
       await db_updateOcorrencia(id, { status, obs_admin: obs || null });
+      if (o && window.db_registrarAcao) {
+        const _c = String(o.data_inicio || '').split('-');
+        window.db_registrarAcao('indeferir_ocorrencia', {
+          fiscal_email: o.fiscal_email, fiscal_nome: o.fiscal_nome || o.fiscal_email,
+          mes: _c[1], ano: _c[0],
+          referencia: `${TIPO_LABELS[o.tipo] || o.tipo} ${fmtData(o.data_inicio)}${o.data_fim && o.data_fim !== o.data_inicio ? ' a ' + fmtData(o.data_fim) : ''}`,
+          detalhe: obs,
+        });
+      }
       document.getElementById('modal-rev').style.display = 'none';
       document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>indeferida</strong>; o fiscal será notificado.');
       loadOcorrencias();
