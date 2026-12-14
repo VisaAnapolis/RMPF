@@ -965,8 +965,10 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   color: rgba(255,255,255,.75);
   text-align: center;
   font-size: .78rem;
-  padding: 8px 16px;
+  line-height: 1.4;
+  padding: 10px 16px;
   letter-spacing: .02em;
+  align-self: end;
 }
 .app-footer a {
   color: rgba(255,255,255,.9);
@@ -1093,9 +1095,12 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
+  /* O menu lateral é fixo (fora da grade) no celular: o conteúdo ocupa a
+     linha 2, que estica, e o rodapé a linha 3, que fica com a altura do
+     próprio texto. Com "auto 1fr" o rodapé esticava nas páginas curtas. */
   .app-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: var(--header-h) auto 1fr;
+    grid-template-rows: var(--header-h) 1fr auto;
   }
   .app-sidebar {
     display: none;
