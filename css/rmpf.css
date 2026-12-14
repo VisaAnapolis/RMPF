@@ -940,7 +940,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 /* ── Footer ── */
 .app-footer {
   grid-column: 1 / -1;
-  background: var(--verde);
+  background: var(--cabecalho);
   color: rgba(255,255,255,.75);
   text-align: center;
   font-size: .78rem;
