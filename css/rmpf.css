@@ -68,6 +68,26 @@ input, select, textarea { font-family: var(--font); }
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: .5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Ícone oficial do app (maço de notas) ao lado do nome */
+.app-header .logo-ico {
+  width: 1.8em;
+  height: 1.8em;
+  padding: 2px;
+  background: rgba(255,255,255,.92);
+  border-radius: 22%;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  flex-shrink: 0;
+  display: block;
+}
+.inline-ico {
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 22%;
+  vertical-align: -0.2em;
 }
 .app-header .logo-sub {
   font-size: .75rem;
@@ -643,6 +663,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   text-align: center;
 }
 .login-logo { font-size: 3rem; margin-bottom: 8px; }
+.login-logo img { width: 84px; height: 84px; display: inline-block; border-radius: 22%; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
 .login-title {
   font-size: 1.4rem;
   font-weight: 700;
