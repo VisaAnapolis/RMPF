@@ -212,6 +212,10 @@ async function fecharCompetenciaFiscal(fiscal, mes, ano, opts = {}) {
     fechado_por:      usuario.email || '',
     fechado_por_nome: usuario.nome || usuario.email || '',
   });
+  if (window.db_registrarAcao) window.db_registrarAcao('fechar', {
+    fiscal_email: email, fiscal_nome: fiscal.nome || email, mes, ano,
+    detalhe: opts.obs || '',
+  });
   return { status: 'fechado', result, pend };
 }
 
@@ -231,6 +235,11 @@ async function reabrirCompetenciaFiscal(fiscal, mes, ano) {
     .filter(m => m.status === 'fechado')
     .map(m => window.db_updateManual(m.id, { status: 'aceito' })));
   await window.db_deleteFechamento(email, mes, ano);
+  // O fechamento é apagado na reabertura: o registro guarda quem tinha fechado.
+  if (window.db_registrarAcao) window.db_registrarAcao('reabrir', {
+    fiscal_email: email, fiscal_nome: rec.fiscal_nome || (fiscal && fiscal.nome) || email, mes, ano,
+    detalhe: (rec.fechado_por_nome || rec.fechado_por) ? `fechada por ${rec.fechado_por_nome || rec.fechado_por}` : '',
+  });
   return { status: 'reaberto' };
 }
 

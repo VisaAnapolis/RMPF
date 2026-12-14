@@ -48,6 +48,78 @@ async function updateManual(id, data) {
   });
 }
 
+// ── Registro de ações gerenciais (rmpf_logs_acoes) ─────────────────────────
+// Uma linha por ação de gestão: homologar, devolver, devolver à fila,
+// autorizar 3º fiscal, deferir/indeferir ocorrência, fechar e reabrir
+// competência. Só INCLUSÃO (as rules negam alterar/apagar) e só o Master lê —
+// a consulta fica na Administração do VISA (aba Acessos RMPF); nada é exibido
+// no RMPF. Best-effort: falha aqui nunca desfaz nem trava a ação. O autor é
+// sempre a sessão (window.currentUser); sem sessão (testes, robôs) não grava.
+// Rules: bloco rmpf_logs_acoes em VISA/firestore.rules (deploy MANUAL).
+//   dados: { fiscal_email, fiscal_nome, mes, ano, referencia, detalhe, qtd, automatica }
+async function registrarAcaoGerencial(acao, dados) {
+  try {
+    const u = window.currentUser || {};
+    const email = String(u.email || '').toLowerCase().trim();
+    if (!email || !acao) return;
+    const d = dados || {};
+    const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+    await window.db.collection('rmpf_logs_acoes').add({
+      email,
+      nome:         txt(u.nome, 120),
+      perfil:       txt(u.perfil, 40),
+      acao:         txt(acao, 40),
+      fiscal_email: txt(d.fiscal_email, 200).toLowerCase(),
+      fiscal_nome:  txt(d.fiscal_nome, 300),
+      mes:          Number(d.mes) || null,
+      ano:          Number(d.ano) || null,
+      referencia:   txt(d.referencia, 200),
+      detalhe:      txt(d.detalhe, 500),
+      qtd:          Number(d.qtd) || 1,
+      automatica:   d.automatica === true,
+      versao:       (typeof window.APP_VERSION === 'string' && window.APP_VERSION) || '',
+      timestamp:    firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    console.warn('[Ações gerenciais] registro não gravado:', e && e.message);
+  }
+}
+
+// Traduz uma decisão da Conferência (itens de decidirManuais + o estado lido
+// na transação) em UMA linha do registro — a decisão é do documento, então os
+// lançamentos de todos os fiscais/CNAEs dele entram juntos (qtd).
+function _acaoDaDecisao(lista, antes) {
+  const p0 = (lista[0] && lista[0].patch) || {};
+  const a0 = antes[0] || {};
+  const st = p0.status;
+  let acao = 'decidir', detalhe = st ? `situação: ${st}` : '';
+  if (st === 'aceito') {
+    acao = 'homologar';
+    const pts = lista.reduce((t, i) => t + (Number(i.patch && i.patch.pontos_homologado) || 0), 0);
+    detalhe = `${pts} ponto(s)` + (a0.status === 'pendente' ? ' — com autorização do 3º fiscal' : '');
+  } else if (st === 'recusado') {
+    acao = 'devolver';
+    detalhe = p0.motivo_recusa || '';
+  } else if (st === 'enviado' && p0.terceiro_autorizado === true) {
+    acao = 'autorizar_terceiro';
+    detalhe = p0.terceiro_liberacao === 'lote' ? 'liberação em lote' : '';
+  } else if (st === 'enviado') {
+    acao = 'devolver_fila';
+    detalhe = a0.status ? `estava: ${a0.status}` : '';
+  }
+  const nomes = [...new Set(antes.map(a => a && (a.fiscal_nome || a.fiscal_email)).filter(Boolean))];
+  const emails = [...new Set(antes.map(a => a && a.fiscal_email).filter(Boolean))];
+  return [acao, {
+    fiscal_email: emails.length === 1 ? emails[0] : '',
+    fiscal_nome:  nomes.join(', '),
+    mes: a0.mes, ano: a0.ano,
+    referencia: [a0.controle || a0.visa_controle, a0.documento].filter(Boolean).join(' · '),
+    detalhe,
+    qtd: lista.length,
+    automatica: p0.terceiro_liberacao === 'automatica',
+  }];
+}
+
 // Decisão do gestor (Conferência) gravada em TRANSAÇÃO, conferindo antes que
 // cada lançamento ainda está como o gestor o viu na tela: mesmo status e mesma
 // `revisao_fiscal` (o fiscal pode editar o lançamento até a decisão — manual
@@ -60,10 +132,12 @@ async function decidirManuais(itens) {
   const lista = Array.isArray(itens) ? itens : [];
   if (!lista.length) return;
   const ts = firebase.firestore.FieldValue.serverTimestamp();
+  let antes = [];   // estado lido na transação — base do registro da ação
   await window.db.runTransaction(async tx => {
     const refs = lista.map(i => window.db.collection('manuais').doc(i.id));
     const snaps = [];
     for (const r of refs) snaps.push(await tx.get(r));
+    antes = snaps.map(s => (s.exists ? s.data() : {}));
     snaps.forEach((snap, k) => {
       const esp = lista[k].esperado || {};
       const atual = snap.exists ? snap.data() : null;
@@ -82,6 +156,8 @@ async function decidirManuais(itens) {
     });
     refs.forEach((r, k) => tx.update(r, { ...lista[k].patch, updated_at: ts }));
   });
+  // Só depois de gravada a decisão; sem await — o registro não atrasa a tela.
+  try { registrarAcaoGerencial(..._acaoDaDecisao(lista, antes)); } catch (_) {}
 }
 
 // Apaga do Storage o arquivo de anexo de lançamentos JÁ EXCLUÍDOS, se nenhum
@@ -1663,6 +1739,7 @@ window.db_getManuaisRecusados = getManuaisRecusados;
 window.db_createManual        = createManual;
 window.db_updateManual        = updateManual;
 window.db_decidirManuais      = decidirManuais;
+window.db_registrarAcao       = registrarAcaoGerencial;
 window.db_deleteManual        = deleteManual;
 window.db_deleteLancamentosDia = deleteLancamentosDia;
 window.db_deleteManuaisTodosMes = deleteManuaisTodosMes;
