@@ -79,6 +79,21 @@
     <div id="alert-area"></div>
     <div id="alert-competencia"></div>
 
+    <!-- Homologar todos os fiscais (extensão do RN-CNF-011): só Administrador.
+         Faixa própria no topo, longe do seletor de fiscal, para não ser
+         confundida com uma ação sobre o fiscal escolhido. Visível desde a
+         abertura da página, sem depender da seleção de fiscal. Faz, fiscal
+         por fiscal, o mesmo que o "Homologar em lote" do cartão de
+         lançamentos, na competência selecionada abaixo. Pede confirmação. -->
+    <div class="hom-geral-box nao-imprimir" id="hom-geral-box" style="display:none">
+      <div class="hom-geral-txt">
+        <strong>👥 Homologação geral</strong>
+        <span>Todos os fiscais &middot; competência <b id="hom-geral-comp">—</b></span>
+      </div>
+      <button class="btn btn-outline btn-sm" id="btn-hom-todos-geral"
+              title="Homologa de uma vez os lançamentos aguardando homologação de TODOS os fiscais na competência indicada (pede confirmação)">✓ Homologar todos os fiscais</button>
+    </div>
+
     <div class="comp-selector">
       <label>Fiscal:</label>
       <select class="form-control" id="sel-fiscal" style="max-width:200px">
@@ -88,11 +103,6 @@
       <select class="form-control" id="sel-mes" style="max-width:140px"></select>
       <select class="form-control" id="sel-ano" style="max-width:90px"></select>
       <button class="btn btn-outline btn-sm" id="btn-carregar">Consultar</button>
-      <!-- Homologar todos os fiscais (extensão do RN-CNF-011): só Administrador.
-           Faz, fiscal por fiscal, o mesmo que o "Homologar em lote" do cartão
-           de lançamentos, na competência selecionada. Pede confirmação. -->
-      <button class="btn btn-outline btn-sm nao-imprimir" id="btn-hom-todos-geral" style="display:none"
-              title="Homologa de uma vez os lançamentos aguardando homologação de TODOS os fiscais na competência selecionada (pede confirmação)">✓ Homologar todos os fiscais</button>
     </div>
 
     <!-- Metric summary -->
@@ -1721,7 +1731,7 @@
       try {
         await loadFiscais();
         if (user.perfil === 'Administrador') {
-          document.getElementById('btn-hom-todos-geral').style.display = '';
+          document.getElementById('hom-geral-box').style.display = '';
         }
       } catch (e) {
         console.warn('[Conferencia] Falha ao carregar fiscais:', e);
@@ -1780,6 +1790,17 @@
     // Apply mes/ano from URL params (override competencia defaults if present)
     if (params.get('mes'))    document.getElementById('sel-mes').value    = params.get('mes');
     if (params.get('ano'))    document.getElementById('sel-ano').value    = params.get('ano');
+
+    // Faixa "Homologação geral": mostra a competência a que o botão se aplica
+    // e acompanha as trocas de mês/ano no seletor.
+    const _atualizaCompGeral = () => {
+      const sm = document.getElementById('sel-mes');
+      document.getElementById('hom-geral-comp').textContent =
+        `${(sm.selectedOptions[0] || {}).textContent || sm.value}/${document.getElementById('sel-ano').value}`;
+    };
+    document.getElementById('sel-mes').addEventListener('change', _atualizaCompGeral);
+    document.getElementById('sel-ano').addEventListener('change', _atualizaCompGeral);
+    _atualizaCompGeral();
     if (params.get('fiscal')) loadConferencia();
   });
 </script>

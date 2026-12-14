@@ -623,6 +623,27 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 .comp-selector label { font-weight: 600; font-size: .85rem; }
 .comp-selector select { max-width: 140px; }
 
+/* ── Conferência: faixa "Homologação geral" (todos os fiscais) ── */
+.hom-geral-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-left: 4px solid #f9a825;
+  border-radius: var(--radius);
+}
+.hom-geral-box .hom-geral-txt { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+.hom-geral-box .hom-geral-txt span { color: var(--cinzaT); }
+@media (max-width: 600px) {
+  .hom-geral-box { flex-direction: column; align-items: stretch; }
+  .hom-geral-box .btn { width: 100%; }
+}
+
 /* ── Calc box ── */
 .calc-box {
   background: var(--cinzaB);
