@@ -34,7 +34,8 @@ Object.defineProperty(global, 'navigator', { configurable: true, get: () => ({ u
 
 vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'js/acesso-log.js'), 'utf8'), { filename: 'js/acesso-log.js' });
 
-const FISCAL = { email: 'Ana@Teste', nome: 'Ana Alves', grupo: 'Fiscal' };
+// Grupo VISA Administrador + Perfil RMPF Fiscal: o log registra o papel do RMPF.
+const FISCAL = { email: 'Ana@Teste', nome: 'Ana Alves', grupo: 'Administrador', perfil: 'Fiscal' };
 let db;
 beforeEach(() => { db = new fake.FakeFirestore(); _sessao = new Map(); _ua = UA_WIN; });
 
@@ -49,7 +50,9 @@ test('1ª página da sessão grava página + sessão; as seguintes só página',
   const s = sess[0];
   assert.equal(s.email, 'ana@teste');          // normalizado (rules: == token.email)
   assert.equal(s.nome, 'Ana Alves');
-  assert.equal(s.grupo, 'Fiscal');
+  assert.equal(s.grupo, 'Administrador');
+  assert.equal(s.perfil, 'Fiscal');
+  assert.equal(pags[0].perfil, 'Fiscal');
   assert.equal(s.pageLast, 'dashboard.html');
   assert.equal(s.appVersion, '9.9.9');
   assert.equal(s.sistemaOperacional, 'Windows');

@@ -104,12 +104,17 @@
       var pagina = opts.pagina || paginaAtual();
       var versao = (typeof window.APP_VERSION === 'string' && window.APP_VERSION) || '';
       var grupo = (usuario && usuario.grupo) || '';
+      // Papel NO RMPF (campo `perfil` do cadastro) — é o que a aba "Acessos
+      // RMPF" exibe. `grupo` é o Grupo VISA, independente: quem é Administrador
+      // no VISA e Fiscal aqui saía como "Administrador" no log (até 14/12/2026).
+      var perfil = (usuario && usuario.perfil) || '';
       var gravacoes = [];
 
       gravacoes.push(db.collection('rmpf_logs_paginas').add({
         email: email,
         pagina: pagina,
         grupo: grupo,
+        perfil: perfil,
         versao: versao,
         dispositivo: d.dispositivo,
         tipoDispositivo: d.tipoDispositivo,
@@ -125,6 +130,7 @@
           email: email,
           nome: (usuario && usuario.nome) || '',
           grupo: grupo,
+          perfil: perfil,
           timestamp: ts,
           sistemaOperacional: d.sistemaOperacional,
           navegador: d.navegador,
