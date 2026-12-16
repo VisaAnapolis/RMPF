@@ -435,7 +435,7 @@ test('Conferência: duplicidade CVS × 360 pela mesma inspeção', () => {
 });
 
 // Visitas a partir da data de corte (DATA_CORTE_NAO_ENTREGUE): documento não
-// entregue pontua como entregue (com extras) e Análise de RPA vira Manifestação (MAN).
+// entregue pontua como entregue (com extras) e Análise de RPA vira o tipo próprio RPA (48 pts).
 const CASOS_DEZ = [
   { ctrl: 3001, data: '03.12.2026', cnae: '1111-1/01', fiscais: [A], codigo: 'R9', tipo: 'TERMO DE INTIMAÇÃO',
     entregue: false, extras: ['2222-2/02'] },
@@ -444,7 +444,7 @@ const CASOS_DEZ = [
     entregue: false },
 ];
 
-test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = Manifestação (CVS = 360)', async () => {
+test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = Análise de RPA 48 pts (CVS = 360)', async () => {
   assert.equal(window.DATA_CORTE_NAO_ENTREGUE <= '2026-12-03', true, 'casos do teste depois do corte');
   const db = new fake.FakeFirestore();
   window.db = db;
@@ -475,10 +475,12 @@ test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = Man
   assert.deepEqual(importados.filter(d => d.visa_controle === '3001')
     .map(d => [d.visa_cnae, d.pontos, d.doc_nao_entregue]).sort(),
     [['1111-1/01', 12, true], ['2222-2/02', 6, true]]);
-  // RPA a partir do corte = Manifestação (12 pts fixos), sem marca de entrega.
+  // RPA a partir do corte = tipo próprio (48 pts fixos, item 17), sem marca de entrega.
   const rpa = importados.find(d => d.visa_controle === '3002');
-  assert.equal(rpa.tipo_codigo, 'MAN');
-  assert.equal(rpa.pontos, 12);
+  assert.equal(rpa.tipo_codigo, 'RPA');
+  assert.equal(rpa.tipo_nome, 'Análise de RPA');
+  assert.equal(rpa.pontos, 48);
+  assert.match(rpa.dispositivo_legal, /^Item 17 do Anexo VII/);
   assert.equal(rpa.doc_nao_entregue ?? null, null);
   // Auditoria de Divergências (Parametrização = mesma importação em simulação):
   // um RPA gravado pela v1.48.0 como PAS (ARQ) aparece como alterado na origem.
@@ -491,20 +493,41 @@ test('a partir do corte: não entregue pontua com extras, marca 📭 e RPA = Man
   const audRpa = aud.relatorio.find(it => String(it.controle) === '3002');
   assert.ok(audRpa, 'auditoria aponta o RPA gravado como PAS');
   assert.match(audRpa.acao, /^reabrir/);
-  assert.deepEqual(audRpa.diff.filter(d => d.campo === 'tipo_codigo').map(d => [d.de, d.para]), [['ARQ', 'MAN']]);
+  assert.deepEqual(audRpa.diff.filter(d => d.campo === 'tipo_codigo').map(d => [d.de, d.para]), [['ARQ', 'RPA']]);
   assert.equal(db._col('manuais').get(rpa.id).tipo_codigo, 'ARQ', 'simulação não grava');
+  // Gravado pela regra anterior como Manifestação (MAN, 12 pts):
+  //   • homologado → a reimportação preserva (não reabre nem muda o tipo);
+  //   • não homologado → a reimportação troca para RPA com 48 pts.
+  const comoMan = { tipo_id: 5, tipo_codigo: 'MAN', item_pontuacao: 8, pontos: 12,
+    tipo_nome: 'Manifestação do fiscal autuante' };
+  db._col('manuais').set(rpa.id, { ...rpa, ...comoMan, status: 'aceito', pontos_homologado: 12 });
+  await importarInspecoesVISA({
+    fiscalEmail: null, mes: 12, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso,
+  });
+  const homol = db._col('manuais').get(rpa.id);
+  assert.deepEqual([homol.status, homol.tipo_codigo, homol.pontos, homol.pontos_homologado, homol.reaberto_tipo ?? null],
+    ['aceito', 'MAN', 12, 12, null], 'homologado como Manifestação fica como está');
+  db._col('manuais').set(rpa.id, { ...rpa, ...comoMan, status: 'enviado' });
+  await importarInspecoesVISA({
+    fiscalEmail: null, mes: 12, ano: ANO, allFiscais: FISCAIS,
+    onProgress: silencioso, onProgressBar: silencioso,
+  });
+  const naoHomol = db._col('manuais').get(rpa.id);
+  assert.deepEqual([naoHomol.status, naoHomol.tipo_codigo, naoHomol.tipo_nome, naoHomol.item_pontuacao, naoHomol.pontos],
+    ['enviado', 'RPA', 'Análise de RPA', 17, 48], 'não homologado passa a Análise de RPA');
   // Coleta não entregue: marca 📭, pontuação da coleta inalterada.
   const col = importados.find(d => d.visa_controle === '3003');
   assert.equal(col.tipo_codigo, 'COL');
   assert.equal(col.doc_nao_entregue, true);
 });
 
-test('RPA antes do corte segue como vistoria; depois, como Manifestação (12 pts sempre)', () => {
+test('RPA antes do corte segue como vistoria; depois, tipo próprio RPA (48 pts sempre)', () => {
   assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-11-20').tipo_codigo, 'VIS');
-  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', window.DATA_CORTE_NAO_ENTREGUE).tipo_codigo, 'MAN');
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', window.DATA_CORTE_NAO_ENTREGUE).tipo_codigo, 'RPA');
   for (const c of ['alta', 'média', 'baixa', '']) {
     const t = resolverTipoVisa('ANÁLISE DE RPA', c, '2027-01-05');
-    assert.deepEqual([t.tipo_codigo, t.item_pontuacao, t.pontos], ['MAN', 8, 12], `complexidade ${c || '(vazia)'}`);
+    assert.deepEqual([t.tipo_codigo, t.item_pontuacao, t.pontos], ['RPA', 17, 48], `complexidade ${c || '(vazia)'}`);
   }
   assert.equal(resolverTipoVisa('ANÁLISE DE PAS', 'alta', '2027-01-05').pontos, 24);
   assert.equal(resolverTipoVisa('ANÁLISE DE PAS', 'média', '2026-11-20').tipo_codigo, 'ARQ');
@@ -516,9 +539,9 @@ test('corte em 01/12/2026: novembro (competência fechada) na regra antiga, mesm
   assert.equal(extrasCortadosNaoEntregue(true, '2026-11-30'), true);
   assert.equal(extrasCortadosNaoEntregue(true, '2026-12-01'), false);
   assert.equal(extrasCortadosNaoEntregue(false, '2026-11-30'), false);
-  // Análise de RPA: 30/11 = vistoria; 01/12 = Manifestação.
+  // Análise de RPA: 30/11 = vistoria; 01/12 = tipo próprio RPA.
   assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-11-30').tipo_codigo, 'VIS');
-  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-12-01').tipo_codigo, 'MAN');
+  assert.equal(resolverTipoVisa('ANÁLISE DE RPA', 'média', '2026-12-01').tipo_codigo, 'RPA');
 });
 
 test('ícone 📭: só documento com entrega (vistoria/coleta) marcado como não entregue', () => {
