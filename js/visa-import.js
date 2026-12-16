@@ -389,6 +389,20 @@ function visaPatchInformativo(novo, campos) {
   return patch;
 }
 
+// Reclassificação da Análise de RPA (16/12/2026: Manifestação 12 pts → tipo
+// próprio RPA 48 pts) vale só para os NÃO homologados. Num homologado (ou
+// devolvido), a diferença que nasce apenas dessa mudança de regra é removida
+// do diff — senão a reimportação reabriria/alertaria o que a gerência já
+// decidiu sem que nada tivesse mudado no WCVS.
+const _CAMPOS_RECLASS_RPA = ['tipo_codigo', 'item_pontuacao', 'pontos'];
+function ehSoReclassificacaoRpa(existing, novo) {
+  return !!existing && !!novo && novo.tipo_codigo === 'RPA' && existing.tipo_codigo === 'MAN';
+}
+function visaDiffSemReclassRpa(diff, existing, novo) {
+  if (!ehSoReclassificacaoRpa(existing, novo)) return diff;
+  return diff.filter(d => !_CAMPOS_RECLASS_RPA.includes(d.campo));
+}
+
 // Distingue "o WCVS mudou" de "outro lançamento tornou este não cumulativo":
 // quando só os pontos mudaram E o motivo de zeragem mudou junto, a inspeção em si
 // continua idêntica — quem mexeu no resultado foi um lançamento do mesmo dia.
@@ -670,10 +684,13 @@ function resolverTipoVisa(tipoRaw, complexidade, dataISO) {
                            item_pontuacao: 11, pontos: 12, descLabel: 'Relatório técnico' };
   }
   if (norm === 'ANALISE DE RPA' && aposCorteNaoEntregue(dataISO)) {
-    // RPA (a partir do corte) = Manifestação do fiscal autuante: 12 pts fixos,
-    // na importação do CSV e no Lançamento 360. Antes do corte, cai em VIS.
-    return { tipo_id: 5, tipo_codigo: 'MAN', tipo_nome: 'Manifestação do fiscal autuante',
-             item_pontuacao: 8, pontos: 12, descLabel: 'Análise de RPA' };
+    // RPA (a partir do corte) = tipo próprio "Análise de RPA": 48 pts fixos por
+    // fiscal, sem complexidade nem CNAEs extras, item 17 do Anexo VII (decisão
+    // da gerência, 16/12/2026 — antes era Manifestação, 12 pts). Vale na
+    // importação do CSV e no Lançamento 360. Antes do corte, cai em VIS.
+    // Homologados como Manifestação não reabrem (ver ehSoReclassificacaoRpa).
+    return { tipo_id: 12, tipo_codigo: 'RPA', tipo_nome: 'Análise de RPA',
+             item_pontuacao: 17, pontos: 48, descLabel: 'Análise de RPA' };
   }
   if (norm === 'ANALISE DE PAS') {
     if (c === 'alta')  return { tipo_id: 2, tipo_codigo: 'ARQ', tipo_nome: 'Análise de projeto arquitetônico',
@@ -2072,7 +2089,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                 // Mesma salvaguarda do homologado: com CSV de apoio falho o diff
                 // é ruído, e alertar à toa mina a confiança no sinal.
                 if (!fontesIncompletas) {
-                  const _diffRec = visaDiffOrigem(existing, updateData);
+                  const _diffRec = visaDiffSemReclassRpa(visaDiffOrigem(existing, updateData), existing, updateData);
                   const _jaMarcado = Array.isArray(existing.recusa_alterado_diff)
                     ? existing.recusa_alterado_diff : null;
                   let _mudouMarca = true;
@@ -2165,7 +2182,7 @@ async function importarInspecoesVISA({ fiscalEmail, fiscalNome, mes, ano, allFis
                   `✅ Controle nº ${controleVisa} — ${nomeCurto(nomeFiscalCsv)}: operação fiscal do dia virou ` +
                   `Serviços técnicos — vistoria homologada com ${updateData.pontos} pontos.`, 'info');
               } else if (_homologado) {
-                const _diff = visaDiffOrigem(existing, updateData);
+                const _diff = visaDiffSemReclassRpa(visaDiffOrigem(existing, updateData), existing, updateData);
                 if (!_diff.length) {
                   // Nada que justifique reabrir. Ainda assim os campos
                   // informativos precisam refletir a origem: sem isso, um campo
@@ -2705,6 +2722,7 @@ window.conflitamDiaInteiro        = conflitamDiaInteiro;
 window.motivoNaoCumulatividadeVistoria = motivoNaoCumulatividadeVistoria;
 window.visaCanonicoOrigem          = visaCanonicoOrigem;
 window.visaDiffOrigem              = visaDiffOrigem;
+window.visaDiffSemReclassRpa       = visaDiffSemReclassRpa;
 window.visaClassificaDiff          = visaClassificaDiff;
 window.visaDiffInformativo         = visaDiffInformativo;
 window.visaPatchInformativo        = visaPatchInformativo;

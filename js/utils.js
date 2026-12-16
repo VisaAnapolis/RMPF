@@ -182,6 +182,9 @@ const TABELA_PONTUACAO = [
   { item: 14, complexidade: "—",     pontos: 48, descricao: "Serviços técnicos no âmbito da VISA, requisitados pela chefia por dia de serviço" },
   { item: 15, complexidade: "—",     pontos: 48, descricao: "Operações fiscais não previstas e/ou situações extraordinárias" },
   { item: 16, complexidade: "—",     pontos: 2,  descricao: "Certidão" },
+  // Análise de RPA (Registro de Produto Alimentício) — decisão da gerência
+  // (16/12/2026): tipo próprio, 48 pts fixos, embasado no item 17 do Anexo VII.
+  { item: 17, complexidade: "—",     pontos: 48, descricao: "Análise de RPA (Registro de Produto Alimentício)" },
 ];
 
 // ── Exceções de complexidade do Decreto 49.723/2023 (ANEXO VII, item C) ──
@@ -233,6 +236,7 @@ const TIPOS_ATIVIDADE = [
   { id: 9,  codigo: "SRV", nome: "Serviços técnicos requisitados pela chefia",        itensPontuacao: [14]         },
   { id: 10, codigo: "OPF", nome: "Operações fiscais não previstas / extraordinárias", itensPontuacao: [15]         },
   { id: 11, codigo: "CER", nome: "Certidão",                                          itensPontuacao: [16],         somenteCsv: true  },
+  { id: 12, codigo: "RPA", nome: "Análise de RPA",                                    itensPontuacao: [17],         somenteCsv: true  },
 ];
 
 const MESES = [
@@ -411,6 +415,7 @@ const _ITEM_PONTUACAO_TO_DECRETO = {
   14: 17,                    // SRV
   15: 18,                    // OPF
   16: 19,                    // CER
+  17: 17,                    // RPA (serviços técnicos — decisão da gerência, 16/12/2026)
 };
 
 // Retorna o texto do dispositivo legal que embasa (ou rejeita) a pontuação do lançamento.
@@ -2004,6 +2009,7 @@ const BALAO_TIPO = {
   SRV: { ico: '🛠️', txt: 'Serviço técnico',        cor: 'marrom'  },
   OPF: { ico: '🚔', txt: 'Operação fiscal',        cor: 'verm'    },
   CER: { ico: '📜', txt: 'Certidão',               cor: 'oliva'   },
+  RPA: { ico: '🏷️', txt: 'Análise de RPA',         cor: 'amar'    },
 };
 // Chave = motivo_os sem acento, maiúsculo (como o import do WCVS compara).
 const BALAO_ORIGEM = {

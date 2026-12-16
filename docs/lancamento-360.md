@@ -316,7 +316,7 @@ correção futuro). Teste: `tests/diagnostico-360.test.js`.
 `tests/insp360-calculo.test.js` — a mesma inspeção calculada pela importação do
 CVS e pelo 360 sai igual campo a campo (média, baixa, dupla, trio, extras sob o
 teto, alta ocupando o teto, área 80/150 m², não-VIS, não entregue antes e depois
-do corte, RPA como Manifestação, coleta, CNAE sem competência); ícone 📭; regras do dia do fiscal logado; gravação/edição/travas/exclusão;
+do corte, RPA como tipo próprio de 48 pts (homologado como Manifestação preservado), coleta, CNAE sem competência); ícone 📭; regras do dia do fiscal logado; gravação/edição/travas/exclusão;
 origens nas regras de não cumulatividade; duplicidade CVS×360; validação (catálogo, CNAE do cadastro) e duplicidade 360×360;
 Duração da Inspeção (formato da OS, repetições com ids `_rN`, edição reduzindo a duração, validação).
 `tests/visa-auto-import-360.test.js` — revalidação do 360 com o GitHub indisponível, com CSVs sem mudança e com CSVs alterados.
