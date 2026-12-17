@@ -57,7 +57,7 @@ input, select, textarea { font-family: var(--font); }
 .app-header {
   grid-column: 1 / -1;
   background: var(--cabecalho);
-  color: var(--branco);
+  color: #fff; /* fixo: o cabeçalho é marinho nos dois temas (--branco escurece no escuro) */
   display: flex;
   align-items: center;
   gap: 12px;
@@ -103,13 +103,28 @@ input, select, textarea { font-family: var(--font); }
 .app-header .btn-logout {
   background: rgba(255,255,255,.15);
   border: 1px solid rgba(255,255,255,.3);
-  color: var(--branco);
+  color: #fff;
   padding: 4px 12px;
   border-radius: var(--radius);
   font-size: .8rem;
   transition: background .2s;
 }
 .app-header .btn-logout:hover { background: rgba(255,255,255,.25); }
+/* Alternador claro/escuro (injetado por js/tema.js antes do sino/"Sair") */
+.app-header .btn-tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 50%;
+  color: #fff;
+  transition: background .2s;
+}
+.app-header .btn-tema:hover { background: rgba(255,255,255,.25); }
 
 /* Sidebar */
 .app-sidebar {
