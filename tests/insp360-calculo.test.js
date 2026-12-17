@@ -846,9 +846,18 @@ test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a
   for (const v of ['', 'OS-2026-25', '2026-00025', 'OS-26-00025', 'OS-2026-000250', 'OS 2026 00025']) {
     assert.equal(insp360OsValida(v), false, v);
   }
-  assert.equal(insp360Duracao({ osNumero: 'OS-2026-00025', duracao: 3 }), 3);
-  assert.equal(insp360Duracao({ osNumero: 'OS-2026-00025', duracao: 9 }), 1);
-  assert.equal(insp360Duracao({ osNumero: '123', duracao: 3 }), 1, 'sem OS válida: sempre 1');
+  const TN = 'TERMO DE NOTIFICAÇÃO';
+  assert.equal(insp360Duracao({ documento: TN, osNumero: 'OS-2026-00025', duracao: 3 }), 3);
+  assert.equal(insp360Duracao({ documento: 'Termo de Notificacao', osNumero: 'OS-2026-00025', duracao: 3 }), 3,
+    'acento e caixa não importam');
+  assert.equal(insp360Duracao({ documento: TN, osNumero: 'OS-2026-00025', duracao: 9 }), 1);
+  assert.equal(insp360Duracao({ documento: TN, osNumero: '123', duracao: 3 }), 1, 'sem OS válida: sempre 1');
+  // Só o Termo de Notificação tem Duração; os demais documentos: sempre 1.
+  for (const doc of DOCUMENTOS_360.filter(d => d !== TN)) {
+    assert.equal(insp360Duracao({ documento: doc, osNumero: 'OS-2026-00025', duracao: 3 }), 1, doc);
+    assert.equal(insp360DuracaoPermitida(doc), false, doc);
+  }
+  assert.equal(insp360DuracaoPermitida(TN), true);
 
   // Dupla (A e B) com CNAE informado + 2 extras = 6 lançamentos; duração 3 → 18.
   const insp = { ...formulario(CASOS[1]), osNumero: 'OS-2026-00025', duracao: 3 };
@@ -888,22 +897,35 @@ test('Duração da Inspeção: com OS válida, cada lançamento se repete de 1 a
   const semOs = { ...formulario(CASOS[1]), osNumero: '12345', duracao: 4 };
   await salvarInspecao360({ insp: semOs, calc: await calcularInspecao360(semOs, ctx), existente: null, usuario: A });
   assert.equal(db2.todos('manuais').length, base);
+
+  // Outro documento (Análise de RPA) com OS válida e duração 3: um lançamento só.
+  const db3 = new fake.FakeFirestore();
+  window.db = db3;
+  const rpa = { ...formulario(CASOS[1]), data: '2026-12-16', documento: 'ANÁLISE DE RPA', osNumero: 'OS-2026-00025', duracao: 3 };
+  const rRpa = await salvarInspecao360({ insp: rpa, calc: await calcularInspecao360(rpa, ctx), existente: null, usuario: A });
+  assert.equal(db3.todos('manuais').length, 2, 'dupla, só o CNAE informado, 1 dia');
+  assert.ok(db3.todos('manuais').every(m => m.tipo_codigo === 'RPA' && m.pontos === 48 && m.insp360_duracao === 1));
+  assert.equal((await db_getInsp360(rRpa.numero)).duracao, 1);
 });
 
 test('validação: duração acima de 1 exige OS no formato OS-AAAA-00000', async () => {
   const cnaeMap = await insp360CarregarCnaeMap();
-  const base = { ...formulario(CASOS[0]), data: '2026-12-02', fiscais: [{ ...A, eh360: true }] };
+  const base = { ...formulario(CASOS[0]), documento: 'TERMO DE NOTIFICAÇÃO', data: '2026-12-02', fiscais: [{ ...A, eh360: true }] };
   const ctx = { cnaeMap, hoje: '2026-12-08', usuarioEmail: A.email };
   const campos = (i) => validarInspecao360(i, ctx).filter(e => e.campo === 'f-duracao').map(e => e.msg);
   assert.deepEqual(campos({ ...base, osNumero: 'OS-2026-00025', duracao: 5 }), []);
   assert.deepEqual(campos({ ...base, osNumero: '', duracao: 1 }), []);
   assert.match(campos({ ...base, osNumero: 'OS-2026-25', duracao: 2 })[0], /OS-AAAA-00000/);
   assert.match(campos({ ...base, osNumero: 'OS-2026-00025', duracao: 6 })[0], /entre 1 e 5/);
+  // Fora do Termo de Notificação, duração > 1 é recusada.
+  assert.match(campos({ ...base, documento: 'TERMO DE INTIMAÇÃO', osNumero: 'OS-2026-00025', duracao: 2 })[0],
+    /só para o Termo de Notificação/);
+  assert.deepEqual(campos({ ...base, documento: 'ANÁLISE DE RPA', osNumero: 'OS-2026-00025', duracao: 1 }), []);
 });
 
 test('Duração da Inspeção: repetições em dias úteis seguidos (pula fim de semana e feriado; vira o mês)', async () => {
   await carregarFeriadosMunicipais();
-  const datas = (data, duracao) => insp360DatasRepeticoes({ data, osNumero: 'OS-2026-00025', duracao });
+  const datas = (data, duracao) => insp360DatasRepeticoes({ data, documento: 'TERMO DE NOTIFICAÇÃO', osNumero: 'OS-2026-00025', duracao });
   // Sexta 04/12: segue na segunda.
   assert.deepEqual(datas('2026-12-04', 5), ['2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
   // 24/12 (ponto facultativo, feriados.csv) e 25/12 (Natal) pulados.
@@ -917,7 +939,7 @@ test('Duração da Inspeção: repetições em dias úteis seguidos (pula fim de
   servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
   const cnaeMap = await insp360CarregarCnaeMap();
   const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
-  const insp = { ...formulario(CASOS[0]), data: '2026-11-30', osNumero: 'OS-2026-00025', duracao: 2 };
+  const insp = { ...formulario(CASOS[0]), documento: 'TERMO DE NOTIFICAÇÃO', data: '2026-11-30', osNumero: 'OS-2026-00025', duracao: 2 };
   const r = await salvarInspecao360({ insp, calc: await calcularInspecao360(insp, ctx), existente: null, usuario: A });
   const ms = db.todos('manuais').sort((a, b) => a.insp360_repeticao - b.insp360_repeticao);
   assert.deepEqual(ms.map(m => [m.data, m.mes, m.ano]), [['2026-11-30', 11, 2026], ['2026-12-01', 12, 2026]]);
@@ -1085,7 +1107,7 @@ test('Duração da Inspeção: repetições do 3º fiscal herdam a autorização
   const cnaeMap = await insp360CarregarCnaeMap();
   const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
   const D = { email: 'd@teste', nome: 'Davi Dias' };
-  const insp = { ...formulario(CASOS[0]), osNumero: 'OS-2026-00025', duracao: 1,
+  const insp = { ...formulario(CASOS[0]), documento: 'TERMO DE NOTIFICAÇÃO', osNumero: 'OS-2026-00025', duracao: 1,
     fiscais: [A, B, C].map(f => ({ ...f, eh360: true })) };
   const r = await salvarInspecao360({ insp, calc: await calcularInspecao360(insp, ctx), existente: null, usuario: A });
   const idC1 = db_insp360DocId(r.numero, C.email, '1111-1/01');
@@ -1179,7 +1201,7 @@ test('liberação automática no Lançamento 360: o 3º fiscal é gravado enviad
   servir([CAB].join('\n'), 'CONTROLE;VISITA_CTRL;SUBCLASSE');
   const cnaeMap = await insp360CarregarCnaeMap();
   const ctx = { cnaeMap, regraAreaAtiva: true, resolverArea: insp360ResolverAreaRegulado, usuarioEmail: A.email };
-  const insp = { ...formulario(CASOS.find(c => c.ctrl === 2005)), osNumero: 'OS-2026-00025', duracao: 2 };
+  const insp = { ...formulario(CASOS.find(c => c.ctrl === 2005)), documento: 'TERMO DE NOTIFICAÇÃO', osNumero: 'OS-2026-00025', duracao: 2 };
   const calc = await calcularInspecao360(insp, ctx);
   const r = await salvarInspecao360({ insp, calc, existente: null, usuario: A, liberarTerceiro: true });
   const dC = () => db.todos('manuais').filter(m => m.fiscal_email === C.email);

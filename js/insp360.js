@@ -54,14 +54,27 @@
 
   // Duração da Inspeção (dez/2026): com nº de OS válido ("OS-AAAA-00000"), o
   // fiscal escolhe de 1 a 5 e cada lançamento da inspeção (fiscal × CNAE) se
-  // repete esse número de vezes. Sem OS válida, a duração é sempre 1.
+  // repete esse número de vezes. Sem OS válida, a duração é sempre 1. Só para
+  // Termo de Notificação (ver duracaoPermitida360).
   const DURACAO_MAX_360 = 5;
   const OS_360_REGEX = /^OS-\d{4}-\d{5}$/;
   function osValida360(v) {
     return OS_360_REGEX.test(String(v == null ? '' : v).trim().toUpperCase());
   }
+  // Só o TERMO DE NOTIFICAÇÃO admite duração > 1 (decisão da gerência,
+  // 17/12/2026): os demais documentos — inclusive Termo de Intimação, autos,
+  // análises de RPA/PAS, relatórios, manifestação, coleta e certidão — geram
+  // um único lançamento, como no CSV. Na tela o campo nem aparece para eles.
+  const DOCUMENTO_COM_DURACAO_360 = 'TERMO DE NOTIFICACAO';
+  function _normDoc360(v) {
+    return String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+  function duracaoPermitida360(documento) {
+    return _normDoc360(documento) === DOCUMENTO_COM_DURACAO_360;
+  }
   function duracaoInspecao360(insp) {
-    if (!insp || !osValida360(insp.osNumero)) return 1;
+    if (!insp || !osValida360(insp.osNumero) || !duracaoPermitida360(insp.documento)) return 1;
     const n = Math.trunc(Number(insp.duracao));
     return n >= 1 && n <= DURACAO_MAX_360 ? n : 1;
   }
@@ -432,6 +445,8 @@
         add('f-duracao', `Informe a execução prevista da inspeção entre 1 e ${DURACAO_MAX_360} dias úteis.`);
       } else if (dur > 1 && !osValida360(insp.osNumero)) {
         add('f-duracao', 'Execução prevista acima de 1 dia útil exige o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025).');
+      } else if (dur > 1 && !duracaoPermitida360(insp.documento)) {
+        add('f-duracao', 'Execução prevista acima de 1 dia útil vale só para o Termo de Notificação.');
       }
     }
 
@@ -730,6 +745,7 @@
   window.DURACAO_MAX_360       = DURACAO_MAX_360;
   window.insp360OsValida       = osValida360;
   window.insp360Duracao        = duracaoInspecao360;
+  window.insp360DuracaoPermitida = duracaoPermitida360;
   window.insp360DataRepeticao  = dataRepeticao360;
   window.insp360DatasRepeticoes = datasRepeticoes360;
   window.validarInspecao360        = validarInspecao360;
