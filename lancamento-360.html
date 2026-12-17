@@ -64,8 +64,9 @@
           <label class="form-label" for="f-os">Nº da OS <span class="text-muted" style="font-weight:400">(opcional)</span></label>
           <input type="text" class="form-control" id="f-os" maxlength="30" autocomplete="off" placeholder="OS-AAAA-00000">
         </div>
-        <div class="form-group">
-          <!-- Duração da Inspeção: liberada só com OS válida (OS-AAAA-00000).
+        <div class="form-group" id="grp-duracao" hidden>
+          <!-- Duração da Inspeção: só aparece para TERMO DE NOTIFICAÇÃO e só é
+               liberada com OS válida (OS-AAAA-00000).
                De 1 a 5; cada lançamento da inspeção se repete esse nº de vezes
                (js/insp360.js › duracaoInspecao360). -->
           <label class="form-label" for="f-duracao">Duração da Inspeção <span class="text-muted" style="font-weight:400">(execução prevista, em dias úteis)</span></label>
@@ -512,8 +513,12 @@
   // "execução prevista em N dias úteis, conforme procedimento específico" (js/utils.js).
   const execTxt = (n) => window.execucaoPrevista360Txt ? window.execucaoPrevista360Txt(n)
     : `execução prevista em ${diasTxt(n)}, conforme procedimento específico`;
+  // Só o Termo de Notificação tem Duração (js/insp360.js › duracaoPermitida360).
+  function duracaoPermitida() {
+    return window.insp360DuracaoPermitida ? window.insp360DuracaoPermitida($('f-documento').value) : false;
+  }
   function duracaoAtual() {
-    return osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
+    return duracaoPermitida() && osValida($('f-os').value) ? (Number($('f-duracao').value) || 1) : 1;
   }
   // Datas das repetições (1ª = data do documento; as demais, um por dia útil
   // seguinte) no formato dd/mm — ex.: "04/12, 07/12 e 08/12".
@@ -526,7 +531,9 @@
     return ds.length > 1 ? ds.slice(0, -1).join(', ') + ' e ' + ds[ds.length - 1] : ds.join('');
   }
   function atualizarDuracao() {
-    const osOk = osValida($('f-os').value);
+    const permitida = duracaoPermitida();
+    $('grp-duracao').hidden = !permitida;
+    const osOk = permitida && osValida($('f-os').value);
     const sel = $('f-duracao');
     sel.disabled = !osOk;
     // A escolha do fiscal é guardada: enquanto a OS está incompleta (ex.: no
@@ -537,7 +544,9 @@
     sel.title = osOk ? '' : 'Informe o nº da OS no formato OS-AAAA-00000 (ex.: OS-2026-00025) para definir a execução prevista';
     const n = duracaoAtual();
     const nota = $('duracao-nota');
-    if (!osOk) {
+    if (!permitida) {
+      nota.textContent = '';
+    } else if (!osOk) {
       nota.textContent = $('f-os').value.trim()
         ? 'Para definir a execução prevista da inspeção, o nº da OS deve estar no formato OS-AAAA-00000 (ex.: OS-2026-00025).'
         : '';
@@ -847,7 +856,9 @@
     // Edição que REDUZ a duração apaga dias de inspeção: nunca em silêncio.
     const durAntes = editando ? (Number(editando.duracao) || 1) : 1;
     if (dur < durAntes) {
-      const motivo = osValida(insp.osNumero) ? ''
+      const motivo = !(window.insp360DuracaoPermitida && window.insp360DuracaoPermitida(insp.documento))
+        ? '\n\n(A execução prevista acima de 1 dia útil vale só para o Termo de Notificação.)'
+        : osValida(insp.osNumero) ? ''
         : '\n\n(A execução prevista acima de 1 dia útil exige o nº da OS no formato OS-AAAA-00000 — confira o campo OS.)';
       if (!confirm(`A execução prevista desta inspeção passa de ${diasTxt(durAntes)} para ${diasTxt(dur)}: ` +
           `${durAntes - dur === 1 ? `os lançamentos do dia de inspeção ${durAntes} serão excluídos`
@@ -967,8 +978,8 @@
     $('f-os').value = '';
     $('f-duracao').value = '1';
     _duracaoEscolhida = 1;
-    atualizarDuracao();
     $('f-documento').value = '';
+    atualizarDuracao();
     $('f-numero-doc').value = '';
     limparDestaques();
     $('f-cnae').value = '';
@@ -1056,8 +1067,8 @@
     $('f-os').value = i.os_numero || '';
     _duracaoEscolhida = Number(i.duracao) >= 1 && Number(i.duracao) <= (window.DURACAO_MAX_360 || 5) ? Number(i.duracao) : 1;
     $('f-duracao').value = String(_duracaoEscolhida);
-    atualizarDuracao();
     $('f-documento').value = i.documento;
+    atualizarDuracao();                    // depois do documento: Duração só no TN
     $('f-numero-doc').value = i.numero_documento || '';
     $('f-cnae').value = i.cnae || '';
     _pdf = null; _pdfRetirar = false; _seqPdf++;
@@ -1166,6 +1177,7 @@
       }
     });
     ['f-data', 'f-documento', 'f-numero-doc'].forEach(id => $(id).addEventListener('change', () => { atualizarStatusPdf(); agendarCalculo(); }));
+    $('f-documento').addEventListener('change', atualizarDuracao);   // Duração só no Termo de Notificação
     $('f-numero-doc').addEventListener('input', agendarCalculo);
     $('f-os').addEventListener('input', () => { atualizarDuracao(); agendarCalculo(); });
     $('f-data').addEventListener('change', atualizarDuracao);   // datas das repetições
