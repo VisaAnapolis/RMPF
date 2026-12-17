@@ -1023,7 +1023,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 }
 .changelog-version .badge-version {
   background: var(--verde);
-  color: #fff;
+  color: var(--branco); /* claro: branco; escuro: texto escuro sobre o verde claro */
   font-weight: 700;
   font-size: .8rem;
   padding: 2px 10px;
@@ -1072,8 +1072,8 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 /* ── Dark mode ── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --verde:   #2d9e5f;
-    --verdeC:  #3dba72;
+    --verde:   #3bb273; /* ≥4.5:1 como texto sobre --branco/--cinzaL escuros */
+    --verdeC:  #4cc983;
     --verdeP:  #0d2d1a;
     --azul:    #4a90d9;
     --azulP:   #0d1f35;
@@ -1081,7 +1081,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     --amarP:   #2d1e00;
     --lara:    #fb923c;
     --laraP:   #431407;
-    --verm:    #e05555;
+    --verm:    #f07575;
     --vermP:   #2d0a0a;
     --cinzaB:  #1a1d23;
     --cinzaL:  #2e3340;
