@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon"             href="icons/apple-touch-icon.png?v=1.66.0">
   <link rel="manifest"                     href="manifest.webmanifest">
   <meta name="theme-color" content="#16324f">
+  <script src="js/tema.js"></script>
 </head>
 <body>
   <!-- Loading overlay shown while checking auth -->
@@ -77,7 +78,7 @@
       // dispositivo. Sem ele, o initFCM não consegue remover o token anterior de
       // rmpf_fcmTokens e o array acumula tokens mortos a cada versão — cada envio
       // vira um despacho que o FCM recusa com UNREGISTERED.
-      const KEYS_PRESERVADAS = [VERSION_KEY, 'rmpf_shared_device', 'rmpf_fcmTokenLocal'];
+      const KEYS_PRESERVADAS = [VERSION_KEY, 'rmpf_shared_device', 'rmpf_fcmTokenLocal', 'visa_tema']; // visa_tema: escolha claro/escuro (js/tema.js)
       const keysToRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
