@@ -2603,7 +2603,8 @@ window.abrirPdf360             = abrirPdf360;
         try { localStorage.setItem(CHAVE, r ? '1' : '0'); } catch (e) {}
         aplicar(r);
       });
-      nav.appendChild(b);
+      // No topo do menu (sempre à vista), não no rodapé da tela.
+      nav.insertBefore(b, nav.firstChild);
       aplicar(layout.classList.contains('sb-retraida'));
     };
     layout.classList.toggle('sb-retraida', lerPreferencia());
