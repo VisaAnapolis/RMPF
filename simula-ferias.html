@@ -15,20 +15,20 @@
   <meta name="theme-color" content="#16324f">
   <style>
     .sim-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:10px 0 4px; }
-    .sim-kpi  { border:1px solid var(--linha,#e0e0e0); border-radius:8px; padding:10px 12px; background:#fff; }
+    .sim-kpi  { border:1px solid var(--linha,#e0e0e0); border-radius:8px; padding:10px 12px; background:var(--branco,#fff); }
     .sim-kpi .n { font-size:1.6em; font-weight:800; line-height:1.1; }
-    .sim-kpi .l { font-size:.8em; color:#666; }
-    .sim-kpi.warn .n { color:#b26a00; }
-    .sim-kpi.ok   .n { color:#1b7f3b; }
-    .sim-kpi.del  .n { color:#b3261e; }
-    .sim-muted { color:#666; font-size:.85em; }
+    .sim-kpi .l { font-size:.8em; color:var(--cinzaT, #666); }
+    .sim-kpi.warn .n { color:var(--amar, #b26a00); }
+    .sim-kpi.ok   .n { color:var(--verde, #1b7f3b); }
+    .sim-kpi.del  .n { color:var(--verm, #b3261e); }
+    .sim-muted { color:var(--cinzaT, #666); font-size:.85em; }
     .sim-tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:.78em; font-weight:600; background:#eef2f7; color:#1a3a6b; }
     .sim-tag.novo   { background:#e6f4ea; color:#1b7f3b; }
     .sim-tag.remove { background:#fde8e6; color:#b3261e; }
     .sim-tag.igual  { background:#f0f0f0; color:#555; }
     .sim-tag.ignora { background:#fff3e0; color:#b26a00; }
     td.num, th.num { text-align:right; white-space:nowrap; }
-    details.sim-dias summary { cursor:pointer; font-size:.85em; color:#1a3a6b; }
+    details.sim-dias summary { cursor:pointer; font-size:.85em; color:var(--azul, #1a3a6b); }
     details.sim-dias ul { margin:4px 0 0 16px; padding:0; font-size:.82em; columns:3; }
   </style>
   <script src="js/tema.js"></script>

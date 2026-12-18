@@ -196,9 +196,9 @@
         os fiscais da lista fixa do sistema — a gerência ainda pode revisar e editar antes de deferir.
       </p>
 
-      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <strong style="color:#7c5800">⚠️ Alcance da regra</strong>
-        <ul style="margin:6px 0 0;font-size:.85rem;color:#7c5800;padding-left:18px">
+      <div style="background:var(--amarP,#fff3cd);border:1px solid var(--amar,#f59e0b);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <strong style="color:var(--amar, #7c5800)">⚠️ Alcance da regra</strong>
+        <ul style="margin:6px 0 0;font-size:.85rem;color:var(--amar, #7c5800);padding-left:18px">
           <li>O fator vale para a <strong>pontuação por atividade</strong> na homologação. Ele
               <strong>não incide</strong> sobre o rateio das ocorrências (férias, licenças, afastamentos):
               ali os 1000 pontos distribuídos já são o <strong>teto mensal</strong>, não uma pontuação por
@@ -405,7 +405,7 @@
           <li><code>garrado/RMPF</code> — <strong>Contents → Read and write</strong>
               <span style="color:var(--cinzaT)">(aviso automático da recusa ao fiscal)</span></li>
         </ul>
-        <strong style="color:var(--laranja,#e67e22)">⚠️ As duas permissões do RMPF são necessárias, e
+        <strong style="color:var(--amar,#b45309)">⚠️ As duas permissões do RMPF são necessárias, e
         por motivos diferentes. Sem <em>Contents → Read and write</em>, o push e o e-mail disparados no
         momento da recusa falham <u>em silêncio</u>: o fiscal não é avisado e ninguém fica sabendo
         disso. Use <em>🩺 Testar Token</em> abaixo para conferir as duas de uma vez.</strong>
@@ -552,9 +552,9 @@
         <strong>não incide</strong> aqui (veja o card “Produtividade — Fiscais de 30 Horas”).
       </p>
 
-      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <strong style="color:#7c5800">⚠️ ATENÇÃO — Leia antes de executar</strong>
-        <ul style="margin:6px 0 0;font-size:.85rem;color:#7c5800;padding-left:18px">
+      <div style="background:var(--amarP,#fff3cd);border:1px solid var(--amar,#f59e0b);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <strong style="color:var(--amar, #7c5800)">⚠️ ATENÇÃO — Leia antes de executar</strong>
+        <ul style="margin:6px 0 0;font-size:.85rem;color:var(--amar, #7c5800);padding-left:18px">
           <li>Para cada dia coberto por uma ocorrência aceita, <strong>todos os lançamentos existentes naquele dia serão apagados</strong>; nos dias úteis, um novo lançamento é criado com 1000 pontos rateados pelos dias úteis do mês (finais de semana e feriados não geram lançamento).</li>
           <li>A operação é <strong>irreversível</strong>. Faça backup dos dados se necessário.</li>
           <li>Ocorrências registradas em outros meses mas que cubram dias deste mês <strong>não são processadas</strong> — execute o script no mês de registro da ocorrência.</li>
@@ -589,9 +589,9 @@
         Remove todos os lançamentos de um determinado fiscal (ou de todos os fiscais) em uma competência específica.
         Use para corrigir lançamentos realizados por engano em meses já fechados.
       </p>
-      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <strong style="color:#7c5800">⚠️ ATENÇÃO — Operação irreversível</strong>
-        <p style="margin:4px 0 0;font-size:.85rem;color:#7c5800">
+      <div style="background:var(--amarP,#fff3cd);border:1px solid var(--amar,#f59e0b);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <strong style="color:var(--amar, #7c5800)">⚠️ ATENÇÃO — Operação irreversível</strong>
+        <p style="margin:4px 0 0;font-size:.85rem;color:var(--amar, #7c5800)">
           Os lançamentos apagados não poderão ser recuperados. Confirme antes de prosseguir.
         </p>
       </div>
@@ -647,9 +647,9 @@
     <div class="modal-body">
 
       <!-- Aviso de backup -->
-      <div style="background:#fff3cd;border:1px solid #f59e0b;border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <strong style="color:#7c5800">⚠️ ATENÇÃO — Realize um backup antes de prosseguir!</strong>
-        <p style="margin:6px 0 0;font-size:.85rem;color:#7c5800">
+      <div style="background:var(--amarP,#fff3cd);border:1px solid var(--amar,#f59e0b);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <strong style="color:var(--amar, #7c5800)">⚠️ ATENÇÃO — Realize um backup antes de prosseguir!</strong>
+        <p style="margin:6px 0 0;font-size:.85rem;color:var(--amar, #7c5800)">
           Esta operação exclui <strong>permanentemente</strong> todos os anexos (PDFs e imagens) do Firebase Storage
           e limpa os metadados de anexo no Firestore para o período escolhido.
           <strong>A ação é irreversível e não pode ser desfeita.</strong>

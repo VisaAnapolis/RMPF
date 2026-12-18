@@ -54,6 +54,21 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.73.0</span>
+            <span class="badge-date">17/12/2026 às 23:10 (Horário de Brasília – UTC−3)</span>
+          </div>
+          <div class="changelog-title">Contraste no modo escuro: segunda revis&atilde;o</div>
+          <ul class="changelog-changes">
+            <li><strong>Textos mais leg&iacute;veis</strong> &mdash; nova varredura de todas as p&aacute;ginas nos dois temas (crit&eacute;rio WCAG AA, 4,5:1), agora com os perfis Administrador e Fiscal. Textos em cinza, verde, vermelho e laranja fixos passaram a usar as cores do tema: avisos amarelos da Parametriza&ccedil;&atilde;o e da homologa&ccedil;&atilde;o geral, caixa de c&aacute;lculo do Fechamento, contadores do Admin, textos auxiliares do Painel e das p&aacute;ginas de manuten&ccedil;&atilde;o.</li>
+            <li><strong>Texto auxiliar no escuro</strong> &mdash; o cinza dos textos secund&aacute;rios (<code>--cinzaT</code>) ficou um pouco mais claro no modo escuro.</li>
+            <li><strong>Bot&otilde;es e avisos</strong> &mdash; os bot&otilde;es coloridos do Painel (verde e roxo do Lan&ccedil;amento 360), o bot&atilde;o &ldquo;Entendido&rdquo; do aviso de notifica&ccedil;&otilde;es e o &ldquo;fechar&rdquo; dos avisos autom&aacute;ticos tinham texto abaixo do m&iacute;nimo de contraste.</li>
+            <li><strong>Sem mudan&ccedil;a de regra</strong> &mdash; nada muda em c&aacute;lculo, lan&ccedil;amento ou homologa&ccedil;&atilde;o; s&oacute; cores. Telas que dependem de dados reais n&atilde;o foram todas exercitadas pela varredura.</li>
+            <li><strong>Arquivos</strong> &mdash; <code>css/rmpf.css</code>; <code>js/firebase-config.js</code>; <code>js/utils.js</code>; <code>admin.html</code>, <code>dashboard.html</code>, <code>parametrizacao.html</code>, <code>fechamento.html</code>, <code>analise-anexos.html</code> e p&aacute;ginas de manuten&ccedil;&atilde;o fora do menu; <code>js/version.js</code> &mdash; 1.73.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.73.0</code>; <code>changelog.html</code> &mdash; esta entrada (e remo&ccedil;&atilde;o da entrada mais antiga, v1.53.3).</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.72.0</span>
             <span class="badge-date">17/12/2026 às 20:25 (Horário de Brasília – UTC−3)</span>
           </div>
@@ -477,18 +492,6 @@
             <li><strong>Lan&ccedil;amentos j&aacute; gravados</strong> &mdash; vistoria do 360 ainda n&atilde;o homologada que estava zerada pela OPF volta a pontuar na revalida&ccedil;&atilde;o do m&ecirc;s; a do CVS/SIM, na pr&oacute;xima importa&ccedil;&atilde;o. Vistoria j&aacute; homologada com 0 pela OPF n&atilde;o muda sozinha.</li>
             <li><strong>Continua igual</strong> &mdash; plant&atilde;o fiscal (manual ou pela escala) e relat&oacute;rio t&eacute;cnico de alta complexidade seguem zerando a vistoria do dia; plant&atilde;o &times; OPF entre atividades de dia inteiro segue bloqueado.</li>
             <li><strong>Arquivos</strong> &mdash; <code>js/visa-import.js</code>, <code>js/sim-import.js</code>, <code>lancamento.html</code>, <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code>, <code>docs/lancamento-360.md</code>, <code>tests/insp360-calculo.test.js</code>, <code>tests/corrige-opf-srv.test.js</code>; <code>js/version.js</code> &mdash; 1.54.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.54.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
-          </ul>
-        </li>
-
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.53.3</span>
-            <span class="badge-date">08/12/2026</span>
-          </div>
-          <div class="changelog-title">Tablet: n&ordm; da OS n&atilde;o invade mais a coluna Documento</div>
-          <ul class="changelog-changes">
-            <li><strong>Corre&ccedil;&atilde;o</strong> &mdash; no tablet a tabela fica na largura m&iacute;nima e &ldquo;OS-2026-00025&rdquo; n&atilde;o cabia numa linha, mas era proibido de quebrar e invadia o Documento. Agora quebra depois do h&iacute;fen (&ldquo;OS-2026-&rdquo; / &ldquo;00025&rdquo;) quando falta espa&ccedil;o; no computador continua numa linha s&oacute;. Vale para a Confer&ecirc;ncia e Meus Lan&ccedil;amentos.</li>
-            <li><strong>Arquivos</strong> &mdash; <code>css/rmpf.css</code> (<code>td.c-os</code> com quebra normal); <code>js/version.js</code> &mdash; 1.53.3; <code>service-worker.js</code> &mdash; <code>rmpf-v1.53.3</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
           </ul>
         </li>
 
