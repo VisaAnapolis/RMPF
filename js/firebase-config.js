@@ -393,7 +393,7 @@ async function maybeShowFCMReminderBanner(force) {
         ${instrucoes}
       </p>
       <button id="fcm-reminder-close"
-        style="background:var(--amar,#b45309);color:#fff;border:none;border-radius:6px;
+        style="background:#b45309;color:#fff;border:none;border-radius:6px;
                padding:5px 14px;cursor:pointer;font-size:.85rem">
         Entendido
       </button>

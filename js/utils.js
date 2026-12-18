@@ -2300,7 +2300,7 @@ function abrirDocNaoEntregue(ds) {
     ? 'O fiscal marcou este documento como <strong>não entregue</strong> ao regulado. Confira antes de homologar.'
     : `Este documento está marcado como <strong>não entregue</strong> ao regulado. Se ele foi entregue, corrija no ${escHtml(origem)}.`;
   modal.querySelector('#dne-body').innerHTML =
-    `<p style="margin:0 0 10px;color:#5a6474;font-size:.9em">${linha}</p><p style="margin:0">${texto}</p>`;
+    `<p style="margin:0 0 10px;color:var(--cinzaT, #5a6474);font-size:.9em">${linha}</p><p style="margin:0">${texto}</p>`;
   modal.style.display = 'flex';
 }
 
@@ -2375,9 +2375,9 @@ function _rotuloCert360(cert) {
 // " — 🔏 gov.br (AC …)" ao lado do nome, na janela ✍️.
 function _certHtml360(cert, status) {
   if (!cert) return '';
-  if (status !== 'ok') return `🔏 assinatura digital: <strong style="color:#8a6100">${escHtml(cert.motivo || 'não verificada')}</strong>`;
+  if (status !== 'ok') return `🔏 assinatura digital: <strong style="color:var(--amar, #8a6100)">${escHtml(cert.motivo || 'não verificada')}</strong>`;
   return `🔏 ${escHtml(_rotuloCert360(cert))}${cert.ac ? ' (' + escHtml(cert.ac) + ')' : ''}` +
-    (cert.aviso ? ` <em style="color:#8a6100">— ${escHtml(cert.aviso)}</em>` : '');
+    (cert.aviso ? ` <em style="color:var(--amar, #8a6100)">— ${escHtml(cert.aviso)}</em>` : '');
 }
 
 function _ass360Resumo(r) {
@@ -2443,7 +2443,7 @@ function _ass360CorpoHtml(m) {
     const c = r.confere || {};
     const diverge = [['nº', c.numero], ['CNPJ', c.cnpj], ['data', c.data]]
       .filter(([, v]) => v === false).map(([rot]) => `${rot} não confere`);
-    if (diverge.length) html += `<p style="margin:0 0 8px;color:#b42318"><strong>${diverge.join(' · ')}</strong></p>`;
+    if (diverge.length) html += `<p style="margin:0 0 8px;color:var(--verm, #b42318)"><strong>${diverge.join(' · ')}</strong></p>`;
   }
   const apagado = m.pdf360_apagado_em || m.status === 'fechado';
   if (m.pdf360_url && !apagado) {

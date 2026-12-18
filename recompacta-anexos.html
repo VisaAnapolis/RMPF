@@ -29,8 +29,8 @@
     .tab-wrap table { width: 100%; border-collapse: collapse; font-size: .8rem; }
     .tab-wrap th, .tab-wrap td { padding: 4px 8px; border-bottom: 1px solid var(--cinzaL); text-align: left; }
     .tab-wrap td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .acao-trocar { color: #1a7f37; font-weight: 600; }
-    .acao-manter { color: #9a6700; }
+    .acao-trocar { color: var(--verde, #1a7f37); font-weight: 600; }
+    .acao-manter { color: var(--amar, #9a6700); }
     .acao-erro   { color: var(--verm); }
     .aviso { background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px 16px;font-size:.85rem;color:#664d03;margin-bottom:16px }
   </style>
@@ -94,7 +94,7 @@
           <div><div class="resumo-num" id="r-antes">0</div><div class="resumo-rot">Tamanho atual (das trocadas)</div></div>
           <div><div class="resumo-num" id="r-depois">0</div><div class="resumo-rot">Depois</div></div>
           <div><div class="resumo-num" id="r-libera">0</div><div class="resumo-rot">Espaço liberado</div></div>
-          <div><div class="resumo-num" id="r-manter" style="color:#9a6700">0</div><div class="resumo-rot">Ficam como estão</div></div>
+          <div><div class="resumo-num" id="r-manter" style="color:var(--amar, #9a6700)">0</div><div class="resumo-rot">Ficam como estão</div></div>
           <div><div class="resumo-num" id="r-erro" style="color:var(--verm)">0</div><div class="resumo-rot">Erros na leitura</div></div>
         </div>
       </div>

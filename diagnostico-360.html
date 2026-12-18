@@ -382,7 +382,7 @@
       $('status').textContent = `Concluído: ${insps.length} inspeção(ões) — ${new Date().toLocaleTimeString('pt-BR')}.`;
     } catch (e) {
       console.error(e);
-      $('status').innerHTML = `<span style="color:#f85149">🚨 ${escHtml(e.message || String(e))}</span>`;
+      $('status').innerHTML = `<span style="color:var(--verm)">🚨 ${escHtml(e.message || String(e))}</span>`;
     } finally {
       btn.disabled = false;
     }

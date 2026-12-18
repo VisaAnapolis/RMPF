@@ -301,9 +301,9 @@ input, select, textarea { font-family: var(--font); }
 .badge-pendente-fiscal  { background: var(--azulP); color: var(--azul);  }
 .badge-cvs              { background: var(--azulP);  color: var(--azul);  }
 .badge-360              { background: #ede9fe;       color: #6d28d9;      }
-.dup360-alerta          { background: var(--amarP);  color: #92400e; cursor: pointer; border: 1px solid var(--amar); }
+.dup360-alerta          { background: var(--amarP);  color: var(--amar, #92400e); cursor: pointer; border: 1px solid var(--amar); }
 /* Duração da Inspeção (360): repetição pedida pelo fiscal, não duplicidade. */
-.repeticao-segue        { display: inline-block; font-size: .75rem; color: #1e3a8a; white-space: normal; cursor: help; }
+.repeticao-segue        { display: inline-block; font-size: .75rem; color: var(--azul, #1e3a8a); white-space: normal; cursor: help; }
 .duracao360             { background: #e8eefc; color: #1e3a8a; cursor: pointer; border: 1px solid #93a8e8; white-space: nowrap; }
 /* Na tabela, a coluna OS é estreita e não quebra linha: o balão desce para a
    linha de baixo do nº da OS em vez de invadir a coluna Documento. */
@@ -443,7 +443,7 @@ input, select, textarea { font-family: var(--font); }
 .btn-outline  { background: transparent; border-color: var(--verde); color: var(--verde); }
 .btn-outline:hover  { background: var(--verdeP); }
 .btn-default  { background: var(--cinzaL); color: var(--preto); border-color: var(--cinzaL); }
-.btn-default:hover  { background: #d0d4db; }
+.btn-default:hover  { filter: brightness(.93); }
 .btn-sm { padding: 4px 10px; font-size: .78rem; }
 .btn-lg { padding: 11px 22px; font-size: .95rem; }
 .btn-block { width: 100%; justify-content: center; }
@@ -453,7 +453,7 @@ input, select, textarea { font-family: var(--font); }
    Lançamentos): pílula com ícone em bolha, gradiente e leve "pulo" no hover. */
 .acoes-lancar { display: inline-flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .btn-ludico {
-  --c1: #1a6b3c; --c2: #2d9e5f; --sombra: rgba(26,107,60,.35);
+  --c1: #1a6b3c; --c2: #228551; --sombra: rgba(26,107,60,.35);   /* c2 ≥4,5:1 com o texto branco */
   position: relative; overflow: hidden;
   display: inline-flex; align-items: center; gap: 8px;
   padding: 5px 16px 5px 5px; border-radius: 999px; border: none;
@@ -482,7 +482,7 @@ input, select, textarea { font-family: var(--font); }
 .btn-ludico.bl-360:hover .bl-ico { transform: rotate(180deg) scale(1.08); }
 .btn-ludico:active { transform: translateY(1px) scale(.98); box-shadow: 0 1px 0 rgba(0,0,0,.2), 0 2px 6px var(--sombra); }
 .btn-ludico:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
-.btn-ludico.bl-360 { --c1: #5b21b6; --c2: #8b5cf6; --sombra: rgba(109,40,217,.35); }
+.btn-ludico.bl-360 { --c1: #5b21b6; --c2: #7c4ddb; --sombra: rgba(109,40,217,.35); }
 @media (prefers-reduced-motion: reduce) {
   .btn-ludico, .btn-ludico .bl-ico, .btn-ludico::after { transition: none; }
   .btn-ludico:hover, .btn-ludico:hover .bl-ico { transform: none; }
@@ -647,9 +647,9 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   flex-wrap: wrap;
   margin-bottom: 14px;
   padding: 10px 14px;
-  background: #fff8e1;
-  border: 1px solid #ffe082;
-  border-left: 4px solid #f9a825;
+  background: var(--amarP, #fff8e1);
+  border: 1px solid var(--cinzaL, #ffe082);
+  border-left: 4px solid var(--amar, #f9a825);
   border-radius: var(--radius);
 }
 .hom-geral-box .hom-geral-txt { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
@@ -958,7 +958,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 
 /* ── Toast auto-import (VISA/SIM): pilha de mensagens rolável ── */
 .auto-toast-fechar {
-  align-self: flex-end; border: 1px solid var(--cinzaB, #ddd); background: #fff; border-radius: 6px;
+  align-self: flex-end; border: 1px solid var(--cinzaB, #ddd); background: var(--branco, #fff); color: var(--preto); border-radius: 6px;
   font-size: .75rem; padding: 2px 8px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12);
 }
 .visa-auto-msgs,
@@ -1085,7 +1085,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     --vermP:   #2d0a0a;
     --cinzaB:  #1a1d23;
     --cinzaL:  #2e3340;
-    --cinzaT:  #8a95a5;
+    --cinzaT:  #98a2b1; /* ≥4.5:1 também sobre --cinzaL */
     --preto:   #e8ecf0;
     --branco:  #252830;
     --shadow:  0 2px 8px rgba(0,0,0,.40);
