@@ -180,11 +180,11 @@ input, select, textarea { font-family: var(--font); }
 /* Titularidade — injetada por js/version.js logo abaixo da versão */
 .sidebar-copyright {
   padding: 0 18px 8px;
-  font-size: .64rem;
-  line-height: 1.4;
+  font-size: .7rem;
+  line-height: 1.6;
   color: var(--cinzaT);
 }
-.sidebar-copyright a { color: inherit; text-decoration: underline; }
+.sidebar-copyright a { color: inherit; text-decoration: underline; display: inline-block; padding: 4px 0; }
 
 /* Sidebar retrátil (js/utils.js › sidebarRetratil): faixa só de ícones */
 .app-sidebar { padding-bottom: 52px; }
@@ -1110,14 +1110,19 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     grid-template-columns: 1fr;
     grid-template-rows: var(--header-h) 1fr auto;
   }
+  /* Gaveta lateral (como a do VISA): não cobre a tela inteira; o resto da
+     página fica escurecido e um toque fora fecha (js/utils.js). */
   .app-sidebar {
     display: none;
     position: fixed;
     top: var(--header-h);
     left: 0;
-    width: 100%;
+    width: min(300px, 82vw);
     z-index: 90;
     height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 4px 0 16px rgba(0,0,0,.2);
   }
   .app-sidebar.open { display: block; }
   .app-main { padding: 14px; }

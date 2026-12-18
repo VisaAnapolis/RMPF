@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (prox && prox.classList.contains('sidebar-copyright')) return;
       var linha = document.createElement('div');
       linha.className = 'sidebar-copyright';
-      linha.innerHTML = '© ' + COPYRIGHT_ANOS + ' Município de Anápolis · ' +
+      linha.innerHTML = '© ' + COPYRIGHT_ANOS + '<br>Município de Anápolis<br>' +
         '<a href="https://garrado.github.io/VISA/readme.html#protecao-dados" target="_blank" rel="noopener">Privacidade (LGPD)</a>';
       v.insertAdjacentElement('afterend', linha);
     });

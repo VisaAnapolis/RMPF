@@ -2599,3 +2599,21 @@ window.abrirPdf360             = abrirPdf360;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
 })();
+
+// ── Gaveta do menu no celular: toque fora fecha ─────────────────────────
+// No celular (≤ 768 px) o menu é uma gaveta que não cobre a tela inteira;
+// tocar na área escurecida (fora do menu e do ☰) fecha, como no VISA.
+(function sidebarFecharFora() {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('click', (ev) => {
+    const nav = document.getElementById('sidebar');
+    if (!nav || !nav.classList.contains('open')) return;
+    if (nav.contains(ev.target)) return;
+    const ham = document.getElementById('hamburger');
+    if (ham && ham.contains(ev.target)) return;
+    nav.classList.remove('open');
+    if (ham) ham.setAttribute('aria-expanded', 'false');
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
+})();
