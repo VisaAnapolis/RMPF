@@ -251,11 +251,15 @@ input, select, textarea { font-family: var(--font); }
 }
 
 /* ── Cards ── */
+/* Padrão único de cartão (o mesmo do VISA): canto 16 px e respiro 20 px
+   (14 px no celular). */
+:root { --card-raio: 16px; --card-pad: 20px; }
+@media (max-width: 768px) { :root { --card-pad: 14px; } }
 .card {
   background: var(--branco);
-  border-radius: var(--radius);
+  border-radius: var(--card-raio);
   box-shadow: var(--shadow);
-  padding: 18px 20px;
+  padding: var(--card-pad);
   margin-bottom: 18px;
 }
 .card-title {
@@ -277,7 +281,7 @@ input, select, textarea { font-family: var(--font); }
 }
 .metric-card {
   background: var(--branco);
-  border-radius: var(--radius);
+  border-radius: var(--card-raio);
   box-shadow: var(--shadow);
   padding: 16px 18px;
   border-top: 4px solid var(--cinzaL);
@@ -596,6 +600,10 @@ table.rmpf-table {
    classe — nelas um min-width criaria rolagem à toa.
    Reposto para 0 no layout de cartão (≤600px), onde não há colunas. */
 table.rmpf-table--lancamentos { min-width: 1360px; }
+/* Tabela de poucas colunas com conteúdo de largura muito desigual (ex.:
+   Usuários, na Administração): a largura acompanha o conteúdo, senão um
+   selo comprido invade a coluna vizinha. */
+table.rmpf-table--auto { table-layout: auto; }
 /* Botões das colunas Anexo e Ações (Meus Lançamentos): empilhados, um por
    linha, centralizados e sem quebrar o rótulo — antes ficavam lado a lado e o
    "📎 Anexar" invadia a coluna vizinha no tablet. */
@@ -612,8 +620,8 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 }
 .rmpf-table thead tr { background: var(--cinzaB); }
 .rmpf-table thead th {
-  padding: 8px 6px;
-  font-size: .62rem;
+  padding: 10px 8px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .2px;
@@ -629,11 +637,16 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   vertical-align: bottom;
   line-height: 1.2;
 }
+/* Exceção consciente: a tabela de lançamentos (14 colunas de largura fixa,
+   Conferência e Meus Lançamentos) mantém a letra reduzida — foi calibrada
+   para as colunas não invadirem a vizinha. */
+table.rmpf-table--lancamentos thead th { padding: 8px 6px; font-size: 10.5px; }
+table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: 12px; }
 .rmpf-table td {
-  padding: 8px 7px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--cinzaL);
   vertical-align: middle;
-  font-size: .78rem;
+  font-size: 13.5px;
   /* Não quebrar palavras no meio (ex.: "REQUERIMENTO"); a fonte reduzida do
      corpo acomoda. Texto com espaços ainda quebra normalmente entre palavras. */
   word-break: keep-all;
