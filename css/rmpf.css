@@ -177,6 +177,14 @@ input, select, textarea { font-family: var(--font); }
   font-size: .7rem;
   color: var(--cinzaT);
 }
+/* Titularidade — injetada por js/version.js logo abaixo da versão */
+.sidebar-copyright {
+  padding: 0 18px 8px;
+  font-size: .64rem;
+  line-height: 1.4;
+  color: var(--cinzaT);
+}
+.sidebar-copyright a { color: inherit; text-decoration: underline; }
 
 /* Sidebar retrátil (js/utils.js › sidebarRetratil): faixa só de ícones */
 .app-sidebar { padding-bottom: 52px; }
@@ -193,7 +201,8 @@ input, select, textarea { font-family: var(--font); }
   .app-layout { transition: grid-template-columns .2s; }
   .app-layout.sb-retraida { grid-template-columns: 56px 1fr; }
   .sb-retraida .app-sidebar { overflow-x: hidden; }
-  .sb-retraida .sidebar-section, .sb-retraida .sidebar-version { display: none; }
+  .sb-retraida .sidebar-section, .sb-retraida .sidebar-version,
+  .sb-retraida .sidebar-copyright { display: none; }
   .sb-retraida .sidebar-link { font-size: 0; gap: 0; justify-content: center; padding: 11px 0; }
   .sb-retraida .sidebar-link .icon { font-size: 1.15rem; }
   .sb-retraida .sidebar-retrair { width: 56px; text-align: center; padding: 10px 0; font-size: 1rem; }
@@ -709,6 +718,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   color: var(--cinzaT);
   margin-bottom: 28px;
 }
+.login-copyright { margin-top: 14px; font-size: .7rem; line-height: 1.5; color: var(--cinzaT); }
 .login-divider {
   border: none;
   border-top: 1px solid var(--cinzaL);
@@ -973,23 +983,6 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 .visa-auto-msgs .alert,
 .sim-auto-msgs .alert { margin-bottom: 0; }
 
-/* ── Footer ── */
-.app-footer {
-  grid-column: 1 / -1;
-  background: var(--cabecalho);
-  color: rgba(255,255,255,.75);
-  text-align: center;
-  font-size: .78rem;
-  line-height: 1.4;
-  padding: 10px 16px;
-  letter-spacing: .02em;
-  align-self: end;
-}
-.app-footer a {
-  color: rgba(255,255,255,.9);
-  text-decoration: underline;
-}
-.app-footer a:hover { color: #fff; }
 
 /* ── Changelog timeline ── */
 .changelog-list { list-style: none; position: relative; padding-left: 28px; }
