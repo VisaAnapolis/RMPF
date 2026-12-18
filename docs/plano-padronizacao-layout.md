@@ -32,9 +32,17 @@ pequenas, não a divergência entre páginas.
 ## Etapas
 
 1. **Casca** (cabeçalho, menu, largura e margem) — **feita** (este PR).
-2. **Campos e botões**: 44 px / 16 px; ação de linha 36 px; exceções
-   conscientes para grades densas (Conferência, Parametrização).
-3. **Cartões e tabelas**: canto 16, respiro 20/14, cabeçalho de tabela legível.
+2. **Campos e botões** — **feita**: `.form-control` 44 px / 16 px; `.btn`
+   44 px, `.btn-sm` 36 px (ação de linha), `.btn-lg` 48 px; filtros em pílula
+   36 px. Exceção consciente: `.form-control.campo-compacto` (36 px / 14 px)
+   para campo dentro de linha de tabela. Gaveta do menu no celular só com a
+   largura do maior item.
+3. **Cartões e tabelas** — **feita**: `--card-raio` 16 px e `--card-pad`
+   20 px (14 no celular) em `.card`/`.metric-card`; tabela com cabeçalho de
+   12 px e corpo de 13,5 px. Exceções conscientes: a tabela de lançamentos
+   (`.rmpf-table--lancamentos`, 14 colunas fixas) fica com letra reduzida
+   (10,5/12 px); `.rmpf-table--auto` para tabela de poucas colunas com
+   conteúdo desigual (Usuários).
 4. **Revisão página a página** no celular (estilos próprios de cada página,
    um nível de cartão, tabela larga vira lista).
 5. Registro das regras no README/docs e versão + changelog (após validação).

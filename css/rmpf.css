@@ -251,11 +251,15 @@ input, select, textarea { font-family: var(--font); }
 }
 
 /* ── Cards ── */
+/* Padrão único de cartão (o mesmo do VISA): canto 16 px e respiro 20 px
+   (14 px no celular). */
+:root { --card-raio: 16px; --card-pad: 20px; }
+@media (max-width: 768px) { :root { --card-pad: 14px; } }
 .card {
   background: var(--branco);
-  border-radius: var(--radius);
+  border-radius: var(--card-raio);
   box-shadow: var(--shadow);
-  padding: 18px 20px;
+  padding: var(--card-pad);
   margin-bottom: 18px;
 }
 .card-title {
@@ -277,7 +281,7 @@ input, select, textarea { font-family: var(--font); }
 }
 .metric-card {
   background: var(--branco);
-  border-radius: var(--radius);
+  border-radius: var(--card-raio);
   box-shadow: var(--shadow);
   padding: 16px 18px;
   border-top: 4px solid var(--cinzaL);
@@ -431,10 +435,13 @@ input, select, textarea { font-family: var(--font); }
 .form-control {
   display: block;
   width: 100%;
-  padding: 8px 10px;
+  /* Padrão único de campo (o mesmo do VISA): 44 px de altura para o dedo e
+     letra de 16 px — abaixo disso o iPhone dá zoom na tela ao focar. */
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid var(--cinzaL);
   border-radius: var(--radius);
-  font-size: .875rem;
+  font-size: 16px;
   background: var(--branco);
   color: var(--preto);
   transition: border-color .2s, box-shadow .2s;
@@ -445,6 +452,8 @@ input, select, textarea { font-family: var(--font); }
   box-shadow: 0 0 0 3px rgba(45,158,95,.15);
 }
 .form-control:disabled { background: var(--cinzaB); color: var(--cinzaT); cursor: not-allowed; }
+/* Exceção consciente: campo dentro de grade densa (linha de tabela) */
+.form-control.campo-compacto { min-height: 36px; padding: 5px 8px; font-size: 14px; }
 .form-row { display: grid; gap: 12px; }
 .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
 .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
@@ -454,10 +463,14 @@ input, select, textarea { font-family: var(--font); }
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
+  /* Padrão único de botão (o mesmo do VISA): 44 px; .btn-sm = 36 px (ação
+     por linha de lista/tabela); .btn-lg = 48 px. */
+  min-height: 44px;
+  padding: 8px 18px;
   border-radius: var(--radius);
-  font-size: .85rem;
+  font-size: 15px;
   font-weight: 600;
   border: 1px solid transparent;
   transition: background .15s, box-shadow .15s, opacity .15s;
@@ -474,9 +487,17 @@ input, select, textarea { font-family: var(--font); }
 .btn-outline:hover  { background: var(--verdeP); }
 .btn-default  { background: var(--cinzaL); color: var(--preto); border-color: var(--cinzaL); }
 .btn-default:hover  { filter: brightness(.93); }
-.btn-sm { padding: 4px 10px; font-size: .78rem; }
-.btn-lg { padding: 11px 22px; font-size: .95rem; }
+.btn-sm { min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
+.btn-lg { min-height: 48px; padding: 11px 22px; font-size: 16px; }
 .btn-block { width: 100%; justify-content: center; }
+/* Filtros em "pílula" e alternadores de vista das páginas: mesma altura da
+   ação de linha (36 px) para o dedo. A aparência segue a de cada página. */
+.fech-filtros button, .resumo-vista button, button.pill {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Botões "lúdicos" de atalho para lançar (Dashboard do Fiscal e Meus
@@ -579,6 +600,10 @@ table.rmpf-table {
    classe — nelas um min-width criaria rolagem à toa.
    Reposto para 0 no layout de cartão (≤600px), onde não há colunas. */
 table.rmpf-table--lancamentos { min-width: 1360px; }
+/* Tabela de poucas colunas com conteúdo de largura muito desigual (ex.:
+   Usuários, na Administração): a largura acompanha o conteúdo, senão um
+   selo comprido invade a coluna vizinha. */
+table.rmpf-table--auto { table-layout: auto; }
 /* Botões das colunas Anexo e Ações (Meus Lançamentos): empilhados, um por
    linha, centralizados e sem quebrar o rótulo — antes ficavam lado a lado e o
    "📎 Anexar" invadia a coluna vizinha no tablet. */
@@ -595,8 +620,8 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
 }
 .rmpf-table thead tr { background: var(--cinzaB); }
 .rmpf-table thead th {
-  padding: 8px 6px;
-  font-size: .62rem;
+  padding: 10px 8px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .2px;
@@ -612,11 +637,16 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
   vertical-align: bottom;
   line-height: 1.2;
 }
+/* Exceção consciente: a tabela de lançamentos (14 colunas de largura fixa,
+   Conferência e Meus Lançamentos) mantém a letra reduzida — foi calibrada
+   para as colunas não invadirem a vizinha. */
+table.rmpf-table--lancamentos thead th { padding: 8px 6px; font-size: 10.5px; }
+table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: 12px; }
 .rmpf-table td {
-  padding: 8px 7px;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--cinzaL);
   vertical-align: middle;
-  font-size: .78rem;
+  font-size: 13.5px;
   /* Não quebrar palavras no meio (ex.: "REQUERIMENTO"); a fonte reduzida do
      corpo acomoda. Texto com espaços ainda quebra normalmente entre palavras. */
   word-break: keep-all;
@@ -1138,7 +1168,10 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     position: fixed;
     top: var(--header-h);
     left: 0;
-    width: min(300px, 82vw);
+    /* Só a largura do maior item ("Histórico de versões"), não a tela toda */
+    width: max-content;
+    min-width: 210px;
+    max-width: 82vw;
     z-index: 90;
     height: calc(100vh - var(--header-h));
     height: calc(100dvh - var(--header-h));
@@ -1146,6 +1179,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 4px 0 16px rgba(0,0,0,.2);
   }
   .app-sidebar.open { display: block; }
+  .app-sidebar .sidebar-link { padding-right: 28px; }
   .form-row.cols-2, .form-row.cols-3 { grid-template-columns: 1fr; }
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
   .modal { max-height: 95vh; }
