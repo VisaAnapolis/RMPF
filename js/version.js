@@ -11,7 +11,7 @@
  *    - changelog.html    → adicione entrada da nova versão
  */
 
-const APP_VERSION = '1.73.0';
+const APP_VERSION = '1.74.0';
 
 // Expõe no objeto window para compatibilidade com guard.js e outros scripts
 window.APP_VERSION = APP_VERSION;
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 // Titularidade (copyright) abaixo da versão no menu lateral — o app não tem
 // rodapé de página. Titular: o Município (Lei 9.609/1998, art. 4º). O link
-// leva à seção de proteção de dados (LGPD) do Aviso institucional do VISA.
+// leva à seção de proteção de dados (LGPD) do aviso do próprio RMPF (aviso.html).
 // O menu é montado por cada página (às vezes depois do login, e remontado),
 // por isso um observador acrescenta a linha sempre que .sidebar-version surge.
 (function () {
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var linha = document.createElement('div');
       linha.className = 'sidebar-copyright';
       linha.innerHTML = '© ' + COPYRIGHT_ANOS + '<br>Município de Anápolis<br>' +
-        '<a href="https://garrado.github.io/VISA/readme.html#protecao-dados" target="_blank" rel="noopener">Privacidade (LGPD)</a>';
+        '<a href="aviso.html#protecao-dados">Privacidade (LGPD)</a>';
       v.insertAdjacentElement('afterend', linha);
     });
     var anos = document.getElementById('copyrightAnos');
