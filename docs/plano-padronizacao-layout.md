@@ -40,11 +40,14 @@ pequenas, não a divergência entre páginas.
 3. **Cartões e tabelas** — **feita**: `--card-raio` 16 px e `--card-pad`
    20 px (14 no celular) em `.card`/`.metric-card`; tabela com cabeçalho de
    12 px e corpo de 13,5 px. Exceções conscientes: a tabela de lançamentos
-   (`.rmpf-table--lancamentos`, 14 colunas fixas) fica com letra reduzida
-   (10,5/12 px); `.rmpf-table--auto` para tabela de poucas colunas com
+   (`.rmpf-table--lancamentos`, 14 colunas fixas) fica com a letra reduzida
+   original (9,3/11,7 px) e botões de linha compactos no computador; `.rmpf-table--auto` para tabela de poucas colunas com
    conteúdo desigual (Usuários).
-4. **Revisão página a página** no celular (estilos próprios de cada página,
-   um nível de cartão, tabela larga vira lista).
+4. **Revisão página a página** no celular — **feita** (com dados fictícios):
+   seletor de competência com mês e ano lado a lado e botão na largura toda;
+   botão de rótulo comprido quebra a linha em vez de vazar; título de cartão
+   com ações quebra em duas linhas; **um nível de cartão** (o `.card` que
+   contém tabela-lista perde a moldura no celular, `:has(.rmpf-table)`).
 5. Registro das regras no README/docs e versão + changelog (após validação).
 
 ## Etapa 1 — o que mudou

@@ -1018,6 +1018,19 @@
       return `<br><span class="text-muted" style="font-size:.75rem" title="Dias de inspeção subsequentes (um lançamento por dia útil)">🔁 ${ds.map(d => escHtml(fmtData(d).slice(0, 5))).join(', ')}</span>`;
     };
     const ehDoMes = (i) => Number(i.mes) === mes && Number(i.ano) === ano;
+    // Inspeção já decidida pela gerência (homologada, recusada ou fechada):
+    // a linha não oferece Editar nem Excluir — só o cadeado com a situação.
+    // Antes o botão aparecia e o clique só mostrava um aviso no topo, com o
+    // formulário em branco logo abaixo (parecia uma edição vazia).
+    const decididas = new Map();
+    if (podeSalvar && window.insp360LancamentoDecidido) {
+      await Promise.all(_lista.filter(ehDoMes).map(async (i) => {
+        try { const d = await window.insp360LancamentoDecidido(i); if (d) decididas.set(i.numero, d); }
+        catch (_) { /* sem a situação: o Editar segue e confere de novo no clique */ }
+      }));
+    }
+    const rotuloDecidida = (d) => d.status === 'aceito' || d.status === 'homologado' ? 'Homologada'
+      : d.status === 'recusado' ? 'Recusada' : 'Fechada';
     $('lista').innerHTML = '<div class="table-wrap"><table class="rmpf-table"><thead><tr>' +
       '<th>Nº da inspeção (360)</th><th style="width:96px">Data</th><th>Regulado</th><th style="width:90px">Nº da OS</th><th>Documento lavrado</th><th style="width:96px">CNAE</th><th>Equipe</th>' +
       `<th style="width:${podeSalvar ? 148 : 70}px">Ações</th>` +
@@ -1032,6 +1045,8 @@
         <td data-label="Ações">${!ehDoMes(i)
           ? `<span class="repeticao-segue" title="Neste mês constam apenas dias de inspeção subsequentes desta inspeção. Edição e exclusão são feitas no 1º dia de inspeção e se estendem a todos os dias.">🔁 Dias de inspeção subsequentes</span>` +
             `<br><button class="btn btn-default btn-sm" data-ver-original="${escHtml(String(i.ano))}-${escHtml(String(i.mes))}">⬅ Ver 1º dia (${escHtml(fmtData(i.data).slice(0, 5))})</button>`
+          : decididas.has(i.numero)
+          ? `<span class="i360-decidida" title="${escHtml(window.insp360MsgDecidida(decididas.get(i.numero)))}">🔒 ${rotuloDecidida(decididas.get(i.numero))}</span>`
           : podeSalvar
           ? `<div class="i360-acoes"><button class="btn btn-outline btn-sm" data-editar="${escHtml(i.numero)}">✏️ Editar</button>` +
             `<button class="btn btn-danger btn-sm" data-excluir="${escHtml(i.numero)}" title="Excluir">🗑️</button></div>`
@@ -1047,7 +1062,12 @@
     // lançamento manual. salvarInspecao360 confere de novo ao gravar.
     try {
       const decidido = await window.insp360LancamentoDecidido(i);
-      if (decidido) { showAlert('info', '🔒 ' + escHtml(window.insp360MsgDecidida(decidido))); return; }
+      if (decidido) {
+        showAlert('info', '🔒 ' + escHtml(window.insp360MsgDecidida(decidido)));
+        window.scrollTo({ top: 0, behavior: 'smooth' });   // o aviso fica no topo
+        listar();                                          // a linha perde o Editar
+        return;
+      }
     } catch (e) {
       showAlert('danger', escHtml(msgErro('verificar a situação da inspeção', e)));
       return;
