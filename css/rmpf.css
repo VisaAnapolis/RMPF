@@ -431,10 +431,13 @@ input, select, textarea { font-family: var(--font); }
 .form-control {
   display: block;
   width: 100%;
-  padding: 8px 10px;
+  /* Padrão único de campo (o mesmo do VISA): 44 px de altura para o dedo e
+     letra de 16 px — abaixo disso o iPhone dá zoom na tela ao focar. */
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid var(--cinzaL);
   border-radius: var(--radius);
-  font-size: .875rem;
+  font-size: 16px;
   background: var(--branco);
   color: var(--preto);
   transition: border-color .2s, box-shadow .2s;
@@ -445,6 +448,8 @@ input, select, textarea { font-family: var(--font); }
   box-shadow: 0 0 0 3px rgba(45,158,95,.15);
 }
 .form-control:disabled { background: var(--cinzaB); color: var(--cinzaT); cursor: not-allowed; }
+/* Exceção consciente: campo dentro de grade densa (linha de tabela) */
+.form-control.campo-compacto { min-height: 36px; padding: 5px 8px; font-size: 14px; }
 .form-row { display: grid; gap: 12px; }
 .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
 .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
@@ -454,10 +459,14 @@ input, select, textarea { font-family: var(--font); }
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
+  /* Padrão único de botão (o mesmo do VISA): 44 px; .btn-sm = 36 px (ação
+     por linha de lista/tabela); .btn-lg = 48 px. */
+  min-height: 44px;
+  padding: 8px 18px;
   border-radius: var(--radius);
-  font-size: .85rem;
+  font-size: 15px;
   font-weight: 600;
   border: 1px solid transparent;
   transition: background .15s, box-shadow .15s, opacity .15s;
@@ -474,9 +483,17 @@ input, select, textarea { font-family: var(--font); }
 .btn-outline:hover  { background: var(--verdeP); }
 .btn-default  { background: var(--cinzaL); color: var(--preto); border-color: var(--cinzaL); }
 .btn-default:hover  { filter: brightness(.93); }
-.btn-sm { padding: 4px 10px; font-size: .78rem; }
-.btn-lg { padding: 11px 22px; font-size: .95rem; }
+.btn-sm { min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
+.btn-lg { min-height: 48px; padding: 11px 22px; font-size: 16px; }
 .btn-block { width: 100%; justify-content: center; }
+/* Filtros em "pílula" e alternadores de vista das páginas: mesma altura da
+   ação de linha (36 px) para o dedo. A aparência segue a de cada página. */
+.fech-filtros button, .resumo-vista button, button.pill {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Botões "lúdicos" de atalho para lançar (Dashboard do Fiscal e Meus
@@ -1138,7 +1155,10 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     position: fixed;
     top: var(--header-h);
     left: 0;
-    width: min(300px, 82vw);
+    /* Só a largura do maior item ("Histórico de versões"), não a tela toda */
+    width: max-content;
+    min-width: 210px;
+    max-width: 82vw;
     z-index: 90;
     height: calc(100vh - var(--header-h));
     height: calc(100dvh - var(--header-h));
@@ -1146,6 +1166,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 4px 0 16px rgba(0,0,0,.2);
   }
   .app-sidebar.open { display: block; }
+  .app-sidebar .sidebar-link { padding-right: 28px; }
   .form-row.cols-2, .form-row.cols-3 { grid-template-columns: 1fr; }
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
   .modal { max-height: 95vh; }
