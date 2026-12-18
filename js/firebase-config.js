@@ -741,6 +741,19 @@ function _fcmTemTokenRegistrado() {
   return arr.some(t => typeof t === 'string' && t.trim());
 }
 
+/** Ícone + rótulo separados: no celular o cabeçalho mostra só o ícone
+ *  (css/rmpf.css esconde .fcm-rotulo) e o texto fica no title/aria-label. */
+function _fcmRotular(btn, icone, texto) {
+  btn.textContent = '';
+  btn.appendChild(document.createTextNode(icone));
+  const r = document.createElement('span');
+  r.className = 'fcm-rotulo';
+  r.textContent = ' ' + texto;
+  btn.appendChild(r);
+  btn.title = texto;
+  btn.setAttribute('aria-label', texto);
+}
+
 /** Ajusta rótulo/visibilidade do botão conforme Notification.permission. */
 function _refreshFCMOptInButton(btn) {
   const p = Notification.permission;
@@ -750,15 +763,15 @@ function _refreshFCMOptInButton(btn) {
   }
   btn.style.display = '';
   if (p === 'denied') {
-    btn.textContent = '🔕 Reativar notificações';
+    _fcmRotular(btn, '🔕', 'Reativar notificações');
     btn.dataset.state = 'denied';
   } else if (p === 'granted') {
     // Permitido no navegador, mas sem token do RMPF: o registro falhou (rede,
     // VAPID, service worker) ou o token foi invalidado. Oferece a repescagem.
-    btn.textContent = '🔔 Registrar notificações';
+    _fcmRotular(btn, '🔔', 'Registrar notificações');
     btn.dataset.state = 'granted_sem_token';
   } else {
-    btn.textContent = '🔔 Ativar notificações';
+    _fcmRotular(btn, '🔔', 'Ativar notificações');
     btn.dataset.state = 'default';
   }
 }

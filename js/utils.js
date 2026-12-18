@@ -2575,10 +2575,25 @@ window.abrirPdf360             = abrirPdf360;
         b.setAttribute('aria-expanded', retraida ? 'false' : 'true');
       }
     };
+    // Celular: o nome do usuário sai do cabeçalho (não cabe) e aparece no
+    // topo da gaveta do menu. Lê do #header-nome, que cada página preenche.
+    const garantirUsuario = () => {
+      const origem = document.getElementById('header-nome');
+      const nome = origem ? origem.textContent.trim() : '';
+      let u = nav.querySelector('.sidebar-usuario');
+      if (!nome || nome === '—') { if (u) u.remove(); return; }
+      if (!u) {
+        u = document.createElement('div');
+        u.className = 'sidebar-usuario';
+        nav.insertBefore(u, nav.firstChild);
+      }
+      if (u.textContent !== nome) u.textContent = nome;
+    };
     const garantirBotao = () => {
       nav.querySelectorAll('.sidebar-link').forEach(a => {
         if (!a.title) a.title = a.textContent.replace(/\s+/g, ' ').trim();
       });
+      garantirUsuario();
       if (nav.querySelector('.sidebar-retrair')) return;
       const b = document.createElement('button');
       b.type = 'button';
@@ -2594,6 +2609,8 @@ window.abrirPdf360             = abrirPdf360;
     layout.classList.toggle('sb-retraida', lerPreferencia());
     garantirBotao();
     new MutationObserver(garantirBotao).observe(nav, { childList: true, subtree: true });
+    const nomeEl = document.getElementById('header-nome');
+    if (nomeEl) new MutationObserver(garantirUsuario).observe(nomeEl, { childList: true, characterData: true, subtree: true });
   }
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
