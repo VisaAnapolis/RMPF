@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RMPF — Aviso institucional e privacidade</title>
+  <link rel="stylesheet" href="css/rmpf.css">
+  <link rel="icon" type="image/x-icon"     href="icons/favicon.ico?v=1.66.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=1.66.0">
+  <link rel="icon" type="image/svg+xml"    href="icons/favicon.svg?v=1.66.0">
+  <link rel="apple-touch-icon"             href="icons/apple-touch-icon.png?v=1.66.0">
+  <meta name="theme-color" content="#16324f">
+  <style>
+    /* Página pública (sem login e sem menu): só cabeçalho + texto. Não exibe
+       nenhum dado pessoal — por isso pode ser aberta a partir do login. */
+    .aviso-layout { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    .aviso-layout .app-header { height: var(--header-h); flex: 0 0 auto; }
+    .aviso-main { padding: var(--margem-pagina); width: 100%; max-width: 900px; margin: 0 auto; }
+    .aviso-main .card { line-height: 1.65; }
+    .aviso-main h2 { font-size: 1.05rem; color: var(--verde); margin: 26px 0 8px; }
+    .aviso-main h2:first-of-type { margin-top: 8px; }
+    .aviso-main p { margin: 0 0 10px; }
+    .aviso-main ul { list-style: disc; padding-left: 22px; margin: 0 0 10px; }
+    .aviso-main li { margin-bottom: 4px; }
+    .aviso-rodape {
+      margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--cinzaL);
+      font-size: .8rem; color: var(--cinzaT); text-align: center; line-height: 1.6;
+    }
+    .aviso-voltar { color: #fff; font-size: .85rem; white-space: nowrap; }
+  </style>
+  <script src="js/tema.js"></script>
+</head>
+<body>
+<div class="aviso-layout">
+  <header class="app-header nao-imprimir">
+    <div>
+      <div class="logo-text"><img class="logo-ico" src="icons/favicon.svg" alt="">RMPF</div>
+      <div class="logo-sub">Produtividade Fiscal</div>
+    </div>
+    <div class="header-right">
+      <a class="aviso-voltar" href="index.html">← Voltar ao aplicativo</a>
+    </div>
+  </header>
+
+  <main class="aviso-main">
+    <div class="page-title">📄 Aviso institucional e privacidade</div>
+
+    <div class="card">
+      <p>
+        O <strong>RMPF – Relatório Mensal de Produtividade Fiscal</strong> é uma ferramenta de apoio da
+        <strong>Gerência de Vigilância Sanitária</strong> do Município de Anápolis – GO, vinculada à
+        Diretoria de Vigilância em Saúde da Secretaria Municipal de Saúde.
+      </p>
+
+      <h2>I – Finalidade</h2>
+      <p>
+        O aplicativo reúne os lançamentos de produção de cada fiscal sanitário, permite a conferência e a
+        homologação pela gerência e apura, mês a mês, a pontuação de produtividade fiscal, com base no
+        <strong>Decreto Municipal nº 49.723/2023 (Anexo VII)</strong> e na
+        <strong>Lei Complementar nº 548/2023</strong>.
+      </p>
+
+      <h2>II – Público e acesso</h2>
+      <p>
+        O uso é <strong>restrito aos servidores cadastrados</strong> pela gerência: fiscais, equipe administrativa
+        e administradores. O acesso exige identificação pela conta Google do servidor, é pessoal e
+        intransferível, e as funções disponíveis dependem do perfil de cada usuário. Cada fiscal vê
+        <strong>apenas a própria produção</strong>; a visão de todos os fiscais é restrita à gerência.
+      </p>
+
+      <h2>III – Natureza das informações</h2>
+      <p>
+        O RMPF é instrumento de <strong>apoio à gestão</strong>. A apuração feita no aplicativo subsidia o
+        relatório mensal de produtividade, mas <strong>não substitui os atos formais</strong> da administração
+        nem os sistemas oficiais (CVS, 360 e folha de pagamento). Em caso de divergência, prevalecem os registros
+        oficiais.
+      </p>
+
+      <h2 id="protecao-dados">IV – Proteção de dados pessoais (LGPD)</h2>
+      <p>
+        O tratamento de dados pessoais observa a
+        <strong>Lei nº 13.709/2018 – Lei Geral de Proteção de Dados Pessoais (LGPD)</strong>.
+      </p>
+      <p>
+        <strong>Controlador.</strong> O <strong>Município de Anápolis</strong>, por meio da Secretaria Municipal de
+        Saúde – Gerência de Vigilância Sanitária.
+      </p>
+      <p>
+        <strong>Finalidade e base legal.</strong> Os dados são tratados para apurar e conferir a produtividade
+        fiscal e para o controle interno do uso do aplicativo, com fundamento no
+        <strong>art. 7º, incisos II e III, e no art. 23 da LGPD</strong> (cumprimento de obrigação legal e
+        execução de políticas públicas pela administração). O tratamento <strong>não depende de consentimento</strong>
+        e os dados não são usados para publicidade nem cedidos para fins comerciais.
+      </p>
+      <p><strong>Dados tratados.</strong></p>
+      <ul>
+        <li><strong>Identificação do servidor:</strong> nome, e-mail da conta Google, matrícula, perfil de acesso
+          e situação do cadastro;</li>
+        <li><strong>Produção:</strong> lançamentos de atividades e de inspeções (data, tipo, documento lavrado,
+          pontuação, equipe e situação), vindos do sistema CVS, do 360 ou lançados pelo próprio fiscal, e os
+          documentos comprobatórios anexados;</li>
+        <li><strong>Ocorrências funcionais:</strong> férias, licenças e outros afastamentos que influem na apuração
+          (Lei Complementar nº 548/2023, art. 11);</li>
+        <li><strong>Decisões da gerência:</strong> homologações, devoluções, autorizações, fechamentos e reaberturas,
+          com autor, data e hora;</li>
+        <li><strong>Uso do aplicativo:</strong> registros de acesso (data, hora, páginas abertas, navegador e tipo de
+          dispositivo) e o identificador do aparelho para o envio de notificações.</li>
+      </ul>
+      <p>
+        <strong>Dados sensíveis.</strong> Entre as ocorrências há afastamentos por motivo de saúde (por exemplo,
+        licença para tratamento da própria saúde). O aplicativo registra <strong>apenas o tipo e o período</strong>
+        do afastamento, necessários à apuração — <strong>não</strong> registra diagnóstico nem laudo médico. Esse
+        tratamento se apoia no art. 11, inciso II, alíneas “a” e “b”, da LGPD, e o acesso é restrito ao próprio
+        servidor e à gerência.
+      </p>
+      <p>
+        <strong>Dados de terceiros.</strong> Os lançamentos trazem a identificação do estabelecimento inspecionado
+        (código, razão social e atividade), vinda do sistema CVS, na medida necessária para comprovar a atividade.
+      </p>
+      <p>
+        <strong>Onde os dados ficam.</strong> O aplicativo utiliza serviços de terceiros que atuam como operadores:
+        <strong>Google Firebase</strong> (autenticação, banco de dados, armazenamento de anexos e notificações) e
+        <strong>GitHub</strong> (hospedagem das páginas). Esses serviços podem armazenar dados em servidores fora
+        do Brasil, o que caracteriza transferência internacional nos termos do art. 33 da LGPD.
+      </p>
+      <p>
+        <strong>Armazenamento no aparelho.</strong> O navegador guarda apenas o necessário para o aplicativo
+        funcionar: a sessão de acesso, preferências (tema claro ou escuro, menu recolhido) e uma cópia temporária
+        das páginas. Não há cookies de publicidade nem de rastreamento.
+      </p>
+      <p>
+        <strong>Segurança.</strong> Acesso individual por perfil, registro dos acessos e das decisões da gerência,
+        encerramento automático da sessão por inatividade e cópia de segurança periódica do banco de dados.
+      </p>
+      <p>
+        <strong>Conservação.</strong> Os dados são mantidos pelo tempo necessário à apuração e à comprovação da
+        produtividade e aos prazos legais de guarda dos documentos públicos.
+      </p>
+      <p>
+        <strong>Direitos do titular.</strong> O servidor pode solicitar a confirmação do tratamento, o acesso aos
+        seus dados, a correção de dados incompletos ou desatualizados e as demais providências do
+        <strong>art. 18 da LGPD</strong>, nos limites aplicáveis ao poder público. Os pedidos podem ser enviados ao
+        e-mail <a href="mailto:visa@anapolis.go.gov.br">visa@anapolis.go.gov.br</a> e são encaminhados ao
+        encarregado pelo tratamento de dados pessoais do Município (LGPD, art. 41). Correções de lançamentos
+        seguem o fluxo normal do aplicativo (devolução pela gerência).
+      </p>
+
+      <h2>V – Responsabilidade do usuário</h2>
+      <p>
+        Cada servidor responde pela veracidade do que lança e pelo uso adequado das informações a que tem acesso,
+        observados os princípios da responsabilidade funcional e da finalidade pública.
+      </p>
+
+      <h2>VI – Titularidade do aplicativo</h2>
+      <p>
+        O aplicativo foi desenvolvido por servidor municipal no exercício de suas funções. Nos termos do
+        <strong>art. 4º da Lei nº 9.609/1998</strong> (Lei do Software), os direitos sobre o programa pertencem ao
+        <strong>Município de Anápolis</strong> (© <span id="copyrightAnos">2025–2027</span>).
+      </p>
+
+      <h2>VII – Contato</h2>
+      <p>
+        Dúvidas, correções e sugestões: <a href="mailto:visa@anapolis.go.gov.br">visa@anapolis.go.gov.br</a>.
+        Pedidos de acesso e de alteração de perfil devem ser dirigidos à gerência.
+      </p>
+
+      <div class="aviso-rodape">
+        Gerência de Vigilância Sanitária<br>
+        Diretoria de Vigilância em Saúde · Secretaria Municipal de Saúde<br>
+        Prefeitura de Anápolis – GO<br>
+        Texto de dezembro de 2026
+      </div>
+    </div>
+  </main>
+</div>
+<script src="js/version.js"></script>
+</body>
+</html>
