@@ -308,9 +308,13 @@
         // Dia de inspeção subsequente: editar/excluir só pelo 1º dia, que se reflete aqui.
         acoes = `<span class="badge badge-360" title="Lançamento manual do 360">360</span><br>` + window.repeticaoSegueHtml(m);
       } else if (m.origem === 'insp360') {
+        // Decidido pela gerência (homologado, recusado ou fechado): sem o link
+        // de edição — ele abria o Lançamento 360 com o formulário em branco.
+        const decidido360 = ['aceito', 'homologado', 'fechado', 'recusado'].includes(m.status);
         acoes = `<span class="badge badge-360" title="Lançamento manual do 360 — ajuste pela página Lançamento manual do 360">360</span>` +
+          (decidido360 ? '' :
           // Abre a própria inspeção no formulário (?editar=nº 360), não um novo.
-          `<br><a href="lancamento-360.html?editar=${encodeURIComponent(m.insp360_numero || m.controle || '')}" style="font-size:.75rem">Editar no Lançamento 360</a>`;
+          `<br><a href="lancamento-360.html?editar=${encodeURIComponent(m.insp360_numero || m.controle || '')}" style="font-size:.75rem">Editar no Lançamento 360</a>`);
         if (m.status === 'pendente') {
           acoes += `<br><span style="font-size:.75rem;color:var(--azul)">⏳ ${escHtml(window.motivoPendenciaFiscal(m.motivo_pendencia))}</span>`;
         }

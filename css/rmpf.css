@@ -337,6 +337,7 @@ input, select, textarea { font-family: var(--font); }
 .badge-360              { background: #ede9fe;       color: #6d28d9;      }
 .dup360-alerta          { background: var(--amarP);  color: var(--amar, #92400e); cursor: pointer; border: 1px solid var(--amar); }
 /* Duração da Inspeção (360): repetição pedida pelo fiscal, não duplicidade. */
+.i360-decidida { display: inline-block; font-size: .8rem; font-weight: 600; color: var(--cinzaT); white-space: nowrap; cursor: help; }
 .repeticao-segue        { display: inline-block; font-size: .75rem; color: var(--azul, #1e3a8a); white-space: normal; cursor: help; }
 .duracao360             { background: #e8eefc; color: #1e3a8a; cursor: pointer; border: 1px solid #93a8e8; white-space: nowrap; }
 /* Na tabela, a coluna OS é estreita e não quebra linha: o balão desce para a
@@ -640,8 +641,14 @@ table.rmpf-table--auto { table-layout: auto; }
 /* Exceção consciente: a tabela de lançamentos (14 colunas de largura fixa,
    Conferência e Meus Lançamentos) mantém a letra reduzida — foi calibrada
    para as colunas não invadirem a vizinha. */
-table.rmpf-table--lancamentos thead th { padding: 8px 6px; font-size: 10.5px; }
-table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: 12px; }
+table.rmpf-table--lancamentos thead th { padding: 8px 6px; font-size: .62rem; }
+table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: .78rem; }
+/* Idem os botões das colunas Anexo/Ações (empilhados): no computador ficam
+   compactos, senão cada linha passa de 150 px; no celular (cartão) valem os
+   36 px do padrão. */
+@media (min-width: 601px) {
+  table.rmpf-table--lancamentos .btn-sm { min-height: 28px; padding: 3px 10px; font-size: 12px; }
+}
 .rmpf-table td {
   padding: 10px 8px;
   border-bottom: 1px solid var(--cinzaL);
@@ -697,6 +704,8 @@ table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: 12px; }
 }
 .comp-selector label { font-weight: 600; font-size: .85rem; }
 .comp-selector select { max-width: 140px; }
+/* O nome do fiscal não cabia nos 200 px do estilo inline com a letra de 16 px */
+.comp-selector #sel-fiscal { max-width: 300px !important; min-width: 240px; }
 
 /* ── Conferência: faixa "Homologação geral" (todos os fiscais) ── */
 .hom-geral-box {
@@ -1431,15 +1440,33 @@ table.rmpf-table--lancamentos td { padding: 8px 7px; font-size: 12px; }
   .login-card { padding: 28px 20px; }
   .btn-lg { padding: 10px 16px; }
 
-  /* Competência selector stacks vertically */
-  .comp-selector {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .comp-selector select,
-  .comp-selector .btn {
-    width: 100%;
-    max-width: none;
+}
+
+/* ── Celular: revisão página a página (etapa 4 do plano de layout) ── */
+@media (max-width: 600px) {
+  /* Seletor de competência: rótulo numa linha, mês e ano lado a lado e o
+     botão na largura toda (o max-width inline das páginas estreitava os
+     campos e empilhava tudo). */
+  .comp-selector { align-items: stretch; padding: var(--card-pad); border-radius: var(--card-raio); }
+  .comp-selector label { flex: 1 0 100%; }
+  .comp-selector select { flex: 1 1 110px; width: auto; max-width: none !important; }
+  .comp-selector #sel-fiscal { flex: 1 0 100%; max-width: none !important; }
+  .comp-selector .btn { flex: 1 0 100%; }
+
+  /* Botão de rótulo comprido quebra a linha em vez de vazar do cartão */
+  .app-main .btn { white-space: normal; max-width: 100%; text-align: center; flex-shrink: 0; }
+
+  /* Título de cartão com ações ao lado: as ações descem para a linha de baixo */
+  .card-title.justify-between { flex-wrap: wrap; row-gap: 10px; }
+  .card-title.justify-between > span:first-child { flex: 1 0 100%; }
+
+  /* Um nível de cartão: quando as linhas da tabela viram cartões, o cartão
+     de fora perde a moldura (cartão dentro de cartão desperdiça largura). */
+  .card:has(.rmpf-table) {
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
   }
 }
 
