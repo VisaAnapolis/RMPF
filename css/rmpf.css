@@ -48,9 +48,12 @@ input, select, textarea { font-family: var(--font); }
 /* ── Layout ── */
 .app-layout {
   display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr;
+  /* minmax(0, …): sem isso a coluna cresce até caber o conteúdo mais largo
+     (cabeçalho, tabela) e a página fica maior que a tela no celular. */
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   grid-template-rows: var(--header-h) 1fr auto;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Header */
@@ -64,7 +67,15 @@ input, select, textarea { font-family: var(--font); }
   padding: 0 20px;
   box-shadow: 0 2px 6px rgba(0,0,0,.2);
   z-index: 100;
+  /* Casca única: o cabeçalho fica sempre à vista, em qualquer tela */
+  position: sticky;
+  top: 0;
+  min-width: 0;
 }
+/* ☰ só existe no celular (o computador tem o "Recolher menu") */
+.hamburger { display: none; }
+/* Nome do usuário no topo da gaveta do menu — só no celular (js/utils.js) */
+.sidebar-usuario { display: none; }
 .app-header .logo-text {
   font-size: 1.1rem;
   font-weight: 700;
@@ -132,6 +143,12 @@ input, select, textarea { font-family: var(--font); }
   border-right: 1px solid var(--cinzaL);
   padding: 16px 0;
   overflow-y: auto;
+  /* Menu sempre à vista: não rola junto com a página */
+  position: sticky;
+  top: var(--header-h);
+  align-self: start;
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
 }
 .sidebar-section {
   padding: 6px 14px 2px;
@@ -199,7 +216,7 @@ input, select, textarea { font-family: var(--font); }
 .sidebar-retrair:hover { background: var(--cinzaB); color: var(--verde); }
 @media (min-width: 769px) {
   .app-layout { transition: grid-template-columns .2s; }
-  .app-layout.sb-retraida { grid-template-columns: 56px 1fr; }
+  .app-layout.sb-retraida { grid-template-columns: 56px minmax(0, 1fr); }
   .sb-retraida .app-sidebar { overflow-x: hidden; }
   .sb-retraida .sidebar-section, .sb-retraida .sidebar-version,
   .sb-retraida .sidebar-copyright { display: none; }
@@ -210,9 +227,13 @@ input, select, textarea { font-family: var(--font); }
 @media (max-width: 768px) { .sidebar-retrair { display: none; } }
 
 /* Main content */
+/* Margem lateral única (mesmos passos do VISA): 28 / 20 / 14 px */
+:root { --margem-pagina: 28px; }
+@media (max-width: 1200px) { :root { --margem-pagina: 20px; } }
+@media (max-width: 768px)  { :root { --margem-pagina: 14px; } }
 .app-main {
-  padding: 24px;
-  overflow-y: auto;
+  padding: var(--margem-pagina);
+  min-width: 0;
 }
 .page-title {
   font-size: 1.35rem;
@@ -1107,7 +1128,7 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
      linha 2, que estica, e o rodapé a linha 3, que fica com a altura do
      próprio texto. Com "auto 1fr" o rodapé esticava nas páginas curtas. */
   .app-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--header-h) 1fr auto;
   }
   /* Gaveta lateral (como a do VISA): não cobre a tela inteira; o resto da
@@ -1125,19 +1146,56 @@ table.rmpf-table--lancamentos { min-width: 1360px; }
     box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 4px 0 16px rgba(0,0,0,.2);
   }
   .app-sidebar.open { display: block; }
-  .app-main { padding: 14px; }
   .form-row.cols-2, .form-row.cols-3 { grid-template-columns: 1fr; }
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }
   .modal { max-height: 95vh; }
-  .app-header { position: sticky; top: 0; }
+  /* Cabeçalho do celular: ☰ · marca · tema · sino · Sair — numa linha só.
+     O subtítulo sai e o nome do usuário vai para o topo da gaveta. */
+  .app-header { padding: 0 10px; gap: 6px; }
   .hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
     background: none;
     border: none;
-    color: white;
+    border-radius: var(--radius);
+    color: #fff;
     font-size: 1.4rem;
     cursor: pointer;
-    padding: 4px;
-    margin-right: 8px;
+    padding: 0;
+  }
+  .app-header .logo-text { font-size: 1.05rem; white-space: nowrap; }
+  .app-header .logo-ico { width: 1.8em; height: 1.8em; }
+  .app-header .logo-sub,
+  .app-header .user-name { display: none; }
+  .app-header .header-right { gap: 8px; flex-shrink: 0; }
+  .app-header .btn-logout,
+  .app-header .btn-tema {
+    height: 36px;
+    min-width: 36px;
+    margin: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .app-header .btn-tema { width: 36px; }
+  /* Sino das notificações: só o ícone (o texto fica no title/aria-label) */
+  .app-header #fcm-optin-btn { padding: 0; width: 36px; font-size: 1rem; }
+  .app-header #fcm-optin-btn .fcm-rotulo { display: none; }
+  .sidebar-usuario {
+    display: block;
+    padding: 2px 18px 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--cinzaL);
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--cinzaT);
+    text-transform: uppercase;
+    letter-spacing: .02em;
   }
   .page-title { font-size: 1.1rem; }
 }
