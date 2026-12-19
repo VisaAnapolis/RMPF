@@ -197,7 +197,10 @@
       catch (_) { fechados.add(e); }
     }
     let regra30h = false;
-    try { regra30h = (await window.db_getFiscais30hConfig()).ativo; } catch (_) {}
+    // Regra ativa mas cadastro dos fiscais de 30 h ilegível: parar (o fator
+    // entraria errado nos pontos regravados). Demais falhas: regra desligada.
+    try { regra30h = (await window.db_getFiscais30hConfig()).ativo; }
+    catch (e) { if (e && e.fiscais30hIndisponivel) throw e; }
     return {
       todos, regra30h,
       itens: window.classificarOpfEmDiaDeInspecao(todos, fechados),

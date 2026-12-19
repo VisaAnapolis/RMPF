@@ -193,7 +193,8 @@
         Fiscais com carga horária de 30h semanais têm direito a pontuação proporcionalmente maior
         por atividade (fator 40/30). Quando <strong>ativo</strong>, o campo "Pontuação a homologar" na
         homologação (<code>conferencia.html</code>) já é pré-preenchido com o valor calculado para
-        os fiscais da lista fixa do sistema — a gerência ainda pode revisar e editar antes de deferir.
+        os fiscais com <strong>Turno de 30 h</strong> no cadastro (relacionados abaixo) — a gerência
+        ainda pode revisar e editar antes de deferir.
       </p>
 
       <div style="background:var(--amarP,#fff3cd);border:1px solid var(--amar,#f59e0b);border-radius:8px;padding:12px 14px;margin-bottom:16px">
@@ -224,14 +225,14 @@
       </div>
       <div id="fiscais-30h-log" style="margin-top:12px"></div>
 
-      <!-- Conferência (dez/2026): compara a lista fixa do sistema com o campo
-           Turno do cadastro, antes de a regra passar a ler só o cadastro.
-           Só leitura — não altera nenhum cálculo. -->
+      <!-- Quem é de 30 h vem do cadastro (usuarios.turno = mat30 | vesp30) —
+           desde dez/2026 não há mais lista fixa no código. Só leitura. -->
       <div style="margin-top:18px;border-top:1px solid var(--borda,#e5e7eb);padding-top:14px">
-        <strong>🔎 Conferência do cadastro (Turno)</strong>
+        <strong>👥 Fiscais de 30 h (pelo Turno do cadastro)</strong>
         <p style="font-size:.85rem;color:var(--cinzaT);margin:6px 0 10px">
-          Compara a lista fixa do sistema com o campo <strong>Turno</strong> do cadastro de usuários
-          (Administração do VISA). É só uma conferência: não muda nenhuma pontuação.
+          A regra vale para quem está com <strong>Matutino 30h</strong> ou <strong>Vespertino 30h</strong>
+          no campo <strong>Turno</strong> do cadastro de usuários (Administração do VISA). Para incluir
+          ou retirar alguém, altere o Turno lá.
         </p>
         <div id="fiscais-30h-conferencia"></div>
       </div>
@@ -1483,33 +1484,23 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
-      // Conferência lista fixa × Turno do cadastro (só leitura).
+      // Fiscais de 30 h pelo Turno do cadastro (só leitura).
       (async () => {
         const el = document.getElementById('fiscais-30h-conferencia');
-        el.innerHTML = alerta('info', '⏳ Conferindo o cadastro…');
+        el.innerHTML = alerta('info', '⏳ Lendo o cadastro…');
         try {
-          const r = window.compararFiscais30h(await window.db_getTodosUsuarios(), window.FISCAIS_30H);
-          const TURNO = { mat30: 'Matutino 30h', vesp30: 'Vespertino 30h', f40: 'Integral 40h' };
+          const fiscais = await window.db_getFiscais30h();
+          const TURNO = { mat30: 'Matutino 30h', vesp30: 'Vespertino 30h' };
           const linha = (i) => {
-            const turno = i.semCadastro ? 'sem cadastro' : (TURNO[i.turno] || 'Turno não informado');
-            const extra = (!i.semCadastro && i.grupo && i.grupo !== 'Fiscal') ? ` · Grupo VISA: ${escHtml(i.grupo)}` : '';
-            return `<li>${escHtml(i.nome)} — ${escHtml(turno)}${extra}</li>`;
+            const extra = (i.grupo && i.grupo !== 'Fiscal') ? ` · Grupo VISA: ${escHtml(i.grupo)}` : '';
+            return `<li>${escHtml(i.nome)} — ${escHtml(TURNO[i.turno] || i.turno)}${extra}</li>`;
           };
-          const lista = (itens) => `<ul style="margin:6px 0 0;padding-left:18px;font-size:.88rem">${itens.map(linha).join('')}</ul>`;
-          let html = r.iguais
-            ? alerta('ok', `✅ Cadastro e lista fixa <strong>iguais</strong>: ${r.cadastro30h.length} fiscal(is) de 30 h.`)
-            : alerta('warn', `⚠️ Cadastro e lista fixa <strong>diferentes</strong> — veja abaixo. Nada foi alterado.`);
-          if (r.soLista.length) {
-            html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Na lista fixa, mas sem 30 h no cadastro (${r.soLista.length}):</strong></p>` + lista(r.soLista);
-          }
-          if (r.soCadastro.length) {
-            html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Com 30 h no cadastro, mas fora da lista fixa (${r.soCadastro.length}):</strong></p>` + lista(r.soCadastro);
-          }
-          html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Fiscais de 30 h pelo cadastro (${r.cadastro30h.length}) · lista fixa: ${r.totalLista}</strong></p>`
-            + (r.cadastro30h.length ? lista(r.cadastro30h) : '<p style="font-size:.88rem;margin:6px 0 0">Nenhum usuário com Turno de 30 h.</p>');
-          el.innerHTML = html;
+          el.innerHTML = fiscais.length
+            ? `<p style="margin:0;font-size:.9rem"><strong>${fiscais.length} fiscal(is) de 30 h:</strong></p>`
+              + `<ul style="margin:6px 0 0;padding-left:18px;font-size:.88rem">${fiscais.map(linha).join('')}</ul>`
+            : alerta('warn', 'Nenhum usuário com Turno de 30 h no cadastro — a regra não se aplica a ninguém.');
         } catch (e) {
-          el.innerHTML = alerta('warn', escHtml(msgErroTecnico('conferir o cadastro', e)));
+          el.innerHTML = alerta('warn', escHtml(msgErroTecnico('ler os fiscais de 30 h do cadastro', e)));
         }
       })();
 
