@@ -708,6 +708,36 @@ function ehFiscal30h(email) {
   return FISCAIS_30H.has(String(email || '').trim().toLowerCase());
 }
 
+// ── Conferência lista fixa × cadastro (dez/2026, etapa 1) ──────────────
+// A lista FISCAIS_30H vai dar lugar ao campo `turno` do cadastro
+// (usuarios.turno = 'mat30' | 'vesp30' | 'f40', editado no admin do VISA).
+// Antes da troca, a Parametrização mostra as duas fontes lado a lado; esta
+// função só COMPARA — não participa de nenhum cálculo de pontos.
+const TURNOS_30H = ['mat30', 'vesp30'];
+function compararFiscais30h(usuarios, listaFixa) {
+  const norm = (e) => String(e || '').trim().toLowerCase();
+  const fixa = new Set(Array.from(listaFixa || []).map(norm).filter(Boolean));
+  const porEmail = new Map();
+  for (const u of (usuarios || [])) {
+    const e = norm(u.email || u.id);
+    if (e) porEmail.set(e, u);
+  }
+  const item = (e) => {
+    const u = porEmail.get(e);
+    return { email: e, nome: u ? (u.nome || e) : e, turno: u ? (u.turno || '') : '',
+             grupo: u ? (u.grupo || '') : '', perfil: u ? (u.perfil || '') : '',
+             semCadastro: !u };
+  };
+  const porNome = (a, b) => a.nome.localeCompare(b.nome);
+  const cadastro30h = [...porEmail.keys()]
+    .filter(e => TURNOS_30H.includes(porEmail.get(e).turno)).map(item).sort(porNome);
+  const noCadastro = new Set(cadastro30h.map(i => i.email));
+  const soLista = [...fixa].filter(e => !noCadastro.has(e)).map(item).sort(porNome);
+  const soCadastro = cadastro30h.filter(i => !fixa.has(i.email));
+  return { cadastro30h, soLista, soCadastro, totalLista: fixa.size,
+           iguais: soLista.length === 0 && soCadastro.length === 0 };
+}
+
 // Aplica o fator 40/30 aos pontos de um fiscal de 30h, quando a regra
 // estiver ativa (flag de Parametrização). `pontos` é o valor requerido
 // (tabela); o retorno já vem arredondado em 2 casas.
@@ -1976,6 +2006,7 @@ window.formatPontos         = formatPontos;
 window.FATOR_30H             = FATOR_30H;
 window.FISCAIS_30H           = FISCAIS_30H;
 window.ehFiscal30h           = ehFiscal30h;
+window.compararFiscais30h    = compararFiscais30h;
 window.pontosComFator30h     = pontosComFator30h;
 window.pontosHomologadosReplicados = pontosHomologadosReplicados;
 window.motivoForaDoLoteHomologacao = motivoForaDoLoteHomologacao;
