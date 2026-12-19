@@ -223,6 +223,18 @@
         <button class="btn btn-primary" id="btn-save-fiscais-30h" type="button">💾 Salvar Configuração</button>
       </div>
       <div id="fiscais-30h-log" style="margin-top:12px"></div>
+
+      <!-- Conferência (dez/2026): compara a lista fixa do sistema com o campo
+           Turno do cadastro, antes de a regra passar a ler só o cadastro.
+           Só leitura — não altera nenhum cálculo. -->
+      <div style="margin-top:18px;border-top:1px solid var(--borda,#e5e7eb);padding-top:14px">
+        <strong>🔎 Conferência do cadastro (Turno)</strong>
+        <p style="font-size:.85rem;color:var(--cinzaT);margin:6px 0 10px">
+          Compara a lista fixa do sistema com o campo <strong>Turno</strong> do cadastro de usuários
+          (Administração do VISA). É só uma conferência: não muda nenhuma pontuação.
+        </p>
+        <div id="fiscais-30h-conferencia"></div>
+      </div>
     </div>
 
     <!-- ── Produtividade — Pontuação por Área (Alimentos Alta Complexidade) ── -->
@@ -1470,6 +1482,36 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
+
+      // Conferência lista fixa × Turno do cadastro (só leitura).
+      (async () => {
+        const el = document.getElementById('fiscais-30h-conferencia');
+        el.innerHTML = alerta('info', '⏳ Conferindo o cadastro…');
+        try {
+          const r = window.compararFiscais30h(await window.db_getTodosUsuarios(), window.FISCAIS_30H);
+          const TURNO = { mat30: 'Matutino 30h', vesp30: 'Vespertino 30h', f40: 'Integral 40h' };
+          const linha = (i) => {
+            const turno = i.semCadastro ? 'sem cadastro' : (TURNO[i.turno] || 'Turno não informado');
+            const extra = (!i.semCadastro && i.grupo && i.grupo !== 'Fiscal') ? ` · Grupo VISA: ${escHtml(i.grupo)}` : '';
+            return `<li>${escHtml(i.nome)} — ${escHtml(turno)}${extra}</li>`;
+          };
+          const lista = (itens) => `<ul style="margin:6px 0 0;padding-left:18px;font-size:.88rem">${itens.map(linha).join('')}</ul>`;
+          let html = r.iguais
+            ? alerta('ok', `✅ Cadastro e lista fixa <strong>iguais</strong>: ${r.cadastro30h.length} fiscal(is) de 30 h.`)
+            : alerta('warn', `⚠️ Cadastro e lista fixa <strong>diferentes</strong> — veja abaixo. Nada foi alterado.`);
+          if (r.soLista.length) {
+            html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Na lista fixa, mas sem 30 h no cadastro (${r.soLista.length}):</strong></p>` + lista(r.soLista);
+          }
+          if (r.soCadastro.length) {
+            html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Com 30 h no cadastro, mas fora da lista fixa (${r.soCadastro.length}):</strong></p>` + lista(r.soCadastro);
+          }
+          html += `<p style="margin:12px 0 0;font-size:.9rem"><strong>Fiscais de 30 h pelo cadastro (${r.cadastro30h.length}) · lista fixa: ${r.totalLista}</strong></p>`
+            + (r.cadastro30h.length ? lista(r.cadastro30h) : '<p style="font-size:.88rem;margin:6px 0 0">Nenhum usuário com Turno de 30 h.</p>');
+          el.innerHTML = html;
+        } catch (e) {
+          el.innerHTML = alerta('warn', escHtml(msgErroTecnico('conferir o cadastro', e)));
+        }
+      })();
 
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
