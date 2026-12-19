@@ -54,6 +54,22 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.75.0</span>
+            <span class="badge-date">19/12/2026 às 07:36 (Horário de Brasília – UTC−3)</span>
+          </div>
+          <div class="changelog-title">Fiscais de 30 horas definidos pelo Turno do cadastro</div>
+          <ul class="changelog-changes">
+            <li><strong>Fiscais de 30 h pelo cadastro</strong> — o fator 40/30 da produtividade passa a valer para quem tem <em>Matutino 30h</em> ou <em>Vespertino 30h</em> no campo <strong>Turno</strong> do cadastro de usuários (Administração do VISA). Para incluir ou tirar alguém, basta mudar o Turno lá. Antes a lista ficava fixa no código do sistema.</li>
+            <li><strong>Parametrização</strong> — o card dos fiscais de 30 horas mostra quem está com Turno de 30 h no cadastro.</li>
+            <li><strong>Aviso na Conferência</strong> — se a regra estiver ligada e a lista de fiscais de 30 h não carregar, aparece um aviso em vermelho pedindo para recarregar a página antes de homologar. Assim ninguém é homologado sem o fator por falha de leitura.</li>
+            <li><strong>Pontuação igual</strong> — a lista do cadastro foi conferida e é a mesma que estava no código. Lançamentos já homologados não mudam.</li>
+            <li><strong>Privacidade</strong> — os e-mails dos fiscais saíram do código do sistema, e saiu um arquivo antigo de rascunho que não era usado.</li>
+            <li><strong>Arquivos</strong> — <code>js/utils.js</code>; <code>js/firestore.js</code>; <code>conferencia.html</code>; <code>parametrizacao.html</code>; <code>corrige-opf-srv.html</code>; <code>tests/fiscais-30h.test.js</code>; <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (RN-PTS-009); <code>js/version.js</code> — 1.75.0; <code>service-worker.js</code> — <code>rmpf-v1.75.0</code>; <code>changelog.html</code> (saiu a entrada mais antiga, v1.54.2).</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.74.1</span>
             <span class="badge-date">18/12/2026 às 17:20 (Horário de Brasília – UTC−3)</span>
           </div>
@@ -479,24 +495,6 @@
           <ul class="changelog-changes">
             <li><strong>Corre&ccedil;&atilde;o</strong> &mdash; mexer no n&ordm; da OS durante a edi&ccedil;&atilde;o (apagar ou redigitar um d&iacute;gito) fazia a Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o voltar para 1 sem aviso. Ao salvar, as repeti&ccedil;&otilde;es eram apagadas. Agora a dura&ccedil;&atilde;o escolhida volta sozinha quando a OS fica v&aacute;lida de novo.</li>
             <li><strong>Prote&ccedil;&atilde;o</strong> &mdash; salvar uma edi&ccedil;&atilde;o que <strong>reduz</strong> a dura&ccedil;&atilde;o (ex.: de 5 para 1) pede confirma&ccedil;&atilde;o e diz quais repeti&ccedil;&otilde;es ser&atilde;o apagadas.</li>
-          </ul>
-        </li>
-
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.54.2</span>
-            <span class="badge-date">08/12/2026</span>
-          </div>
-          <div class="changelog-title">Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o: uma repeti&ccedil;&atilde;o por dia &uacute;til, e as repeti&ccedil;&otilde;es seguem o original</div>
-          <ul class="changelog-changes">
-            <li><strong>S&oacute; o original &eacute; editado, exclu&iacute;do, aceito ou homologado</strong> &mdash; o original &eacute; a 1&ordf; repeti&ccedil;&atilde;o, na data do documento. As demais mostram <em>&#128257; Segue o original</em>. Editar ou excluir o original vale para todas as repeti&ccedil;&otilde;es, e a decis&atilde;o da chefia tamb&eacute;m.</li>
-            <li><strong>Confer&ecirc;ncia</strong> &mdash; nas repeti&ccedil;&otilde;es sai o bot&atilde;o Homologar/Autorizar/Rever e entra <em>&#11014; Ir ao original</em>. No modal de decis&atilde;o, cada linha mostra a repeti&ccedil;&atilde;o (ex.: &#128257; 3/5) e a data.</li>
-            <li><strong>Meus Lan&ccedil;amentos</strong> &mdash; o link <em>Editar no Lan&ccedil;amento 360</em> fica s&oacute; no original.</li>
-            <li><strong>Tela do Lan&ccedil;amento 360</strong> &mdash; a coluna Data mostra os dias das repeti&ccedil;&otilde;es. No m&ecirc;s em que s&oacute; h&aacute; repeti&ccedil;&otilde;es, Editar e Excluir saem e aparece <em>&#11013; Ver original</em>. A confirma&ccedil;&atilde;o de exclus&atilde;o avisa que as repeti&ccedil;&otilde;es saem junto.</li>
-            <li><strong>Lan&ccedil;amento 360</strong> &mdash; as repeti&ccedil;&otilde;es da Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o deixam de ficar todas na data do documento. A 1&ordf; fica na data do documento e cada uma das seguintes cai no <strong>pr&oacute;ximo dia &uacute;til</strong>, pulando s&aacute;bado, domingo e feriados (nacionais e municipais). Exemplo: documento de sexta 04/12 com dura&ccedil;&atilde;o 3 &rarr; 04/12, 07/12 e 08/12.</li>
-            <li><strong>Na tela</strong> &mdash; a nota da dura&ccedil;&atilde;o, o c&aacute;lculo, a confirma&ccedil;&atilde;o ao salvar e a mensagem final mostram as datas de cada repeti&ccedil;&atilde;o.</li>
-            <li><strong>Virada do m&ecirc;s</strong> &mdash; repeti&ccedil;&atilde;o que cai no m&ecirc;s seguinte &eacute; lan&ccedil;ada naquele m&ecirc;s, e a inspe&ccedil;&atilde;o aparece na lista dos dois meses.</li>
-            <li><strong>Inspe&ccedil;&otilde;es j&aacute; gravadas</strong> com dura&ccedil;&atilde;o maior que 1 (ex.: 360-2026-00032) ficam com as datas antigas at&eacute; o fiscal abrir <em>Editar</em> e salvar de novo, enquanto n&atilde;o houver homologa&ccedil;&atilde;o.</li>
           </ul>
         </li>
 
