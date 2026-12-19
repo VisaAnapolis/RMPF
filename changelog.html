@@ -54,6 +54,20 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.76.0</span>
+            <span class="badge-date">19/12/2026 às 11:14 (Horário de Brasília – UTC−3)</span>
+          </div>
+          <div class="changelog-title">Aviso claro na tela de login para quem não está habilitado</div>
+          <ul class="changelog-changes">
+            <li><strong>Acesso não autorizado</strong> — quem tenta entrar com uma conta Google que não está habilitada passa a ver <em>"Acesso não autorizado: usuário não cadastrado ou inativo no RMPF. Solicite a habilitação à gerência."</em> Antes aparecia "Verifique a conexão", que não era a causa.</li>
+            <li><strong>Outros problemas</strong> — a frase de conexão só aparece quando falta internet; qualquer outro erro mostra o código, para facilitar o suporte.</li>
+            <li><strong>Quem já usa o sistema</strong> — continua entrando normalmente, sem mudança.</li>
+            <li><strong>Arquivos</strong> — <code>index.html</code>; <code>js/version.js</code> — 1.76.0; <code>service-worker.js</code> — <code>rmpf-v1.76.0</code>; <code>changelog.html</code> (saiu a entrada mais antiga, v1.54.3).</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.75.0</span>
             <span class="badge-date">19/12/2026 às 07:36 (Horário de Brasília – UTC−3)</span>
           </div>
@@ -483,18 +497,6 @@
             <li><strong>Causa</strong> &mdash; ao recriar as repeti&ccedil;&otilde;es da Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o, as do 3&ordm; fiscal em diante nasciam com a autoriza&ccedil;&atilde;o herdada da 1&ordf;. As regras do Firestore n&atilde;o deixam o fiscal criar lan&ccedil;amento j&aacute; autorizado, e o salvamento <strong>inteiro</strong> falhava. O aviso de erro sa&iacute;a no topo da p&aacute;gina, fora da vista, e parecia que tinha salvo.</li>
             <li><strong>Corre&ccedil;&atilde;o</strong> &mdash; se o Firestore recusar a heran&ccedil;a, a tela salva mesmo assim. Essas repeti&ccedil;&otilde;es ficam aguardando a chefia, e autorizar o documento na Confer&ecirc;ncia autoriza todas juntas. Com a nova regra do Firestore publicada (VISA), a heran&ccedil;a volta a valer direto.</li>
             <li><strong>Erro vis&iacute;vel</strong> &mdash; quando a inspe&ccedil;&atilde;o n&atilde;o &eacute; salva, al&eacute;m do aviso no topo, abre uma janela dizendo que <strong>n&atilde;o foi salva</strong> e por qu&ecirc;.</li>
-          </ul>
-        </li>
-
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.54.3</span>
-            <span class="badge-date">08/12/2026</span>
-          </div>
-          <div class="changelog-title">Lan&ccedil;amento 360: a dura&ccedil;&atilde;o n&atilde;o volta mais para 1 sozinha</div>
-          <ul class="changelog-changes">
-            <li><strong>Corre&ccedil;&atilde;o</strong> &mdash; mexer no n&ordm; da OS durante a edi&ccedil;&atilde;o (apagar ou redigitar um d&iacute;gito) fazia a Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o voltar para 1 sem aviso. Ao salvar, as repeti&ccedil;&otilde;es eram apagadas. Agora a dura&ccedil;&atilde;o escolhida volta sozinha quando a OS fica v&aacute;lida de novo.</li>
-            <li><strong>Prote&ccedil;&atilde;o</strong> &mdash; salvar uma edi&ccedil;&atilde;o que <strong>reduz</strong> a dura&ccedil;&atilde;o (ex.: de 5 para 1) pede confirma&ccedil;&atilde;o e diz quais repeti&ccedil;&otilde;es ser&atilde;o apagadas.</li>
           </ul>
         </li>
 
