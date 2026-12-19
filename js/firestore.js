@@ -943,13 +943,36 @@ async function db_updateDeadlineConfig(dias_prazo, ativo) {
 
 // ── App Config / Produtividade — Fiscais de 30 Horas ───────
 // Liga/desliga a aplicação do fator 40/30 (FATOR_30H, js/utils.js) sobre a
-// pontuação dos fiscais da lista fixa FISCAIS_30H. Desligado por padrão.
+// pontuação dos fiscais de 30 h. Desligado por padrão.
+//
+// QUEM é de 30 h vem do cadastro (usuarios.turno = mat30 | vesp30, campo
+// "Turno" da Administração do VISA). Com a regra ATIVA, esta função também
+// carrega esses fiscais e os entrega a window.definirFiscais30h — é por aqui
+// que Conferência, corrige-opf-srv e Parametrização passam antes de calcular.
+// Se a leitura do cadastro falhar, o erro SOBE (com `fiscais30hIndisponivel`):
+// quem chama deve avisar na tela, nunca seguir como se ninguém fosse de 30 h.
+
+async function db_getFiscais30h() {
+  const snap = await window.db.collection('usuarios')
+    .where('turno', 'in', window.TURNOS_30H)
+    .get();
+  return window.fiscais30hDoCadastro(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+}
 
 async function db_getFiscais30hConfig() {
   const doc = await window.db.collection('app_config').doc('fiscais_30h').get();
-  if (!doc.exists) return { ativo: false };
-  const d = doc.data();
-  return { ativo: Boolean(d.ativo) };
+  const ativo = doc.exists ? Boolean(doc.data().ativo) : false;
+  if (ativo) {
+    try {
+      window.definirFiscais30h((await db_getFiscais30h()).map(f => f.email));
+    } catch (e) {
+      const erro = new Error('Não foi possível carregar os fiscais de 30 h do cadastro: '
+        + ((e && (e.message || e.code)) || e));
+      erro.fiscais30hIndisponivel = true;
+      throw erro;
+    }
+  }
+  return { ativo };
 }
 
 async function db_updateFiscais30hConfig(ativo) {
@@ -1797,6 +1820,7 @@ window.db_deleteCompetenciaAberta = deleteCompetenciaAberta;
 window.db_getDeadlineConfig     = db_getDeadlineConfig;
 window.db_updateDeadlineConfig  = db_updateDeadlineConfig;
 window.db_getFiscais30hConfig   = db_getFiscais30hConfig;
+window.db_getFiscais30h         = db_getFiscais30h;
 window.db_updateFiscais30hConfig = db_updateFiscais30hConfig;
 window.db_getVisaAreaAlimentacaoConfig    = db_getVisaAreaAlimentacaoConfig;
 window.db_updateVisaAreaAlimentacaoConfig = db_updateVisaAreaAlimentacaoConfig;

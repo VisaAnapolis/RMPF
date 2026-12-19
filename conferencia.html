@@ -77,6 +77,7 @@
 
   <main class="app-main">
     <div class="page-title">🔍 Conferência e homologação de lançamentos</div>
+    <div id="alert-fiscais30h"></div>
     <div id="alert-area"></div>
     <div id="alert-competencia"></div>
 
@@ -1711,6 +1712,21 @@
       _fiscais30hAtivo = (await db_getFiscais30hConfig()).ativo;
     } catch (e) {
       console.warn('[Conferencia] Falha ao carregar config de fiscais 30h:', e);
+      // Não seguir calado: sem a regra carregada, "Pts a homologar" viria sem
+      // o fator 40/30 dos fiscais de 30 h. Aviso fixo (a #alert-area é
+      // reescrita a cada carga da conferência).
+      document.getElementById('alert-fiscais30h').innerHTML = alerta('danger',
+        '<strong>Regra dos fiscais de 30 h não carregada.</strong> A pontuação a homologar pode aparecer ' +
+        'sem o fator 40/30. <strong>Recarregue a página antes de homologar</strong>; se o aviso continuar, ' +
+        'procure o suporte.');
+    }
+    // Regra ativa e nenhum fiscal de 30 h carregado: cadastro sem ninguém com
+    // Turno de 30 h, ou um js/ antigo no aparelho logo após uma publicação.
+    if (_fiscais30hAtivo && !(window.FISCAIS_30H && window.FISCAIS_30H.size)) {
+      document.getElementById('alert-fiscais30h').innerHTML = alerta('danger',
+        '<strong>Regra dos fiscais de 30 h ativa, mas nenhum fiscal de 30 h foi carregado do cadastro.</strong> ' +
+        '<strong>Recarregue a página antes de homologar</strong>; se o aviso continuar, confira o campo Turno ' +
+        'dos fiscais na Administração do VISA.');
     }
 
     try {

@@ -687,55 +687,47 @@ function formatPontos(n) {
 
 // ── Regra de produtividade — fiscais de 30 horas semanais ──────────────
 // Carga horária reduzida (30h em vez de 40h) dá direito a pontuação
-// proporcionalmente maior por atividade (fator 40/30). Lista fixa: situação
-// imutável, não depende de cadastro no admin nem do sistema VISA.
+// proporcionalmente maior por atividade (fator 40/30).
+//
+// QUEM é de 30 h vem do CADASTRO: usuarios.turno = 'mat30' | 'vesp30'
+// (campo "Turno" da Administração do VISA). Até dez/2026 era uma lista fixa
+// de e-mails neste arquivo — saiu porque o código do RMPF é público.
+// O conjunto abaixo nasce VAZIO e é preenchido por definirFiscais30h(), que
+// db_getFiscais30hConfig() (js/firestore.js) chama quando a regra está ativa
+// — toda página que aplica o fator já passa por ela antes de calcular.
+// Nunca voltar a escrever e-mail aqui (tests/fiscais-30h.test.js confere).
 const FATOR_30H = 40 / 30; // ≈ 1.3333...
+const TURNOS_30H = ['mat30', 'vesp30'];
 
-const FISCAIS_30H = new Set([
-  'ariannefvieira@hotmail.com',
-  'edsonarantes@anapolis.go.gov.br',
-  'geraldoedsonrosa@gmail.com',
-  'joseluizribeiro22@gmail.com',
-  'juliocteles@anapolis.go.gov.br',
-  'kamillarolim@gmail.com',
-  'marciorodovalho@anapolis.go.gov.br',
-  'santosrat@gmail.com',
-  'silviamarques@anapolis.go.gov.br',
-  'tathnut@hotmail.com',
-]);
+const FISCAIS_30H = new Set();
 
-function ehFiscal30h(email) {
-  return FISCAIS_30H.has(String(email || '').trim().toLowerCase());
+const _normEmail30h = (e) => String(e || '').trim().toLowerCase();
+
+// Fiscais de 30 h de uma lista de usuários do cadastro (docs de `usuarios`,
+// com `id` = e-mail). Ordenados por nome — usado na Parametrização.
+function fiscais30hDoCadastro(usuarios) {
+  return (usuarios || [])
+    .filter(u => u && TURNOS_30H.includes(u.turno))
+    .map(u => {
+      const email = _normEmail30h(u.email || u.id);
+      return { email, nome: u.nome || email, turno: u.turno, grupo: u.grupo || '', perfil: u.perfil || '' };
+    })
+    .filter(i => i.email)
+    .sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
-// ── Conferência lista fixa × cadastro (dez/2026, etapa 1) ──────────────
-// A lista FISCAIS_30H vai dar lugar ao campo `turno` do cadastro
-// (usuarios.turno = 'mat30' | 'vesp30' | 'f40', editado no admin do VISA).
-// Antes da troca, a Parametrização mostra as duas fontes lado a lado; esta
-// função só COMPARA — não participa de nenhum cálculo de pontos.
-const TURNOS_30H = ['mat30', 'vesp30'];
-function compararFiscais30h(usuarios, listaFixa) {
-  const norm = (e) => String(e || '').trim().toLowerCase();
-  const fixa = new Set(Array.from(listaFixa || []).map(norm).filter(Boolean));
-  const porEmail = new Map();
-  for (const u of (usuarios || [])) {
-    const e = norm(u.email || u.id);
-    if (e) porEmail.set(e, u);
+// Substitui o conjunto de fiscais de 30 h pelos e-mails informados.
+function definirFiscais30h(emails) {
+  FISCAIS_30H.clear();
+  for (const e of (emails || [])) {
+    const n = _normEmail30h(e);
+    if (n) FISCAIS_30H.add(n);
   }
-  const item = (e) => {
-    const u = porEmail.get(e);
-    return { email: e, nome: u ? (u.nome || e) : e, turno: u ? (u.turno || '') : '',
-             grupo: u ? (u.grupo || '') : '', perfil: u ? (u.perfil || '') : '',
-             semCadastro: !u };
-  };
-  const porNome = (a, b) => a.nome.localeCompare(b.nome);
-  const cadastro30h = [...porEmail.keys()]
-    .filter(e => TURNOS_30H.includes(porEmail.get(e).turno)).map(item).sort(porNome);
-  const noCadastro = new Set(cadastro30h.map(i => i.email));
-  const soLista = [...fixa].filter(e => !noCadastro.has(e)).map(item).sort(porNome);
-  const soCadastro = cadastro30h.filter(i => !fixa.has(i.email));
-  return { cadastro30h, soLista, soCadastro, totalLista: fixa.size,
-           iguais: soLista.length === 0 && soCadastro.length === 0 };
+  return FISCAIS_30H.size;
+}
+
+function ehFiscal30h(email) {
+  return FISCAIS_30H.has(_normEmail30h(email));
 }
 
 // Aplica o fator 40/30 aos pontos de um fiscal de 30h, quando a regra
@@ -2006,7 +1998,9 @@ window.formatPontos         = formatPontos;
 window.FATOR_30H             = FATOR_30H;
 window.FISCAIS_30H           = FISCAIS_30H;
 window.ehFiscal30h           = ehFiscal30h;
-window.compararFiscais30h    = compararFiscais30h;
+window.definirFiscais30h     = definirFiscais30h;
+window.fiscais30hDoCadastro  = fiscais30hDoCadastro;
+window.TURNOS_30H            = TURNOS_30H;
 window.pontosComFator30h     = pontosComFator30h;
 window.pontosHomologadosReplicados = pontosHomologadosReplicados;
 window.motivoForaDoLoteHomologacao = motivoForaDoLoteHomologacao;
