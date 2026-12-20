@@ -195,26 +195,25 @@
     .apur-parcial { color: var(--lara); font-weight: 600; }
     .apur-total   { color: var(--verde); font-weight: 600; }
 
-    /* Sync card do VISA */
+    /* Sync card do VISA — uma linha: dado do CVS no RMPF + próxima previsão */
     .visa-sync-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 18px;
       background: linear-gradient(135deg, rgba(44, 90, 160, 0.05), rgba(44, 90, 160, 0.02));
       border: 1px solid rgba(44, 90, 160, 0.15);
       border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 16px;
+      padding: 7px 12px;
+      margin-bottom: 14px;
       font-size: 0.82rem;
       color: var(--azul, #2c5aa0);
-      font-weight: 600;
     }
-    .visa-sync-card .sync-line {
-      display: flex;
+    .visa-sync-card .sync-item {
+      display: inline-flex;
       align-items: center;
-      padding: 4px 0;
-      gap: 8px;
-    }
-    .visa-sync-card .sync-icon {
-      min-width: 20px;
-      text-align: center;
+      gap: 5px;
+      white-space: nowrap;
     }
     .visa-sync-card .sync-label {
       color: var(--cinzaT, #666);
@@ -224,14 +223,8 @@
       color: var(--azul, #2c5aa0);
       font-weight: 600;
     }
-    .visa-sync-card .sync-divider {
-      height: 1px;
-      background: rgba(44, 90, 160, 0.1);
-      margin: 6px 0;
-    }
     @media (max-width: 768px) {
-      .visa-sync-card { margin-bottom: 12px; padding: 10px 12px; font-size: 0.78rem; }
-      .visa-sync-card .sync-line { padding: 3px 0; }
+      .visa-sync-card { margin-bottom: 10px; padding: 6px 10px; font-size: 0.76rem; gap: 2px 12px; }
     }
   </style>
   <script src="js/tema.js"></script>
@@ -279,29 +272,12 @@
     <!-- Fiscal view -->
     <div id="view-fiscal" style="display:none">
       <!-- VISA Sync Card (Fiscal) -->
-      <div id="visa-sync-fiscal" class="visa-sync-card" style="display:none">
-        <div class="sync-line">
-          <span class="sync-icon">📡</span>
-          <span class="sync-label">Atualização dos dados do CVS</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">🔄</span>
-          <span class="sync-label">CVS:</span>
-          <span class="sync-value" id="fiscal-sync-cvs">verificando...</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">🗂️</span>
-          <span class="sync-label">RMPF importado:</span>
-          <span class="sync-value" id="fiscal-sync-rmpf">verificando...</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">⏰</span>
-          <span class="sync-label">Próxima atualização prevista:</span>
-          <span class="sync-value" id="fiscal-sync-proximo">calculando...</span>
-        </div>
+      <div id="visa-sync-fiscal" class="visa-sync-card" style="display:none"
+           title="Hora em que o RMPF recebeu os dados do CVS e previsão do próximo envio">
+        <span class="sync-item"><span class="sync-icon">🔄</span><span class="sync-label">CVS:</span>
+          <span class="sync-value" id="fiscal-sync-dado">verificando...</span></span>
+        <span class="sync-item"><span class="sync-icon">⏰</span><span class="sync-label">Próxima:</span>
+          <span class="sync-value" id="fiscal-sync-proximo">calculando...</span></span>
       </div>
 
       <div id="alert-recusados"></div>
@@ -385,29 +361,12 @@
       </div>
 
       <!-- VISA Sync Card (Admin) -->
-      <div id="visa-sync-admin" class="visa-sync-card" style="display:none">
-        <div class="sync-line">
-          <span class="sync-icon">📡</span>
-          <span class="sync-label">Atualização dos dados do CVS</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">🔄</span>
-          <span class="sync-label">CVS:</span>
-          <span class="sync-value" id="admin-sync-cvs">verificando...</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">🗂️</span>
-          <span class="sync-label">RMPF importado:</span>
-          <span class="sync-value" id="admin-sync-rmpf">verificando...</span>
-        </div>
-        <div class="sync-divider"></div>
-        <div class="sync-line">
-          <span class="sync-icon">⏰</span>
-          <span class="sync-label">Próxima atualização prevista:</span>
-          <span class="sync-value" id="admin-sync-proximo">calculando...</span>
-        </div>
+      <div id="visa-sync-admin" class="visa-sync-card" style="display:none"
+           title="Hora em que o RMPF recebeu os dados do CVS e previsão do próximo envio">
+        <span class="sync-item"><span class="sync-icon">🔄</span><span class="sync-label">CVS:</span>
+          <span class="sync-value" id="admin-sync-dado">verificando...</span></span>
+        <span class="sync-item"><span class="sync-icon">⏰</span><span class="sync-label">Próxima:</span>
+          <span class="sync-value" id="admin-sync-proximo">calculando...</span></span>
       </div>
 
       <!-- Total da competência aguardando autorização de 3º fiscal (todos os
@@ -656,37 +615,20 @@
   }
 
   function carregarSyncVISA() {
-    const idsSync = {
-      'cvs':      { fiscal: 'fiscal-sync-cvs',      admin: 'admin-sync-cvs',      arquivo: 'data/cvs_sync.txt' },
-      'auditoria':{ fiscal: 'fiscal-sync-auditoria', admin: 'admin-sync-auditoria', arquivo: 'data/auditoria_sync.txt' }
-    };
-
-    Object.keys(idsSync).forEach(tipo => {
-      const config = idsSync[tipo];
-      fetchGitHubCSV(config.arquivo)
-        .then(txt => {
-          const exibicao = txt ? (parsearTimestamp(txt) || txt.trim() || '⚠️ sem dados') : '⚠️ sem dados';
-          ['fiscal', 'admin'].forEach(perfil => {
-            const el = document.getElementById(config[perfil]);
-            if (el) el.textContent = exibicao;
-          });
-        })
-        .catch(() => {
-          ['fiscal', 'admin'].forEach(perfil => {
-            const el = document.getElementById(config[perfil]);
-            if (el) el.textContent = '⚠️ não foi possível verificar';
-          });
-        });
+    const mostrar = (ids, txt) => ids.forEach(elId => {
+      const el = document.getElementById(elId);
+      if (el) el.textContent = txt;
     });
 
-    // Última importação do RMPF (app_config/import_state, 1 leitura). A
-    // importação roda logo depois de cada envio do WCVS (workflow
-    // auto-import-visa.yml, às :25 — o "Próximo upload ~hh25"). Vale o mais
+    // Uma só data: quando o RMPF ficou em dia com o CVS (app_config/import_state,
+    // 1 leitura). A importação roda logo depois de cada envio do WCVS
+    // (auto-import-visa.yml, às :25 — o "Próximo upload ~hh25"); vale o mais
     // recente entre a última importação de fato (visa.imported_at — também a
-    // manual) e a última verificação sem mudança: nos dois casos o RMPF ficou
-    // em dia com o CVS daquele momento.
+    // manual) e a última verificação sem mudança. Antes havia duas linhas
+    // ("CVS" e "RMPF importado") quase sempre iguais; sem registro de
+    // importação, cai para a data do dado (data/cvs_sync.txt).
     (async () => {
-      let txt = '⚠️ não foi possível verificar';
+      let txt = '';
       try {
         const st = await window.db_getImportState();
         const cands = [];
@@ -694,12 +636,21 @@
         const v = st && st.visa_verificacao;
         if (v && v.ts && (v.status === 'importado' || v.status === 'sem_mudanca')) cands.push(v.ts);
         const ms = cands.map(x => new Date(x).getTime()).filter(n => !isNaN(n));
-        txt = ms.length ? parsearTimestamp(new Date(Math.max(...ms)).toISOString()) : '— ainda sem registro';
-      } catch (_) { /* mantém o aviso */ }
-      ['fiscal-sync-rmpf', 'admin-sync-rmpf'].forEach(elId => {
-        const el = document.getElementById(elId);
-        if (el) el.textContent = txt;
-      });
+        if (ms.length) txt = parsearTimestamp(new Date(Math.max(...ms)).toISOString());
+      } catch (_) { /* tenta o cvs_sync.txt */ }
+      if (!txt) {
+        try {
+          const raw = await fetchGitHubCSV('data/cvs_sync.txt');
+          txt = raw ? (parsearTimestamp(raw) || raw.trim()) : '';
+        } catch (_) { /* aviso abaixo */ }
+      }
+      // Curto: "20/12 01:29" no ano corrente; com ano se for outro (data estranha aparece).
+      const m = (txt || '').match(/^(\d{2}\/\d{2})\/(\d{4}),?\s+(\d{2}:\d{2})$/);
+      if (m) {
+        const anoAtual = new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric' });
+        txt = m[1] + (m[2] === anoAtual ? '' : '/' + m[2]) + ' ' + m[3];
+      }
+      mostrar(['fiscal-sync-dado', 'admin-sync-dado'], txt || '⚠️ não verificado');
     })();
 
     // Carregar próximo upload
@@ -719,7 +670,7 @@
       .catch(() => {
         ['fiscal-sync-proximo', 'admin-sync-proximo'].forEach(elId => {
           const el = document.getElementById(elId);
-          if (el) el.textContent = '⚠️ não foi possível verificar';
+          if (el) el.textContent = '⚠️ não verificado';
         });
       });
   }
