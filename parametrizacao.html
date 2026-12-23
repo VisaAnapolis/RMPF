@@ -94,7 +94,7 @@
           <select class="form-control" id="comp-ativa-ano"></select>
         </div>
       </div>
-      <button class="btn btn-primary" id="btn-definir-comp-ativa" type="button">✅ Definir competência vigente</button>
+      <button class="btn btn-primary" id="btn-definir-comp-ativa" type="button" disabled>✅ Definir competência vigente</button>
       <div id="comp-ativa-log" style="margin-top:12px"></div>
     </div>
 
@@ -181,7 +181,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-deadline" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-deadline" type="button" disabled>💾 Salvar Configuração</button>
       </div>
       <div id="deadline-log" style="margin-top:12px"></div>
     </div>
@@ -221,7 +221,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-fiscais-30h" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-fiscais-30h" type="button" disabled>💾 Salvar Configuração</button>
       </div>
       <div id="fiscais-30h-log" style="margin-top:12px"></div>
 
@@ -257,7 +257,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-visa-area-alimentacao" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-visa-area-alimentacao" type="button" disabled>💾 Salvar Configuração</button>
       </div>
       <div id="visa-area-alimentacao-log" style="margin-top:12px"></div>
     </div>
@@ -283,7 +283,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-cnae-alta-alerta" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-cnae-alta-alerta" type="button" disabled>💾 Salvar Configuração</button>
       </div>
       <div id="cnae-alta-alerta-log" style="margin-top:12px"></div>
     </div>
@@ -313,7 +313,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-opf-vistoria" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-opf-vistoria" type="button" disabled>💾 Salvar Configuração</button>
       </div>
       <div id="opf-vistoria-log" style="margin-top:12px"></div>
     </div>
@@ -347,7 +347,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-terceiro-fiscal-auto" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-terceiro-fiscal-auto" type="button" disabled>💾 Salvar Configuração</button>
         <a class="btn btn-outline" href="libera-terceiro-fiscal.html">🔓 Liberar pendentes do mês…</a>
       </div>
       <div id="terceiro-fiscal-auto-log" style="margin-top:12px"></div>
@@ -375,7 +375,7 @@
         </div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" id="btn-save-notif-config" type="button">💾 Salvar Configuração</button>
+        <button class="btn btn-primary" id="btn-save-notif-config" type="button" disabled>💾 Salvar Configuração</button>
         <button class="btn btn-default" id="btn-reoffer-promo" type="button">📣 Reoferecer agora</button>
         <button class="btn btn-default" id="btn-notif-diag" type="button">📊 Diagnóstico da frota</button>
         <button class="btn btn-default" id="btn-notif-teste" type="button">🔔 Enviar teste para mim</button>
@@ -430,7 +430,7 @@
                 title="Mostrar / Ocultar token">👁</button>
       </div>
       <div class="btn-group">
-        <button class="btn btn-outline" id="btn-save-github-token" type="button">💾 Salvar Token</button>
+        <button class="btn btn-outline" id="btn-save-github-token" type="button" disabled>💾 Salvar Token</button>
         <button class="btn btn-outline" id="btn-test-github-token" type="button">🩺 Testar Token</button>
       </div>
       <div id="github-token-log" style="margin-top:12px"></div>
@@ -763,6 +763,28 @@ async function renderStatusImportAuto() {
 
   let _currentUserEmail = '';
 
+  // ── Botões de salvar: habilitados só quando há alteração a gravar ──
+  // Compara os campos com o último valor gravado; voltar ao valor original
+  // desabilita de novo. Sem valor de referência (a leitura falhou), habilita
+  // assim que o usuário mexer em algum campo.
+  function controlarSalvar(btn, campos) {
+    let gravado = null, enviado = null, mexeu = false, ocupado = false;
+    const foto = () => JSON.stringify(campos.map(c => c.type === 'checkbox' ? c.checked : c.value));
+    const atualizar = () => {
+      btn.disabled = ocupado || (gravado === null ? !mexeu : foto() === gravado);
+    };
+    campos.forEach(c => ['input', 'change'].forEach(ev =>
+      c.addEventListener(ev, () => { mexeu = true; atualizar(); })));
+    atualizar();
+    return {
+      carregou() { gravado = foto(); atualizar(); },          // campos = valor gravado
+      semRegistro() { mexeu = true; atualizar(); },           // nada gravado ainda: pode salvar o que está na tela
+      iniciar() { enviado = foto(); ocupado = true; atualizar(); },
+      gravou() { gravado = enviado; },                        // só no sucesso; erro mantém habilitado
+      terminar() { ocupado = false; atualizar(); },
+    };
+  }
+
   // ── Sidebar ──────────────────────────────────────────────────
   function buildSidebar(perfil) {
     const links = perfil === 'Fiscal' ? [
@@ -827,6 +849,8 @@ async function renderStatusImportAuto() {
     });
 
     // ── Token do GitHub ───────────────────────────────────
+    const salvarToken = controlarSalvar(
+      document.getElementById('btn-save-github-token'), [document.getElementById('input-github-token')]);
     (async () => {
       const tokenLogEl = document.getElementById('github-token-log');
       try {
@@ -835,6 +859,7 @@ async function renderStatusImportAuto() {
           document.getElementById('input-github-token').value = existing;
           tokenLogEl.innerHTML = alerta('ok', 'Token configurado.');
         }
+        salvarToken.carregou();
       } catch(e) {
         tokenLogEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar o token', e)));
       }
@@ -846,14 +871,13 @@ async function renderStatusImportAuto() {
     });
 
     document.getElementById('btn-save-github-token').addEventListener('click', async () => {
-      const btn    = document.getElementById('btn-save-github-token');
       const logEl  = document.getElementById('github-token-log');
       const token  = document.getElementById('input-github-token').value.trim();
       if (!token) {
         logEl.innerHTML = alerta('warn', 'Informe o token antes de salvar.');
         return;
       }
-      btn.disabled = true;
+      salvarToken.iniciar();
       logEl.innerHTML = alerta('info', '🔍 Validando token...');
       try {
         const testResp = await fetch('https://api.github.com/repos/garrado/RMPF/actions/workflows', {
@@ -872,11 +896,12 @@ async function renderStatusImportAuto() {
           return;
         }
         await window.db_setGitHubToken(token);
+        salvarToken.gravou();
         logEl.innerHTML = alerta('ok', 'Token validado e salvo com sucesso.');
       } catch(e) {
         logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
       } finally {
-        btn.disabled = false;
+        salvarToken.terminar();
       }
     });
 
@@ -970,6 +995,8 @@ async function renderStatusImportAuto() {
         selA.appendChild(o);
       }
 
+      const salvar = controlarSalvar(document.getElementById('btn-definir-comp-ativa'), [selM, selA]);
+
       // Competência calculada pelos fechamentos (js/fechamento.js) — referência
       // para a trava do ajuste manual. null = ninguém tem fechamento.
       let _calc = null;
@@ -992,8 +1019,10 @@ async function renderStatusImportAuto() {
           if (comp) {
             selM.value = comp.mes;
             selA.value = comp.ano;
+            salvar.carregou();
             infoEl.innerHTML = aviso + alerta('info', `Competência ativa atual: <strong>${_rot(comp)}</strong>`) + _linhaCalc();
           } else {
+            salvar.semRegistro();
             infoEl.innerHTML = aviso + alerta('warn', 'Nenhuma competência vigente definida. Use os seletores para definir uma.') + _linhaCalc();
           }
         } catch(e) {
@@ -1004,7 +1033,6 @@ async function renderStatusImportAuto() {
       document.getElementById('btn-definir-comp-ativa').addEventListener('click', async () => {
         const mes = Number(selM.value);
         const ano = Number(selA.value);
-        const btn = document.getElementById('btn-definir-comp-ativa');
         // Trava da reserva manual: mês diferente do calculado pelos fechamentos.
         if (_calc && (_calc.mes !== mes || _calc.ano !== ano)) {
           const atras = fechCompIdx(mes, ano) < fechCompIdx(_calc.mes, _calc.ano);
@@ -1017,16 +1045,17 @@ ${efeito}
 
 Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) return;
         }
-        btn.disabled = true;
+        salvar.iniciar();
         try {
           await db_setCompetenciaAberta(mes, ano);
+          salvar.gravou();
           const label = `${(window.MESES||[])[mes-1]}/${ano}`;
           infoEl.innerHTML = alerta('info', `Competência ativa atual: <strong>${label}</strong>`) + _linhaCalc();
           logEl.innerHTML = alerta('ok', `Competência ativa definida para <strong>${label}</strong>.`);
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('definir a competência', e)));
         } finally {
-          btn.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1436,11 +1465,13 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo = document.getElementById('deadline-ativo');
       const btnSalvar = document.getElementById('btn-save-deadline');
       const logEl    = document.getElementById('deadline-log');
+      const salvar = controlarSalvar(btnSalvar, [inpDias, chkAtivo]);
 
       try {
         const config = await window.db_getDeadlineConfig();
         inpDias.value = config.dias_prazo;
         chkAtivo.checked = config.ativo;
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
@@ -1454,11 +1485,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
           return;
         }
 
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
 
         try {
           await window.db_updateDeadlineConfig(dias, ativo);
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. Prazo: <strong>${dias}</strong> dia(s), ` +
             `Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
@@ -1466,7 +1498,7 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1476,10 +1508,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo  = document.getElementById('fiscais-30h-ativo');
       const btnSalvar = document.getElementById('btn-save-fiscais-30h');
       const logEl     = document.getElementById('fiscais-30h-log');
+      const salvar = controlarSalvar(btnSalvar, [chkAtivo]);
 
       try {
         const config = await window.db_getFiscais30hConfig();
         chkAtivo.checked = config.ativo;
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
@@ -1507,18 +1541,19 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
 
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
 
         try {
           await window.db_updateFiscais30hConfig(ativo);
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>.`
           );
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1528,10 +1563,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo  = document.getElementById('visa-area-alimentacao-ativo');
       const btnSalvar = document.getElementById('btn-save-visa-area-alimentacao');
       const logEl     = document.getElementById('visa-area-alimentacao-log');
+      const salvar = controlarSalvar(btnSalvar, [chkAtivo]);
 
       try {
         const config = await window.db_getVisaAreaAlimentacaoConfig();
         chkAtivo.checked = config.ativo;
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
@@ -1539,11 +1576,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
 
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
 
         try {
           await window.db_updateVisaAreaAlimentacaoConfig(ativo);
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>. ` +
             'Vale a partir da próxima importação do CSV de inspeções.'
@@ -1551,7 +1589,7 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1561,8 +1599,11 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo  = document.getElementById('opf-vistoria-ativo');
       const btnSalvar = document.getElementById('btn-save-opf-vistoria');
       const logEl     = document.getElementById('opf-vistoria-log');
+      const salvar = controlarSalvar(btnSalvar, [chkAtivo]);
+
       try {
         chkAtivo.checked = (await window.db_getOpfVistoriaAcumulaConfig()).ativo;
+        salvar.carregou();
       } catch(e) {
         chkAtivo.checked = true;
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
@@ -1572,18 +1613,19 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         if (!ativo && !confirm('Ao desligar, volta a regra do item 18: a operação fiscal lançada passa a zerar as ' +
             'vistorias não homologadas do mesmo dia (na próxima importação/revalidação) e não se lança OPF em dia ' +
             'de vistoria. Confirma?')) return;
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
         try {
           await window.db_updateOpfVistoriaAcumulaConfig(ativo, _currentUserEmail || null);
           if (window.carregarRegraOpfVistoria) await window.carregarRegraOpfVistoria(true);
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. OPF e inspeção no mesmo dia: <strong>${ativo ? 'acumulam' : 'não acumulam (item 18)'}</strong>. ` +
             'Vale a partir da próxima importação/revalidação e para os próximos lançamentos; homologados não mudam.');
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1593,17 +1635,19 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo  = document.getElementById('terceiro-fiscal-auto-ativo');
       const btnSalvar = document.getElementById('btn-save-terceiro-fiscal-auto');
       const logEl     = document.getElementById('terceiro-fiscal-auto-log');
+      const salvar = controlarSalvar(btnSalvar, [chkAtivo]);
 
       try {
         const config = await window.db_getTerceiroFiscalAutoConfig();
         chkAtivo.checked = config.ativo;
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
 
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
         try {
           await window.db_updateTerceiroFiscalAutoConfig(ativo, _currentUserEmail || null);
@@ -1621,11 +1665,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
           } else {
             msg += ' Os próximos lançamentos do 3º fiscal em diante voltam a aguardar o 🔔 Autorizar.';
           }
+          salvar.gravou();
           logEl.innerHTML = alerta('ok', msg);
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1635,10 +1680,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       const chkAtivo  = document.getElementById('cnae-alta-alerta-ativo');
       const btnSalvar = document.getElementById('btn-save-cnae-alta-alerta');
       const logEl     = document.getElementById('cnae-alta-alerta-log');
+      const salvar = controlarSalvar(btnSalvar, [chkAtivo]);
 
       try {
         const config = await window.db_getCnaeAltaAlertaConfig();
         chkAtivo.checked = config.ativo;
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
@@ -1646,11 +1693,12 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
       btnSalvar.addEventListener('click', async () => {
         const ativo = chkAtivo.checked;
 
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
 
         try {
           await window.db_updateCnaeAltaAlertaConfig(ativo);
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. Status: <strong>${ativo ? 'Ativo' : 'Inativo'}</strong>. ` +
             'Vale no próximo carregamento das telas Meus Lançamentos e Conferência.'
@@ -1658,7 +1706,7 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
     })();
@@ -1685,12 +1733,14 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
         infoEl.innerHTML = 'Última campanha disparada em <strong>'
           + escHtml(new Date(ts).toLocaleString('pt-BR')) + '</strong>.';
       }
+      const salvar = controlarSalvar(btnSalvar, [inpDias, inpPromo].filter(Boolean));
 
       try {
         const config = await window.db_getNotifConfig();
         inpDias.value = config.denied_reminder_dias;
         if (inpPromo) inpPromo.value = config.promo_dias;
         mostrarCampanha(config.promo_campaign);
+        salvar.carregou();
       } catch(e) {
         logEl.innerHTML = alerta('warn', escHtml(msgErroTecnico('carregar a configuração', e)));
       }
@@ -1732,17 +1782,18 @@ Confirma a definição de ${_rot({ mes, ano })} como competência vigente?`)) re
           logEl.innerHTML = alerta('warn', 'O intervalo do convite deve estar entre 1 e 365 dias.');
           return;
         }
-        btnSalvar.disabled = true;
+        salvar.iniciar();
         logEl.innerHTML = alerta('info', '⏳ Salvando configuração…');
         try {
           await window.db_updateNotifConfig({ denied_reminder_dias: dias, promo_dias: promo });
+          salvar.gravou();
           logEl.innerHTML = alerta('ok',
             `✅ Configuração salva. Quem negou verá o lembrete a cada <strong>${dias}</strong> dia(s); ` +
             `quem não decidiu verá o convite a cada <strong>${promo}</strong> dia(s).`);
         } catch(e) {
           logEl.innerHTML = alerta('danger', escHtml(msgErroTecnico('salvar', e)));
         } finally {
-          btnSalvar.disabled = false;
+          salvar.terminar();
         }
       });
 
