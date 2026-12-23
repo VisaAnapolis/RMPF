@@ -167,3 +167,14 @@ test('cancelar a confirmação não grava nada', async () => {
   assert.deepEqual(decididos, []);
   assert.deepEqual(ctx.cargas, []);
 });
+
+test('fiscal, mês e ano ficam travados durante a rotina e são liberados no fim', async () => {
+  const { ctx, el } = cenario({ fiscalAberto: '' });
+  const campos = ['sel-fiscal', 'sel-mes', 'sel-ano', 'btn-carregar'];
+  const durante = [];
+  const carregar = ctx.loadConferencia;
+  ctx.loadConferencia = async () => { durante.push(campos.every(id => el(id).disabled)); return carregar(); };
+  await ctx.homologarTodosGeral();
+  assert.ok(durante.length > 1 && durante.every(Boolean));
+  assert.ok(campos.every(id => !el(id).disabled));
+});

@@ -245,7 +245,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 ---
 
-**RN-CNF-014** **Dados da consulta** (v1.77.2): na Conferência, trocar o fiscal, o mês ou o ano limpa a tela (pontuação, lançamentos e avisos) até clicar em "Consultar"; consulta em andamento que perdeu a vez é descartada. *Evidência: `conferencia.html` (`limparConferencia`).*
+**RN-CNF-014** **Dados da consulta** (v1.77.2): na Conferência, trocar o fiscal, o mês ou o ano limpa a tela (pontuação, lançamentos e avisos) até clicar em "Consultar"; consulta em andamento que perdeu a vez é descartada. Durante a homologação geral (RN-CNF-012), fiscal, mês e ano ficam travados (v1.77.3). *Evidência: `conferencia.html` (`limparConferencia`).*
 
 **RN-CNF-013** **Registro das ações gerenciais**: cada ação de gestão grava uma linha em `rmpf_logs_acoes` com quem fez (sessão logada), quando, a ação, o fiscal, a competência, a referência e o detalhe — homologar, devolver, devolver à fila e autorizar o 3º fiscal (uma linha por **documento**, RN-CNF-002; a liberação automática é marcada como tal), deferir/indeferir ocorrência (RN-OCR), fechar e reabrir competência (RN-APU; a reabertura guarda quem tinha fechado, já que o fechamento é apagado). A coleção é só de inclusão e **só o Master lê**, na Administração do VISA (aba Acessos RMPF); nada é exibido no RMPF. O registro é acessório: falha de gravação nunca desfaz nem trava a ação, e ações anteriores a dez/2026 não têm autor. *Evidência: `js/firestore.js` (`registrarAcaoGerencial`, `_acaoDaDecisao`, `decidirManuais`), `js/fechamento.js`, `ocorrencias.html`; teste em `tests/acao-log.test.js`; rules em `VISA/firestore.rules` (deploy manual).*
 
