@@ -1605,7 +1605,11 @@
     const btn = document.getElementById('btn-hom-todos-geral');
     const btnCarregar = document.getElementById('btn-carregar');
     const rotulo = btn.innerHTML;
+    // Mês e ano também travados: cada fiscal é carregado pela competência do
+    // seletor, e trocá-la no meio mudaria a competência homologada.
+    const selAno = document.getElementById('sel-ano');
     btn.disabled = true; btnCarregar.disabled = true; sel.disabled = true;
+    selMes.disabled = true; selAno.disabled = true;
 
     let docs = 0, lanc = 0, fiscaisHomologados = 0;
     const pend = [], ressalvas = [], erros = [];
@@ -1664,6 +1668,7 @@
       }
     } finally {
       btn.disabled = false; btnCarregar.disabled = false; sel.disabled = false;
+      selMes.disabled = false; selAno.disabled = false;
       btn.innerHTML = rotulo;
       sel.value = fiscalOriginal;
     }

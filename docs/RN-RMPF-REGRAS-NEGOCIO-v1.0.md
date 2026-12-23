@@ -211,6 +211,8 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-OCR-004** O aceite é bloqueado se houver **qualquer** lançamento em algum dia do período; ocorrências não podem ter datas sobrepostas. *Evidência: `ocorrencias.html`; changelog v1.14.5.*
 
+**RN-OCR-007** **Sem pontos em dobro nem sobra** (v1.77.4): o deferimento é recusado, sem gravar nada, se algum dia do período já tiver pontos de **outra** ocorrência (registro repetido); deferir de novo a mesma ocorrência não recria os pontos, só completa dias úteis que faltem (deferimento interrompido). **Indeferir** uma ocorrência já deferida **exclui os lançamentos** que ela gerou, após confirmação e na mesma gravação; se houver pontos em competência fechada para o fiscal, é recusado até a reabertura. *Evidência: `js/firestore.js` (`aceitarOcorrencia`, `indeferirOcorrencia`), `ocorrencias.html`; teste em `tests/ocorrencia-decisao.test.js`.*
+
 **RN-OCR-005** **Sincronização de férias** (sessão de Administrador, *watermark* `ferias/escala.updatedAt` + lock): cria, **aceita automaticamente** e remove as ocorrências `ferias_visa` da competência aberta; se o dia já tem lançamento, a ocorrência fica pendente e é reportada. Nunca altera lançamentos manuais. *Evidência: `js/ferias-auto-sync.js`.*
 
 **RN-OCR-006** Dia útil: exclui sábado, domingo, feriados nacionais fixos, móveis (Carnaval seg/ter, Sexta-feira Santa, Corpus Christi, pela Páscoa) e municipais (`data/feriados.csv`). *Evidência: `js/utils.js` (`ehDiaUtil`).*
@@ -245,7 +247,7 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 ---
 
-**RN-CNF-014** **Dados da consulta** (v1.77.2): na Conferência, trocar o fiscal, o mês ou o ano limpa a tela (pontuação, lançamentos e avisos) até clicar em "Consultar"; consulta em andamento que perdeu a vez é descartada. *Evidência: `conferencia.html` (`limparConferencia`).*
+**RN-CNF-014** **Dados da consulta** (v1.77.2): na Conferência, trocar o fiscal, o mês ou o ano limpa a tela (pontuação, lançamentos e avisos) até clicar em "Consultar"; consulta em andamento que perdeu a vez é descartada. Durante a homologação geral (RN-CNF-012), fiscal, mês e ano ficam travados (v1.77.3). *Evidência: `conferencia.html` (`limparConferencia`).*
 
 **RN-CNF-013** **Registro das ações gerenciais**: cada ação de gestão grava uma linha em `rmpf_logs_acoes` com quem fez (sessão logada), quando, a ação, o fiscal, a competência, a referência e o detalhe — homologar, devolver, devolver à fila e autorizar o 3º fiscal (uma linha por **documento**, RN-CNF-002; a liberação automática é marcada como tal), deferir/indeferir ocorrência (RN-OCR), fechar e reabrir competência (RN-APU; a reabertura guarda quem tinha fechado, já que o fechamento é apagado). A coleção é só de inclusão e **só o Master lê**, na Administração do VISA (aba Acessos RMPF); nada é exibido no RMPF. O registro é acessório: falha de gravação nunca desfaz nem trava a ação, e ações anteriores a dez/2026 não têm autor. *Evidência: `js/firestore.js` (`registrarAcaoGerencial`, `_acaoDaDecisao`, `decidirManuais`), `js/fechamento.js`, `ocorrencias.html`; teste em `tests/acao-log.test.js`; rules em `VISA/firestore.rules` (deploy manual).*
 
