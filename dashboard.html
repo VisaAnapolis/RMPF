@@ -369,6 +369,9 @@
           <span class="sync-value" id="admin-sync-proximo">calculando...</span></span>
       </div>
 
+      <!-- Ocorrências não analisadas (impedem o fechamento — js/fechamento.js) -->
+      <div id="adm-ocorr-aviso"></div>
+
       <!-- Total da competência aguardando autorização de 3º fiscal (todos os
            fiscais) — uma linha só; mesma conta da coluna "Pts Aut." e das
            telas do fiscal (resumoPontosAguardando, js/calculo.js). -->
@@ -939,9 +942,22 @@
     return manuais.length ? ic('✅', 'Homologado') : '—';
   }
 
+  // Ocorrências não analisadas: aviso próprio, para uma falha aqui não derrubar
+  // o painel — mas a falha aparece, senão pareceria "nenhuma pendente".
+  let _ocorrAvisoSeq = 0;
+  async function carregarAvisoOcorrencias(mes, ano) {
+    const el = document.getElementById('adm-ocorr-aviso');
+    const seq = ++_ocorrAvisoSeq;
+    let h;
+    try { h = fechAvisoOcorrenciasHtml(await db_getOcorrenciasPendentes(), mes, ano); }
+    catch (e) { h = alerta('warn', escHtml(msgErro('verificar as ocorrências não analisadas', e))); }
+    if (seq === _ocorrAvisoSeq) el.innerHTML = h;
+  }
+
   async function loadAdmin() {
     const mes = Number(document.getElementById('admin-sel-mes').value);
     const ano = Number(document.getElementById('admin-sel-ano').value);
+    carregarAvisoOcorrencias(mes, ano);
     const tbody    = document.getElementById('tbody-admin');
     const tbodyMini = document.getElementById('tbody-admin-mini');
     tbody.innerHTML = '<tr class="empty-row"><td colspan="9"><div class="spinner"></div></td></tr>';

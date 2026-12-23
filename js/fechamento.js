@@ -16,7 +16,12 @@
 //     os fiscais ATIVOS que já têm algum fechamento. É recalculada depois de
 //     todo fechar/reabrir (individual ou lote).
 //
-// Funções puras (testáveis sem banco): fechCompIdx, fechProxComp, fechCompLabel,
+//   • Ocorrência não analisada (`pendente`) BLOQUEIA o fechamento do fiscal em
+//     toda competência que ela alcança (RN-APU-007): a gerência precisa deferir
+//     ou indeferir antes, porque o deferimento gera pontos no mês.
+//
+// Funções puras (testáveis sem banco): fechOcorrenciasDoMes, fechAvisoOcorrenciasHtml,
+// fechCompIdx, fechProxComp, fechCompLabel,
 // fechMontarVisao, fechResumo, fechCompetenciaGeral.
 // Com banco (window.db_*): fechCarregarBase, fechCarregarMes,
 // fecharCompetenciaFiscal, reabrirCompetenciaFiscal, fecharLote, reabrirLote,
@@ -62,18 +67,66 @@ function _pendencias(manuais) {
   };
 }
 
+// ── Ocorrências não analisadas (puras) ───────────────────────────────
+// Pendentes que alcançam a competência: registradas nela OU com algum dia do
+// período dentro dela (afastamento que cruza a virada do mês). `fiscal` opcional.
+function fechOcorrenciasDoMes(ocorrencias, mes, ano, fiscal) {
+  const pref = `${ano}-${String(mes).padStart(2, '0')}`;
+  return (ocorrencias || []).filter(o => {
+    if (o.status !== 'pendente') return false;
+    if (fiscal && o.fiscal_email !== fiscal.email && o.fiscal_email !== fiscal.id) return false;
+    if (Number(o.mes) === Number(mes) && Number(o.ano) === Number(ano)) return true;
+    const ini = String(o.data_inicio || '').slice(0, 7);
+    const fim = String(o.data_fim || o.data_inicio || '').slice(0, 7);
+    return !!ini && ini <= pref && pref <= fim;
+  }).sort((a, b) => String(a.fiscal_nome || a.fiscal_email).localeCompare(String(b.fiscal_nome || b.fiscal_email), 'pt-BR')
+    || String(a.data_inicio || '').localeCompare(String(b.data_inicio || '')));
+}
+
+// Lista com link para analisar cada ocorrência (a página abre na competência
+// em que ela foi registrada, já filtrada pelo fiscal).
+function fechListaOcorrenciasHtml(lista) {
+  const e = window.escHtml;
+  return '<ul style="margin:6px 0 0;padding-left:20px">' + lista.map(o => {
+    const per = window.fmtData(o.data_inicio)
+      + (o.data_fim && o.data_fim !== o.data_inicio ? ' a ' + window.fmtData(o.data_fim) : '');
+    const href = `ocorrencias.html?fiscal=${encodeURIComponent(o.fiscal_email || '')}&mes=${Number(o.mes)}&ano=${Number(o.ano)}`;
+    return `<li>${e(o.fiscal_nome || o.fiscal_email || '—')} — ${e(window.labelOcorrencia(o.tipo))}, ${e(per)} · <a href="${e(href)}">Analisar</a></li>`;
+  }).join('') + '</ul>';
+}
+
+// Aviso do Painel e da Conferência ('' quando não há nenhuma). As de outras
+// competências também aparecem, para não ficarem esquecidas.
+function fechAvisoOcorrenciasHtml(ocorrencias, mes, ano) {
+  const doMes = fechOcorrenciasDoMes(ocorrencias, mes, ano);
+  const ids = new Set(doMes.map(o => o.id));
+  const outras = (ocorrencias || []).filter(o => o.status === 'pendente' && !ids.has(o.id));
+  const n = q => `${q} ocorrência${q > 1 ? 's' : ''} não analisada${q > 1 ? 's' : ''}`;
+  let h = '';
+  if (doMes.length) {
+    h += window.alerta('warn', `📌 <strong>${n(doMes.length)}</strong> em ${fechCompLabel({ mes, ano })}. `
+      + `A competência não pode ser fechada para o fiscal enquanto a gerência não deferir ou indeferir.`
+      + fechListaOcorrenciasHtml(doMes));
+  }
+  if (outras.length) {
+    h += window.alerta('info', `📌 <strong>${n(outras.length)}</strong> em outras competências.` + fechListaOcorrenciasHtml(outras));
+  }
+  return h;
+}
+
 // ── Visão geral (pura) ───────────────────────────────────────────────
 // fiscais:        [{ id, email, nome, ativo }]
 // ultimos:        Map(chave → último fechamento do fiscal | null)
 // fechamentosMes: fechamentos da competência selecionada (todos os fiscais)
 // manuaisMes:     lançamentos da competência selecionada (todos os fiscais)
+// ocorrenciasPend: ocorrências pendentes (todas; aqui se filtra fiscal e mês)
 // Estado de cada fiscal NA COMPETÊNCIA SELECIONADA:
 //   'fechada'           — há fechamento deste mês;
 //   'posterior_fechado' — sem registro, mas um mês posterior já foi fechado
 //                         (travada: conta como fechada);
 //   'apta'              — é a competência aberta do fiscal (ou ele nunca fechou);
 //   'aguarda_anterior'  — a competência aberta do fiscal é anterior a esta.
-function fechMontarVisao({ fiscais, ultimos, fechamentosMes, manuaisMes, mes, ano }) {
+function fechMontarVisao({ fiscais, ultimos, fechamentosMes, manuaisMes, ocorrenciasPend, mes, ano }) {
   const sel = fechCompIdx(mes, ano);
   const porEmail = new Map((fechamentosMes || []).map(f => [f.fiscal_email, f]));
   const ult = ultimos instanceof Map ? ultimos : new Map(Object.entries(ultimos || {}));
@@ -108,6 +161,7 @@ function fechMontarVisao({ fiscais, ultimos, fechamentosMes, manuaisMes, mes, an
       manuais,
       qtdLancamentos: manuais.length,
       pend: _pendencias(manuais),
+      ocorrPend: fechOcorrenciasDoMes(ocorrenciasPend, mes, ano, f),
       previa,
       apuracao: fechamento ? Number(fechamento.apuracao || 0) : previa.apuracao,
     };
@@ -130,6 +184,9 @@ function fechResumo(linhas) {
   return {
     total: linhas.length,
     fechadas, aptas, aguardando, comPend,
+    // Aptas travadas por ocorrência não analisada × as que podem fechar já.
+    comOcorr:  aptas.filter(l => l.ocorrPend.length > 0),
+    fechaveis: aptas.filter(l => !l.ocorrPend.length),
     pendLanc: comPend.reduce((s, l) => s + l.pend.qtdAguardando, 0),
     pendPts:  Math.round(comPend.reduce((s, l) => s + l.pend.ptsAguardando, 0) * 100) / 100,
     // Só reabre quem não tem mês posterior fechado (RN-APU-003).
@@ -166,17 +223,19 @@ async function fechCarregarBase() {
 }
 
 async function fechCarregarMes(mes, ano) {
-  const [fechamentosMes, manuaisMes] = await Promise.all([
+  const [fechamentosMes, manuaisMes, ocorrenciasPend] = await Promise.all([
     window.db_getFechamentosMes(mes, ano),
     window.db_getManuaisTodos(mes, ano),
+    window.db_getOcorrenciasPendentes(),
   ]);
-  return { fechamentosMes, manuaisMes };
+  return { fechamentosMes, manuaisMes, ocorrenciasPend };
 }
 
 // ── Gravação ─────────────────────────────────────────────────────────
 // Fecha UMA competência de UM fiscal. Não lança para os casos de regra —
 // devolve { status } para a tela explicar:
-//   'fechado' | 'ja_fechado' | 'posterior_fechado' | 'aguarda_anterior'
+//   'fechado' | 'ja_fechado' | 'posterior_fechado' | 'aguarda_anterior' |
+//   'ocorrencia_pendente'
 // opts: { pnExtra, obs, usuario: {email, nome}, manuais (já carregados) }
 async function fecharCompetenciaFiscal(fiscal, mes, ano, opts = {}) {
   const email = _chave(fiscal);
@@ -189,6 +248,11 @@ async function fecharCompetenciaFiscal(fiscal, mes, ano, opts = {}) {
     const aberta = fechProxComp(ultimo.mes, ultimo.ano);
     if (fechCompIdx(aberta.mes, aberta.ano) < sel) return { status: 'aguarda_anterior', compAberta: aberta };
   }
+
+  // Relida do banco na hora de fechar (a tela pode estar desatualizada). Se a
+  // leitura falhar, o erro sobe e nada é fechado.
+  const ocorrencias = fechOcorrenciasDoMes(await window.db_getOcorrenciasPendentes(), mes, ano, fiscal);
+  if (ocorrencias.length) return { status: 'ocorrencia_pendente', ocorrencias };
 
   const pnExtra = Number(opts.pnExtra || 0);
   const manuais = opts.manuais || await window.db_getManuais(email, mes, ano);
@@ -250,6 +314,7 @@ function fechMotivo(r) {
     case 'sem_fechamento':    return 'não estava fechado';
     case 'aguarda_anterior':  return `competência aberta é ${fechCompLabel(r.compAberta)} — feche-a antes`;
     case 'posterior_fechado': return `${fechCompLabel(r.posterior)} já está fechado`;
+    case 'ocorrencia_pendente': return `${r.ocorrencias.length} ocorrência(s) não analisada(s) — defira ou indefira antes`;
     default:                  return r && r.status ? String(r.status) : 'motivo desconhecido';
   }
 }
@@ -336,6 +401,7 @@ Object.assign(window, {
   fechCorrigirCompetenciaGeral, fechAvisoCompetenciaGeral,
   fechCompIdx, fechProxComp, fechCompLabel, fechEstaFechada,
   fechMontarVisao, fechResumo, fechCompetenciaGeral, fechMotivo,
+  fechOcorrenciasDoMes, fechListaOcorrenciasHtml, fechAvisoOcorrenciasHtml,
   fechCarregarBase, fechCarregarMes,
   fecharCompetenciaFiscal, reabrirCompetenciaFiscal,
   fecharLote, reabrirLote, fechSincronizarCompetenciaGeral,
