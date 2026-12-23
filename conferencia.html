@@ -80,7 +80,8 @@
     <div id="alert-fiscais30h"></div>
     <div id="alert-area"></div>
     <div id="alert-competencia"></div>
-    <!-- Ocorrências não analisadas, de todos os fiscais (impedem o fechamento) -->
+    <!-- Ocorrências não analisadas do fiscal escolhido (impedem o fechamento);
+         a visão de todos os fiscais fica no Painel -->
     <div id="alert-ocorrencias" class="nao-imprimir"></div>
 
     <!-- Homologar todos os fiscais (extensão do RN-CNF-011): só Administrador.
@@ -609,16 +610,21 @@
     });
   }
 
-  // Ocorrências não analisadas da competência do seletor (todos os fiscais).
+  // Ocorrências não analisadas do fiscal e da competência dos seletores. Sem
+  // fiscal escolhido não há aviso: a visão geral é a do Painel.
   let _ocorrAvisoSeq = 0;
   async function carregarAvisoOcorrencias() {
     const el = document.getElementById('alert-ocorrencias');
     const seq = ++_ocorrAvisoSeq;
+    el.innerHTML = '';
+    const email = document.getElementById('sel-fiscal').value;
+    const mes = Number(document.getElementById('sel-mes').value);
+    const ano = Number(document.getElementById('sel-ano').value);
+    if (!email) return;
     let h;
     try {
-      const pend = await fechCarregarOcorrenciasPendentes();
-      h = fechAvisoOcorrenciasHtml(pend,
-        Number(document.getElementById('sel-mes').value), Number(document.getElementById('sel-ano').value));
+      const pend = await fechCarregarOcorrenciasPendentes({ email });
+      h = fechAvisoOcorrenciasHtml(fechOcorrenciasDoMes(pend, mes, ano), mes, ano);
     } catch (e) { h = alerta('warn', escHtml(msgErro('verificar as ocorrências não analisadas', e))); }
     if (seq === _ocorrAvisoSeq) el.innerHTML = h;
   }
@@ -1832,6 +1838,7 @@
     document.getElementById('sel-mes').addEventListener('change', _atualizaCompGeral);
     document.getElementById('sel-ano').addEventListener('change', _atualizaCompGeral);
     _atualizaCompGeral();
+    document.getElementById('sel-fiscal').addEventListener('change', carregarAvisoOcorrencias);
     document.getElementById('sel-mes').addEventListener('change', carregarAvisoOcorrencias);
     document.getElementById('sel-ano').addEventListener('change', carregarAvisoOcorrencias);
     document.getElementById('btn-carregar').addEventListener('click', carregarAvisoOcorrencias);
