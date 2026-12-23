@@ -949,7 +949,7 @@
     const el = document.getElementById('adm-ocorr-aviso');
     const seq = ++_ocorrAvisoSeq;
     let h;
-    try { h = fechAvisoOcorrenciasHtml(await db_getOcorrenciasPendentes(), mes, ano); }
+    try { h = fechAvisoOcorrenciasHtml(await fechCarregarOcorrenciasPendentes(), mes, ano); }
     catch (e) { h = alerta('warn', escHtml(msgErro('verificar as ocorrências não analisadas', e))); }
     if (seq === _ocorrAvisoSeq) el.innerHTML = h;
   }

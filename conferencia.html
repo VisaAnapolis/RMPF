@@ -616,7 +616,7 @@
     const seq = ++_ocorrAvisoSeq;
     let h;
     try {
-      const pend = await db_getOcorrenciasPendentes();
+      const pend = await fechCarregarOcorrenciasPendentes();
       h = fechAvisoOcorrenciasHtml(pend,
         Number(document.getElementById('sel-mes').value), Number(document.getElementById('sel-ano').value));
     } catch (e) { h = alerta('warn', escHtml(msgErro('verificar as ocorrências não analisadas', e))); }

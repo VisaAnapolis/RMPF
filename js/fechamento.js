@@ -75,12 +75,61 @@ function fechOcorrenciasDoMes(ocorrencias, mes, ano, fiscal) {
   return (ocorrencias || []).filter(o => {
     if (o.status !== 'pendente') return false;
     if (fiscal && o.fiscal_email !== fiscal.email && o.fiscal_email !== fiscal.id) return false;
+    // Competência já fechada para o fiscal: nada mais a impedir.
+    if (o.ultimo_fechado_idx != null && fechCompIdx(mes, ano) <= o.ultimo_fechado_idx) return false;
     if (Number(o.mes) === Number(mes) && Number(o.ano) === Number(ano)) return true;
     const ini = String(o.data_inicio || '').slice(0, 7);
     const fim = String(o.data_fim || o.data_inicio || '').slice(0, 7);
     return !!ini && ini <= pref && pref <= fim;
   }).sort((a, b) => String(a.fiscal_nome || a.fiscal_email).localeCompare(String(b.fiscal_nome || b.fiscal_email), 'pt-BR')
     || String(a.data_inicio || '').localeCompare(String(b.data_inicio || '')));
+}
+
+// Pendentes que de fato aguardam análise. O status sozinho engana: há registro
+// `pendente` de afastamento já deferido (os pontos existem — caso real de
+// set/2026) e de competência já fechada. Ficam de fora:
+//   • as que só alcançam competências já fechadas para o fiscal;
+//   • as que já têm lançamento de ocorrência (OCR) em todos os dias úteis.
+// `fiscal` opcional restringe a leitura. Erro de leitura sobe para quem chamou.
+async function fechCarregarOcorrenciasPendentes(fiscal) {
+  const pend = (await window.db_getOcorrenciasPendentes()).filter(o =>
+    !fiscal || o.fiscal_email === fiscal.email || o.fiscal_email === fiscal.id);
+  if (!pend.length) return [];
+  const emails = [...new Set(pend.map(o => o.fiscal_email))];
+  const ults = new Map(await Promise.all(emails.map(async e => [e, await window.db_getUltimoFechamentoFiscal(e)])));
+
+  const abertas = pend.map(o => {
+    const u = ults.get(o.fiscal_email);
+    return u ? { ...o, ultimo_fechado_idx: fechCompIdx(u.mes, u.ano) } : { ...o };
+  }).filter(o => {
+    if (o.ultimo_fechado_idx == null) return true;
+    const [a, m] = String(o.data_fim || o.data_inicio || '').split('-');
+    const fim = a && m ? fechCompIdx(m, a) : -1;
+    return Math.max(fechCompIdx(o.mes, o.ano), fim) > o.ultimo_fechado_idx;
+  });
+  if (!abertas.length) return [];
+
+  const feriados = await window.carregarFeriadosMunicipais();
+  const lidos = new Map();   // fiscal|mês|ano → lançamentos (uma leitura por mês)
+  const manuaisDe = (email, mes, ano) => {
+    const k = `${email}|${mes}|${ano}`;
+    if (!lidos.has(k)) lidos.set(k, window.db_getManuais(email, mes, ano));
+    return lidos.get(k);
+  };
+  const jaPontuada = await Promise.all(abertas.map(async o => {
+    if (!o.data_inicio) return false;
+    let uteis = 0;
+    for (const { mes, ano, dias } of Object.values(window.diasDaOcorrenciaPorMes(o.data_inicio, o.data_fim))) {
+      const du = dias.filter(d => window.ehDiaUtil(d, feriados));
+      if (!du.length) continue;
+      uteis += du.length;
+      const comOcr = new Set((await manuaisDe(o.fiscal_email, mes, ano))
+        .filter(m => m.origem === 'ocorrencia' && m.status !== 'recusado').map(m => m.data));
+      if (du.some(d => !comOcr.has(d))) return false;
+    }
+    return uteis > 0;
+  }));
+  return abertas.filter((_, i) => !jaPontuada[i]);
 }
 
 // Lista com link para analisar cada ocorrência (a página abre na competência
@@ -109,7 +158,7 @@ function fechAvisoOcorrenciasHtml(ocorrencias, mes, ano) {
       + fechListaOcorrenciasHtml(doMes));
   }
   if (outras.length) {
-    h += window.alerta('info', `📌 <strong>${n(outras.length)}</strong> em outras competências.` + fechListaOcorrenciasHtml(outras));
+    h += window.alerta('info', `📌 <strong>${n(outras.length)}</strong> em outras competências abertas.` + fechListaOcorrenciasHtml(outras));
   }
   return h;
 }
@@ -226,7 +275,7 @@ async function fechCarregarMes(mes, ano) {
   const [fechamentosMes, manuaisMes, ocorrenciasPend] = await Promise.all([
     window.db_getFechamentosMes(mes, ano),
     window.db_getManuaisTodos(mes, ano),
-    window.db_getOcorrenciasPendentes(),
+    fechCarregarOcorrenciasPendentes(),
   ]);
   return { fechamentosMes, manuaisMes, ocorrenciasPend };
 }
@@ -251,7 +300,7 @@ async function fecharCompetenciaFiscal(fiscal, mes, ano, opts = {}) {
 
   // Relida do banco na hora de fechar (a tela pode estar desatualizada). Se a
   // leitura falhar, o erro sobe e nada é fechado.
-  const ocorrencias = fechOcorrenciasDoMes(await window.db_getOcorrenciasPendentes(), mes, ano, fiscal);
+  const ocorrencias = fechOcorrenciasDoMes(await fechCarregarOcorrenciasPendentes(fiscal), mes, ano, fiscal);
   if (ocorrencias.length) return { status: 'ocorrencia_pendente', ocorrencias };
 
   const pnExtra = Number(opts.pnExtra || 0);
@@ -401,7 +450,7 @@ Object.assign(window, {
   fechCorrigirCompetenciaGeral, fechAvisoCompetenciaGeral,
   fechCompIdx, fechProxComp, fechCompLabel, fechEstaFechada,
   fechMontarVisao, fechResumo, fechCompetenciaGeral, fechMotivo,
-  fechOcorrenciasDoMes, fechListaOcorrenciasHtml, fechAvisoOcorrenciasHtml,
+  fechCarregarOcorrenciasPendentes, fechOcorrenciasDoMes, fechListaOcorrenciasHtml, fechAvisoOcorrenciasHtml,
   fechCarregarBase, fechCarregarMes,
   fecharCompetenciaFiscal, reabrirCompetenciaFiscal,
   fecharLote, reabrirLote, fechSincronizarCompetenciaGeral,
