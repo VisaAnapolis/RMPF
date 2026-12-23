@@ -54,6 +54,20 @@
 
         <li class="changelog-item">
           <div class="changelog-version">
+            <span class="badge-version">v1.77.0</span>
+            <span class="badge-date">23/12/2026 às 13:40 (Horário de Brasília – UTC−3)</span>
+          </div>
+          <div class="changelog-title">Ocorrências não analisadas: aviso e bloqueio do fechamento</div>
+          <ul class="changelog-changes">
+            <li><strong>Painel (gerência) e Conferência</strong> — um aviso mostra as ocorrências ainda não analisadas, com fiscal, tipo de afastamento, período e o link "Analisar". As de outras competências aparecem à parte.</li>
+            <li><strong>Fechamento</strong> — a competência do fiscal não pode mais ser fechada enquanto houver ocorrência não analisada que alcance o mês; a gerência precisa deferir ou indeferir antes. No fechamento em lote, esses fiscais ficam de fora e os demais são fechados.</li>
+            <li><strong>Ocorrências</strong> — o link "Analisar" abre a página já na competência e no fiscal certos.</li>
+            <li><strong>Arquivos</strong> — <code>js/fechamento.js</code>, <code>js/firestore.js</code>, <code>dashboard.html</code>, <code>conferencia.html</code>, <code>fechamento.html</code>, <code>ocorrencias.html</code>, <code>tests/fechamento.test.js</code>, <code>docs/RN-RMPF-REGRAS-NEGOCIO-v1.0.md</code> (RN-APU-007); <code>js/version.js</code> — 1.77.0; <code>service-worker.js</code> — <code>rmpf-v1.77.0</code>; <code>changelog.html</code> (saiu a entrada mais antiga, v1.54.6).</li>
+          </ul>
+        </li>
+
+        <li class="changelog-item">
+          <div class="changelog-version">
             <span class="badge-version">v1.76.2</span>
             <span class="badge-date">20/12/2026 às 08:06 (Horário de Brasília – UTC−3)</span>
           </div>
@@ -478,21 +492,6 @@
             <li>A pontua&ccedil;&atilde;o n&atilde;o muda. Desligar a flag n&atilde;o desfaz o que j&aacute; foi liberado.</li>
             <li><strong>Nova flag: Opera&ccedil;&atilde;o Fiscal e Inspe&ccedil;&atilde;o no Mesmo Dia</strong> &mdash; card na Parametriza&ccedil;&atilde;o para a decis&atilde;o da ger&ecirc;ncia da v1.54.0 (RN-NCU-010). <strong>Ativa por padr&atilde;o</strong> (acumulam, como hoje). Desligada, volta a regra do item 18: a OPF manual zera as vistorias do dia (importa&ccedil;&atilde;o do CVS e do SIM, Lan&ccedil;amento 360, revalida&ccedil;&atilde;o do m&ecirc;s e homologa&ccedil;&atilde;o) e o Lan&ccedil;ar Atividade n&atilde;o aceita OPF em dia de vistoria. Lan&ccedil;amentos homologados n&atilde;o mudam sozinhos.</li>
             <li><strong>Arquivos</strong> &mdash; <code>js/utils.js</code> (<code>liberarPendentesTerceiroFiscal</code>), <code>js/firestore.js</code>, <code>js/visa-import.js</code>, <code>js/visa-auto-import.js</code>, <code>js/insp360.js</code>, <code>js/diagnostico-360.js</code>, <code>js/sim-import.js</code>, <code>lancamento.html</code>, <code>lancamento-360.html</code>, <code>parametrizacao.html</code>, <code>libera-terceiro-fiscal.html</code> (nova), <code>docs/</code>, <code>tests/insp360-calculo.test.js</code>; <code>js/version.js</code> &mdash; 1.55.0; <code>service-worker.js</code> &mdash; <code>rmpf-v1.55.0</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
-          </ul>
-        </li>
-
-        <li class="changelog-item">
-          <div class="changelog-version">
-            <span class="badge-version">v1.54.6</span>
-            <span class="badge-date">09/12/2026</span>
-          </div>
-          <div class="changelog-title">Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o agora aparece em dias</div>
-          <ul class="changelog-changes">
-            <li><strong>Lan&ccedil;amento 360</strong> &mdash; o combo passa a se chamar <em>Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o (em dias)</em> e mostra &ldquo;1 dia&rdquo; a &ldquo;5 dias&rdquo;. A nota, a pr&eacute;via do c&aacute;lculo, as janelas de confirma&ccedil;&atilde;o (salvar, reduzir a dura&ccedil;&atilde;o, retirar) e a mensagem de &ldquo;Pronto!&rdquo; falam em dias.</li>
-            <li><strong>Confer&ecirc;ncia e Meus Lan&ccedil;amentos</strong> &mdash; o bal&atilde;o &#128257; N/X explica: &ldquo;Dura&ccedil;&atilde;o da Inspe&ccedil;&atilde;o: 5 dias &hellip; durou 5 dias&rdquo;. Na homologa&ccedil;&atilde;o, o &#128257; da repeti&ccedil;&atilde;o indica o dia.</li>
-            <li><strong>Dashboard e Diagn&oacute;stico 360</strong> &mdash; o calend&aacute;rio e a explica&ccedil;&atilde;o dos lan&ccedil;amentos tamb&eacute;m citam os dias. As mensagens de valida&ccedil;&atilde;o dizem &ldquo;entre 1 e 5 dias&rdquo;.</li>
-            <li>S&oacute; textos: nada muda no que &eacute; gravado nem na pontua&ccedil;&atilde;o.</li>
-            <li><strong>Arquivos</strong> &mdash; <code>lancamento-360.html</code>, <code>js/utils.js</code> (<code>duracaoDiasTxt</code>), <code>js/insp360.js</code>, <code>js/diagnostico-360.js</code>, <code>conferencia.html</code>, <code>dashboard.html</code>, <code>docs/lancamento-360.md</code>, <code>tests/diagnostico-360.test.js</code>; <code>js/version.js</code> &mdash; 1.54.6; <code>service-worker.js</code> &mdash; <code>rmpf-v1.54.6</code>; <code>changelog.html</code> &mdash; esta entrada.</li>
           </ul>
         </li>
 

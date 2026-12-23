@@ -603,6 +603,21 @@
       }
     }
 
+    // Link "Analisar" (Painel, Conferência, Fechamento): ?fiscal=…&mes=…&ano=…
+    const qs = new URLSearchParams(location.search);
+    const qMes = Number(qs.get('mes')), qAno = Number(qs.get('ano'));
+    if (qMes >= 1 && qMes <= 12 && qAno) {
+      const selA = document.getElementById('sel-ano');
+      if (![...selA.options].some(o => Number(o.value) === qAno)) selA.add(new Option(qAno, qAno));
+      document.getElementById('sel-mes').value = qMes;
+      selA.value = qAno;
+    }
+    if (user.perfil === 'Administrador' && qs.get('fiscal')) {
+      const selF = document.getElementById('sel-fiscal');
+      selF.value = qs.get('fiscal');
+      if (selF.selectedIndex < 0) selF.value = '';   // fora da lista: mostra todos
+    }
+
     attachSortHandlers();
     loadOcorrencias();
     document.getElementById('btn-carregar').addEventListener('click', loadOcorrencias);

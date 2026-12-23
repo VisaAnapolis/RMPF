@@ -170,6 +170,61 @@ test('fecharCompetenciaFiscal: fiscal sem fechamento pode fechar', async () => {
   assert.ok(await db_getFechamento('caio@t', 11, 2026));
 });
 
+function semearOcorrencia(id, email, mes, ano, data_inicio, data_fim, status = 'pendente') {
+  db.semear('ocorrencias', id, { fiscal_email: email, fiscal_nome: email, mes, ano, tipo: 'luto', data_inicio, data_fim, status });
+}
+
+test('fechOcorrenciasDoMes: mês do registro, período que cruza a virada e só pendentes', () => {
+  const o = (id, x) => ({ id, fiscal_email: 'ana@t', status: 'pendente', ...x });
+  const lista = [
+    o('cruza',  { mes: 12, ano: 2026, data_inicio: '2026-12-28', data_fim: '2027-01-05' }),
+    o('umdia',  { mes: 11, ano: 2026, data_inicio: '2026-11-10', data_fim: null }),
+    o('aceita', { mes: 12, ano: 2026, data_inicio: '2026-12-01', data_fim: null, status: 'aceito' }),
+    o('outro',  { mes: 12, ano: 2026, data_inicio: '2026-12-02', data_fim: null, fiscal_email: 'bruno@t' }),
+  ];
+  const ids = (m, a, f) => fechOcorrenciasDoMes(lista, m, a, f).map(x => x.id).sort();
+  assert.deepEqual(ids(12, 2026), ['cruza', 'outro']);
+  assert.deepEqual(ids(12, 2026, ANA), ['cruza']);
+  assert.deepEqual(ids(1, 2027, ANA), ['cruza']);
+  assert.deepEqual(ids(2, 2027, ANA), []);
+  assert.deepEqual(ids(11, 2026, ANA), ['umdia']);
+});
+
+test('fechAvisoOcorrenciasHtml: vazio sem pendência; escapa o nome; separa outras competências', () => {
+  assert.equal(fechAvisoOcorrenciasHtml([], 12, 2026), '');
+  const h = fechAvisoOcorrenciasHtml([
+    { id: 'a', status: 'pendente', fiscal_email: 'ana@t', fiscal_nome: '<b>Ana', tipo: 'luto', mes: 12, ano: 2026, data_inicio: '2026-12-10' },
+    { id: 'b', status: 'pendente', fiscal_email: 'ana@t', fiscal_nome: 'Ana', tipo: 'luto', mes: 9, ano: 2026, data_inicio: '2026-09-10' },
+  ], 12, 2026);
+  assert.ok(!h.includes('<b>Ana'));
+  assert.match(h, /fiscal=ana%40t&amp;mes=12&amp;ano=2026/);
+  assert.match(h, /outras competências/);
+});
+
+test('ocorrência não analisada bloqueia o fechamento até a decisão (individual e lote)', async () => {
+  [ANA, BRUNO].forEach(semearFiscal);
+  semearManual('ana@t', 11, 2026, 'aceito', 400);
+  semearOcorrencia('o1', 'ana@t', 11, 2026, '2026-11-16', '2026-11-18');
+
+  const r = await fecharCompetenciaFiscal(ANA, 11, 2026, { usuario: ADMIN });
+  assert.equal(r.status, 'ocorrencia_pendente');
+  assert.equal(r.ocorrencias.length, 1);
+  assert.equal(db.todos('fechamentos').length, 0);
+  assert.equal(db.todos('manuais')[0].status, 'aceito');
+
+  const base = await fechCarregarBase();
+  const res = fechResumo(fechMontarVisao({ ...base, ...(await fechCarregarMes(11, 2026)), mes: 11, ano: 2026 }));
+  assert.deepEqual(res.comOcorr.map(l => l.chave), ['ana@t']);
+  assert.deepEqual(res.fechaveis.map(l => l.chave), ['bruno@t']);
+
+  const lote = await fecharLote([ANA, BRUNO], 11, 2026, { usuario: ADMIN });
+  assert.deepEqual(lote.feitos.map(x => x.fiscal.email), ['bruno@t']);
+  assert.match(lote.ignorados[0].motivo, /não analisada/);
+
+  await db_updateOcorrencia('o1', { status: 'recusado' });
+  assert.equal((await fecharCompetenciaFiscal(ANA, 11, 2026, { usuario: ADMIN })).status, 'fechado');
+});
+
 test('fecharLote: pula atrasado e sincroniza a competência geral', async () => {
   [ANA, BRUNO, CAIO].forEach(semearFiscal);
   semearFechamento('ana@t', 10, 2026);

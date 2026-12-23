@@ -158,7 +158,7 @@
           (<span class="comp-chip ok" style="cursor:default">verde</span> é a competência selecionada,
           <span class="comp-chip atraso" style="cursor:default">vermelho</span> ficou para trás — feche-a antes; toque no mês para abri-lo).
           <strong>Aguardando decisão</strong>: ⏳ enviados para homologação · 🔔 autorização de 3º fiscal ·
-          ↩️ devolvidos · 📝 rascunhos. Lançamentos ainda não homologados <strong>não são computados no PP</strong> se a competência for fechada antes da decisão.
+          ↩️ devolvidos · 📝 rascunhos · 📌 ocorrências não analisadas (<strong>impedem o fechamento</strong>). Lançamentos ainda não homologados <strong>não são computados no PP</strong> se a competência for fechada antes da decisão.
           Apuração em itálico = prévia com PN 0.
         </div>
         <div class="fech-rodape" id="visao-rodape" style="display:none">
@@ -455,14 +455,19 @@
           `⏳ ${r.comPend.length} fiscal(is) com <strong>${r.pendLanc} lançamento(s) aguardando decisão</strong> (${formatPontos(r.pendPts)} pontos): ${nomes(r.comPend)}. `
           + `Se a competência for fechada agora, essa pontuação não será computada no PP. <a href="conferencia.html">Abrir Conferência</a>`);
       }
+      if (r.comOcorr.length) {
+        h += alerta('danger',
+          `📌 <strong>Fechamento bloqueado para ${r.comOcorr.length} fiscal(is)</strong> com ocorrência não analisada. Defira ou indefira antes de fechar:`
+          + fechListaOcorrenciasHtml(r.comOcorr.flatMap(l => l.ocorrPend)));
+      }
       if (r.aguardando.length) {
         h += alerta('warn',
           `⛔ ${r.aguardando.length} fiscal(is) ainda com <strong>competência anterior aberta</strong>: `
           + r.aguardando.map(l => `${escHtml(nomeAbrev(l.nome))} (${escHtml(fechCompLabel(l.compAberta, true))})`).join(', ')
           + `. Eles só podem fechar ${escHtml(label)} depois de fechar o mês anterior — toque no mês vermelho da tabela.`);
       }
-      if (r.aptas.length) {
-        h += `<div class="btn-group"><button class="btn btn-danger" id="btn-fechar-restantes" type="button">🔒 Fechar ${escHtml(label)} para ${r.aptas.length === 1 ? 'o fiscal restante' : `os ${r.aptas.length} restantes`}</button></div>`
+      if (r.fechaveis.length) {
+        h += `<div class="btn-group"><button class="btn btn-danger" id="btn-fechar-restantes" type="button">🔒 Fechar ${escHtml(label)} para ${r.comOcorr.length ? `${r.fechaveis.length} fiscal(is) sem ocorrência pendente` : r.aptas.length === 1 ? 'o fiscal restante' : `os ${r.aptas.length} restantes`}</button></div>`
           + `<div class="form-hint">Fechamento em lote: PN 0 e sem observação. Para glosa ou observação, use "Abrir" no fiscal.</div>`;
       }
     }
@@ -559,6 +564,7 @@
     if (p.qtdAutorizacao) it.push(`<span class="badge badge-pendente" title="Aguardando autorização de 3º fiscal">🔔 ${p.qtdAutorizacao}</span>`);
     if (p.qtdRecusados)   it.push(`<span class="badge badge-recusado" title="Devolvidos ao fiscal">↩️ ${p.qtdRecusados}</span>`);
     if (p.qtdRascunhos)   it.push(`<span class="badge badge-rascunho" title="Rascunhos não enviados">📝 ${p.qtdRascunhos}</span>`);
+    if (l.ocorrPend.length && !fechEstaFechada(l)) it.push(`<span class="badge badge-recusado" title="Ocorrências não analisadas — impedem o fechamento">📌 ${l.ocorrPend.length}</span>`);
     return it.length ? `<div class="fech-pend">${it.join('')}</div>` : '—';
   }
 
@@ -590,11 +596,16 @@
 
   async function fecharRestantes(r) {
     const comp = _visaoComp, label = fechCompLabel(comp);
-    let msg = `Fechar ${label} para ${r.aptas.length} fiscal(is)?\n\n` + r.aptas.map(l => `• ${l.nome}`).join('\n');
-    if (r.comPend.length) {
-      msg += `\n\n${r.pendLanc} lançamento(s) (${formatPontos(r.pendPts)} pontos) ainda aguardam decisão e não serão computados no PP:\n`
-        + r.comPend.map(l => `• ${l.nome}: ${l.pend.qtdAguardando} lançamento(s) (${formatPontos(l.pend.ptsAguardando)} pontos)`).join('\n');
+    // Quem tem ocorrência não analisada fica de fora do lote.
+    const comPend = r.comPend.filter(l => !l.ocorrPend.length);
+    let msg = `Fechar ${label} para ${r.fechaveis.length} fiscal(is)?\n\n` + r.fechaveis.map(l => `• ${l.nome}`).join('\n');
+    if (comPend.length) {
+      const qtd = comPend.reduce((s, l) => s + l.pend.qtdAguardando, 0);
+      const pts = comPend.reduce((s, l) => s + l.pend.ptsAguardando, 0);
+      msg += `\n\n${qtd} lançamento(s) (${formatPontos(pts)} pontos) ainda aguardam decisão e não serão computados no PP:\n`
+        + comPend.map(l => `• ${l.nome}: ${l.pend.qtdAguardando} lançamento(s) (${formatPontos(l.pend.ptsAguardando)} pontos)`).join('\n');
     }
+    if (r.comOcorr.length) msg += `\n\nNão serão fechados, por ocorrência não analisada:\n` + r.comOcorr.map(l => `• ${l.nome}`).join('\n');
     if (r.aguardando.length) msg += `\n\n${r.aguardando.length} fiscal(is) com mês anterior aberto não serão fechados.`;
     msg += `\n\nFechamento sem glosas e sem observações. A competência pode ser reaberta enquanto nenhum mês posterior estiver fechado.`;
     if (!confirm(msg)) return;
@@ -603,7 +614,7 @@
     const alertEl = document.getElementById('alert-area');
     btn.disabled = true;
     try {
-      const res = await fecharLote(r.aptas.map(l => l.fiscal), comp.mes, comp.ano, {
+      const res = await fecharLote(r.fechaveis.map(l => l.fiscal), comp.mes, comp.ano, {
         usuario: { email: _user.email, nome: _user.nome || _user.email },
         onProgresso: (i, n, f) => { btn.textContent = `⏳ ${i}/${n} — ${nomeAbrev(f.nome || f.email)}`; },
       });
@@ -711,18 +722,19 @@
     const fiscais = _base?.fiscais || await db_getTodosFiscais();
     _fiscalSel = fiscais.find(f => (f.email||f.id) === fiscalEmail) || { email: fiscalEmail, nome: fiscalEmail };
 
-    const [manuais, ocorrs, fechamento, ultimo] = await Promise.all([
+    const [manuais, ocorrs, fechamento, ultimo, ocorrenciasPend] = await Promise.all([
       db_getManuais(fiscalEmail, mes, ano),
       db_getOcorrencias(fiscalEmail, mes, ano),
       db_getFechamento(fiscalEmail, mes, ano),
       db_getUltimoFechamentoFiscal(fiscalEmail).catch(() => null),
+      db_getOcorrenciasPendentes(),
     ]);
     _manuais = manuais;
     _ocorrs  = ocorrs;
     _fechado = !!fechamento;
     _linhaDet = fechMontarVisao({
       fiscais: [_fiscalSel], ultimos: new Map([[fiscalEmail, ultimo]]),
-      fechamentosMes: fechamento ? [fechamento] : [], manuaisMes: manuais, mes, ano,
+      fechamentosMes: fechamento ? [fechamento] : [], manuaisMes: manuais, ocorrenciasPend, mes, ano,
     })[0];
 
     // Restore saved pnExtra if competência was already closed; otherwise keep field value
@@ -745,7 +757,8 @@
         // Guarda de ordem: só se fecha a competência aberta do fiscal.
         const podeFechar = _linhaDet.estado === 'apta';
         document.getElementById('btn-recalc').disabled = !podeFechar;
-        document.getElementById('btn-fechar').disabled = !podeFechar;
+        // Ocorrência não analisada também impede o fechamento (RN-APU-007).
+        document.getElementById('btn-fechar').disabled = !podeFechar || _linhaDet.ocorrPend.length > 0;
       }
       document.getElementById('ja-fechado-banner').style.display = 'none';
       document.getElementById('admin-form-fields').style.display = '';
@@ -783,14 +796,18 @@
     const el = document.getElementById('pend-alert');
     const p = _linhaDet?.pend;
     if (!p) { el.innerHTML = ''; return; }
+    const oc = _linhaDet.ocorrPend;
+    const avisoOc = oc.length
+      ? alerta('danger', `📌 <strong>Fechamento bloqueado: ${oc.length} ocorrência(s) não analisada(s).</strong> Defira ou indefira antes de fechar a competência.` + fechListaOcorrenciasHtml(oc))
+      : '';
     const it = [];
     if (p.qtdEnviados)    it.push(`⏳ ${p.qtdEnviados} enviado(s) aguardando homologação (${formatPontos(p.enviados)} pontos)`);
     if (p.qtdAutorizacao) it.push(`🔔 ${p.qtdAutorizacao} aguardando autorização (equipe com mais de dois fiscais; ${formatPontos(p.autorizacao)} pontos)`);
     if (p.qtdRecusados)   it.push(`↩️ ${p.qtdRecusados} devolvido(s) ao fiscal`);
     if (p.qtdRascunhos)   it.push(`📝 ${p.qtdRascunhos} rascunho(s) não enviado(s)`);
-    if (!it.length) { el.innerHTML = alerta('ok', 'Nenhum lançamento aguardando decisão nesta competência.'); return; }
+    if (!it.length) { el.innerHTML = avisoOc + alerta('ok', 'Nenhum lançamento aguardando decisão nesta competência.'); return; }
     const conf = `<a href="${linkConferencia(_linhaDet.chave, document.getElementById('sel-mes').value, document.getElementById('sel-ano').value)}">Abrir na Conferência</a>`;
-    el.innerHTML = alerta(p.qtdAguardando ? 'warn' : 'info',
+    el.innerHTML = avisoOc + alerta(p.qtdAguardando ? 'warn' : 'info',
       `${it.join('<br>')}${p.qtdAguardando ? '<br><strong>Lançamentos ainda não homologados não serão computados se a competência for fechada agora.</strong>' : ''} ${conf}`);
   }
 

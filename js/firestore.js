@@ -337,6 +337,16 @@ async function getOcorrenciasPorOrigem(origem) {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
+// Ocorrências ainda não analisadas pela gerência (status 'pendente'), de todos os
+// fiscais e competências — são poucas; quem chama filtra por mês/fiscal
+// (fechOcorrenciasDoMes). Igualdade única: índice automático do Firestore.
+async function getOcorrenciasPendentes() {
+  const snap = await window.db.collection('ocorrencias')
+    .where('status', '==', 'pendente')
+    .get();
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
 // Manuais gerados por uma ocorrência aceita (origem:'ocorrencia', ocorrencia_id).
 // Usada para apagar os pontos quando a ocorrência de férias correspondente é
 // removida no VISA e precisa ser desfeita no RMPF.
@@ -1772,6 +1782,7 @@ window.db_getOcorrencias      = getOcorrencias;
 window.db_getOcorrenciasTodas = getOcorrenciasTodas;
 window.db_getOcorrenciasAceitasTodas = getOcorrenciasAceitasTodas;
 window.db_getOcorrenciasPorOrigem = getOcorrenciasPorOrigem;
+window.db_getOcorrenciasPendentes = getOcorrenciasPendentes;
 window.db_getManuaisPorOcorrencia = getManuaisPorOcorrencia;
 window.db_createOcorrencia    = createOcorrencia;
 window.db_updateOcorrencia    = updateOcorrencia;
