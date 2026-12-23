@@ -201,6 +201,26 @@ test('fechAvisoOcorrenciasHtml: vazio sem pendência; escapa o nome; separa outr
   assert.match(h, /outras competências/);
 });
 
+test('pendentes de verdade: fora as já pontuadas e as de competência fechada', async () => {
+  const fetchAntes = global.fetch;
+  global.fetch = async () => ({ ok: true, text: async () => 'data,descricao\n' });
+  try {
+    [ANA, BRUNO].forEach(semearFiscal);
+    semearFechamento('bruno@t', 11, 2026);
+    const ocr = d => db.semear('manuais', `ocr-${d}`, { fiscal_email: 'ana@t', mes: 12, ano: 2026, data: d, origem: 'ocorrencia', status: 'homologado', pontos: 45 });
+    ocr('2026-12-10'); ocr('2026-12-11'); ocr('2026-12-14');
+    semearOcorrencia('paga',    'ana@t',   12, 2026, '2026-12-10', '2026-12-14');   // inclui fim de semana
+    semearOcorrencia('parcial', 'ana@t',   12, 2026, '2026-12-14', '2026-12-15');
+    semearOcorrencia('fechada', 'bruno@t', 11, 2026, '2026-11-10', null);
+    semearOcorrencia('cruza',   'bruno@t', 11, 2026, '2026-11-30', '2026-12-01');
+    const l = await fechCarregarOcorrenciasPendentes();
+    assert.deepEqual(l.map(o => o.id).sort(), ['cruza', 'parcial']);
+    assert.deepEqual(fechOcorrenciasDoMes(l, 11, 2026).map(o => o.id), []);
+    assert.deepEqual(fechOcorrenciasDoMes(l, 12, 2026).map(o => o.id).sort(), ['cruza', 'parcial']);
+    assert.deepEqual((await fechCarregarOcorrenciasPendentes(BRUNO)).map(o => o.id), ['cruza']);
+  } finally { global.fetch = fetchAntes; }
+});
+
 test('ocorrência não analisada bloqueia o fechamento até a decisão (individual e lote)', async () => {
   [ANA, BRUNO].forEach(semearFiscal);
   semearManual('ana@t', 11, 2026, 'aceito', 400);

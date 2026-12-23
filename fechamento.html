@@ -727,7 +727,7 @@
       db_getOcorrencias(fiscalEmail, mes, ano),
       db_getFechamento(fiscalEmail, mes, ano),
       db_getUltimoFechamentoFiscal(fiscalEmail).catch(() => null),
-      db_getOcorrenciasPendentes(),
+      fechCarregarOcorrenciasPendentes(_fiscalSel),
     ]);
     _manuais = manuais;
     _ocorrs  = ocorrs;
