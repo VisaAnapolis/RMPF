@@ -253,7 +253,7 @@ async function verificarESincronizarFerias(user) {
         try {
           const r = await window.db_aceitarOcorrencia(o, { sufixoDescricao: 'registrada automaticamente a partir da escala de férias' });
           if (r && r.ok) aceitas++;
-          else if (r && r.motivo === 'dia_com_lancamento') {
+          else if (r && (r.motivo === 'dia_com_lancamento' || r.motivo === 'ja_pontuada')) {
             bloqueadas.push(`${window.nomeCurto ? window.nomeCurto(o.fiscal_nome) : o.fiscal_nome} (${window.fmtData(r.dia)})`);
           }
         } catch (e) {

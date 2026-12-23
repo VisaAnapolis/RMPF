@@ -390,11 +390,15 @@ async function getManuaisPorInsp360(numero) {
 // A taxa vem de window.taxaDiariaOcorrencia (js/utils.js), fonte única que este
 // aceite divide com o conversor de parametrizacao.html.
 // Pré-checagem: recusa se algum dia coberto já tiver pontos de OUTRO lançamento
-// (não-'ocorrencia', não-'recusado'). Retorna { ok:true } ou
+// (não-'ocorrencia', não-'recusado') ou pontos de OUTRA ocorrência — deferir um
+// registro repetido lançaria tudo em dobro. Pontos desta mesma ocorrência não
+// são recriados: só se completam os dias que faltarem (deferimento interrompido).
+// Motivos extras: 'ja_pontuada' (dia) e 'ja_deferida'. Retorna { ok:true } ou
 // { ok:false, motivo:'dia_com_lancamento', dia, pontos }.
 async function aceitarOcorrencia(o, opts) {
   opts = opts || {};
   const porMes = window.diasDaOcorrenciaPorMes(o.data_inicio, o.data_fim);
+  const jaPontuados = new Set();   // dias que já têm ponto DESTA ocorrência
 
   // 1. Nenhum dia coberto pode ter outra atividade lançada.
   for (const { mes, ano, dias } of Object.values(porMes)) {
@@ -407,11 +411,18 @@ async function aceitarOcorrencia(o, opts) {
         return acc + (Number(m.pontos) || 0);
       }, 0);
       if (totalDia > 0) return { ok: false, motivo: 'dia_com_lancamento', dia, pontos: totalDia };
+      const ocrDia = manuais.filter(m => m && m.data === dia && m.origem === 'ocorrencia' && m.status !== 'recusado');
+      if (ocrDia.some(m => m.ocorrencia_id !== o.id)) return { ok: false, motivo: 'ja_pontuada', dia };
+      if (ocrDia.length) jaPontuados.add(dia);
     }
   }
 
   // 2. Gerar 1 manual por dia útil, rateando 1000 pts pelos dias úteis do mês.
   const feriados = await window.carregarFeriadosMunicipais();
+  if (o.status === 'aceito' && jaPontuados.size && !Object.values(porMes).some(({ dias }) =>
+    dias.some(d => window.ehDiaUtil(d, feriados) && !jaPontuados.has(d)))) {
+    return { ok: false, motivo: 'ja_deferida' };
+  }
   const label  = window.labelOcorrencia ? window.labelOcorrencia(o.tipo) : o.tipo;
   const sufixo = opts.sufixoDescricao || 'deferida pela gerência';
   const obs    = opts.obsAdmin || null;
@@ -421,7 +432,7 @@ async function aceitarOcorrencia(o, opts) {
     // por atividade (ver o comentário do helper).
     const { taxa, memoria } = window.taxaDiariaOcorrencia(mes, ano, feriados);
     for (const dia of dias) {
-      if (!window.ehDiaUtil(dia, feriados)) continue;
+      if (!window.ehDiaUtil(dia, feriados) || jaPontuados.has(dia)) continue;
       await createManual({
         controle:       `OCR-${ano}-${String(mes).padStart(2,'0')}-${dia.replace(/-/g,'')}`,
         fiscal_email:   o.fiscal_email,
@@ -453,6 +464,34 @@ async function aceitarOcorrencia(o, opts) {
   // 3. Marcar a ocorrência como aceita.
   await updateOcorrencia(o.id, { status: 'aceito', obs_admin: obs });
   return { ok: true };
+}
+
+// Indefere uma ocorrência. Se ela já tinha sido deferida, os lançamentos que
+// gerou saem junto, na mesma gravação (batch): indeferida não pode pontuar.
+// opts: { obsAdmin, confirmado }. Retorna { ok:true, retirados } ou { ok:false }:
+//   motivo 'confirmar' (qtd, pontos)          — há pontos a retirar; chame de novo
+//                                               com confirmado:true;
+//   motivo 'competencia_fechada' (mes, ano)   — reabrir antes; nada é gravado.
+async function indeferirOcorrencia(o, opts) {
+  opts = opts || {};
+  const gerados = await getManuaisPorOcorrencia(o.id);
+  const meses = new Map(gerados.map(m => [`${m.ano}-${m.mes}`, { mes: Number(m.mes), ano: Number(m.ano) }]));
+  for (const { mes, ano } of meses.values()) {
+    if (await isMesFechado(o.fiscal_email, mes, ano)) return { ok: false, motivo: 'competencia_fechada', mes, ano };
+  }
+  if (gerados.length && !opts.confirmado) {
+    const soma = gerados.reduce((s, m) => s + (Number(m.pontos_homologado ?? m.pontos) || 0), 0);
+    return { ok: false, motivo: 'confirmar', qtd: gerados.length, pontos: Math.round(soma * 100) / 100 };
+  }
+  const batch = window.db.batch();
+  gerados.forEach(m => batch.delete(window.db.collection('manuais').doc(m.id)));
+  batch.update(window.db.collection('ocorrencias').doc(o.id), {
+    status: 'recusado',
+    obs_admin: opts.obsAdmin || null,
+    updated_at: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return { ok: true, retirados: gerados.length };
 }
 
 // ── CVS Override ─────────────────────────────────────────
@@ -1788,6 +1827,7 @@ window.db_createOcorrencia    = createOcorrencia;
 window.db_updateOcorrencia    = updateOcorrencia;
 window.db_deleteOcorrencia    = deleteOcorrencia;
 window.db_aceitarOcorrencia   = aceitarOcorrencia;
+window.db_indeferirOcorrencia = indeferirOcorrencia;
 window.ocorrenciaConflitante  = ocorrenciaConflitante;
 window.db_getFeriasEscala     = getFeriasEscala;
 window.db_acquireFeriasSyncLock = acquireFeriasSyncLock;

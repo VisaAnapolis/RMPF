@@ -211,6 +211,8 @@ Regras **por fiscal**. "Inspeção" = origem `visa_csv`, `sim_csv` ou `insp360`.
 
 **RN-OCR-004** O aceite é bloqueado se houver **qualquer** lançamento em algum dia do período; ocorrências não podem ter datas sobrepostas. *Evidência: `ocorrencias.html`; changelog v1.14.5.*
 
+**RN-OCR-007** **Sem pontos em dobro nem sobra** (v1.77.4): o deferimento é recusado, sem gravar nada, se algum dia do período já tiver pontos de **outra** ocorrência (registro repetido); deferir de novo a mesma ocorrência não recria os pontos, só completa dias úteis que faltem (deferimento interrompido). **Indeferir** uma ocorrência já deferida **exclui os lançamentos** que ela gerou, após confirmação e na mesma gravação; se houver pontos em competência fechada para o fiscal, é recusado até a reabertura. *Evidência: `js/firestore.js` (`aceitarOcorrencia`, `indeferirOcorrencia`), `ocorrencias.html`; teste em `tests/ocorrencia-decisao.test.js`.*
+
 **RN-OCR-005** **Sincronização de férias** (sessão de Administrador, *watermark* `ferias/escala.updatedAt` + lock): cria, **aceita automaticamente** e remove as ocorrências `ferias_visa` da competência aberta; se o dia já tem lançamento, a ocorrência fica pendente e é reportada. Nunca altera lançamentos manuais. *Evidência: `js/ferias-auto-sync.js`.*
 
 **RN-OCR-006** Dia útil: exclui sábado, domingo, feriados nacionais fixos, móveis (Carnaval seg/ter, Sexta-feira Santa, Corpus Christi, pela Páscoa) e municipais (`data/feriados.csv`). *Evidência: `js/utils.js` (`ehDiaUtil`).*

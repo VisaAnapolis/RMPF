@@ -449,7 +449,18 @@
     document.getElementById('modal-rev').style.display = 'flex';
   }
 
+  // Uma decisão por vez: clique duplo em "Deferir" gerava os pontos duas vezes.
+  let _decidindo = false;
   async function revisar(status) {
+    if (_decidindo) return;
+    _decidindo = true;
+    const botoes = ['btn-aceit', 'btn-rej'].map(id => document.getElementById(id));
+    botoes.forEach(b => { b.disabled = true; });
+    try { await _revisar(status); }
+    finally { _decidindo = false; botoes.forEach(b => { b.disabled = false; }); }
+  }
+
+  async function _revisar(status) {
     const id     = document.getElementById('rev-id').value;
     const obs    = document.getElementById('rev-obs').value.trim();
     const alertEl = document.getElementById('rev-alert');
@@ -473,6 +484,13 @@
             `O dia <strong>${fmtData(r.dia)}</strong> já possui <strong>${r.pontos}</strong> ponto(s) ` +
             `em lançamentos. Dias cobertos por ocorrência não podem ter nenhuma outra atividade lançada. ` +
             `Solicite ao fiscal que exclua ou ajuste os lançamentos desse dia antes de deferir a ocorrência.`);
+        } else if (r && r.motivo === 'ja_pontuada') {
+          alertEl.innerHTML = alerta('danger',
+            `O dia <strong>${fmtData(r.dia)}</strong> já tem pontos de <strong>outra ocorrência deferida</strong> deste fiscal. ` +
+            `Nada foi gravado, para não lançar os pontos em dobro. Se este registro é repetido, indefira-o.`);
+        } else if (r && r.motivo === 'ja_deferida') {
+          alertEl.innerHTML = alerta('info',
+            'Esta ocorrência já está deferida e seus pontos já foram lançados. Nada foi alterado.');
         } else {
           alertEl.innerHTML = alerta('danger', 'Não foi possível deferir a ocorrência. Verifique a conexão e tente novamente.');
         }
@@ -494,19 +512,32 @@
     }
 
     // status === 'recusado'
+    if (!o) { alertEl.innerHTML = alerta('danger', 'Ocorrência não encontrada. Recarregue a página.'); return; }
     try {
-      await db_updateOcorrencia(id, { status, obs_admin: obs || null });
+      let r = await db_indeferirOcorrencia(o, { obsAdmin: obs });
+      if (!r.ok && r.motivo === 'confirmar') {
+        if (!confirm(`Esta ocorrência já gerou ${r.qtd} lançamento(s), com ${formatPontos(r.pontos)} pontos.\n\n` +
+          `Ao indeferir, esses lançamentos serão excluídos e os pontos deixam de contar para o fiscal. Confirma?`)) return;
+        r = await db_indeferirOcorrencia(o, { obsAdmin: obs, confirmado: true });
+      }
+      if (!r.ok) {
+        alertEl.innerHTML = alerta('danger',
+          `A competência <strong>${escHtml(fmtCompetencia(r.mes, r.ano))}</strong> já está fechada para este fiscal, e a ocorrência tem pontos nela. ` +
+          `Reabra a competência no Fechamento antes de indeferir. Nada foi gravado.`);
+        return;
+      }
+      const _retirados = r.retirados ? ` ${r.retirados} lançamento(s) de ocorrência excluído(s).` : '';
       if (o && window.db_registrarAcao) {
         const _c = String(o.data_inicio || '').split('-');
         window.db_registrarAcao('indeferir_ocorrencia', {
           fiscal_email: o.fiscal_email, fiscal_nome: o.fiscal_nome || o.fiscal_email,
           mes: _c[1], ano: _c[0],
           referencia: `${TIPO_LABELS[o.tipo] || o.tipo} ${fmtData(o.data_inicio)}${o.data_fim && o.data_fim !== o.data_inicio ? ' a ' + fmtData(o.data_fim) : ''}`,
-          detalhe: obs,
+          detalhe: (obs + _retirados).trim(),
         });
       }
       document.getElementById('modal-rev').style.display = 'none';
-      document.getElementById('alert-area').innerHTML = alerta('ok', 'Ocorrência <strong>indeferida</strong>; o fiscal será notificado.');
+      document.getElementById('alert-area').innerHTML = alerta('ok', `Ocorrência <strong>indeferida</strong>; o fiscal será notificado.${_retirados}`);
       loadOcorrencias();
 
       // ── Notificação push ao fiscal (fire-and-forget) ──────
