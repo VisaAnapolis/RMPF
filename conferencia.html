@@ -629,6 +629,26 @@
     if (seq === _ocorrAvisoSeq) el.innerHTML = h;
   }
 
+  // Trocou o fiscal, o mês ou o ano: tudo o que está na tela é de outra consulta
+  // e some até clicar em Consultar — dados de um fiscal sob o nome de outro já
+  // confundiram a gerência.
+  let _confSeq = 0;             // consulta em andamento que perdeu a vez é descartada
+  function limparConferencia() {
+    // Homologação geral em andamento (seletor de fiscal travado): não interferir.
+    if (document.getElementById('sel-fiscal').disabled) return;
+    _confSeq++; _ocorrAvisoSeq++;
+    _manuais = [];
+    document.getElementById('alert-area').innerHTML = '';
+    document.getElementById('alert-ocorrencias').innerHTML = '';
+    document.getElementById('metrics-wrap').style.display = 'none';
+    document.getElementById('btn-hom-todos').style.display = 'none';
+    renderResumo([]);
+    document.getElementById('tbody-conferencia').innerHTML = '<tr class="empty-row"><td colspan="14">'
+      + (document.getElementById('sel-fiscal').value
+        ? 'Clique em <strong>Consultar</strong> para carregar os lançamentos'
+        : 'Selecione um fiscal e competência') + '</td></tr>';
+  }
+
   async function loadConferencia() {
     const fiscalEmail = document.getElementById('sel-fiscal').value;
     const mes  = Number(document.getElementById('sel-mes').value);
@@ -638,6 +658,7 @@
       document.getElementById('alert-area').innerHTML = alerta('warn','Selecione um fiscal.');
       return;
     }
+    const seq = ++_confSeq;
     document.getElementById('alert-area').innerHTML = '';
     const tbody = document.getElementById('tbody-conferencia');
     tbody.innerHTML = '<tr class="empty-row"><td colspan="14"><div class="spinner"></div></td></tr>';
@@ -647,7 +668,9 @@
     try {
       const _timeout = new Promise((_, rej) =>
         setTimeout(() => rej(new Error('Tempo limite esgotado. Verifique a conexão e clique em Consultar para tentar novamente.')), 15000));
-      _manuais = (await Promise.race([db_getManuais(fiscalEmail, mes, ano), _timeout])).filter(m => m.status !== 'rascunho');
+      const lidos = await Promise.race([db_getManuais(fiscalEmail, mes, ano), _timeout]);
+      if (seq !== _confSeq) return;
+      _manuais = lidos.filter(m => m.status !== 'rascunho');
       // Lançamentos 360 gravados antes da marca do documento não entregue (📭):
       // preenche a partir da inspeção 360, em segundo plano, e redesenha.
       if (window.db_sincronizarDocNaoEntregue360) {
@@ -691,6 +714,7 @@
         : '';
       renderTabela();
     } catch(e) {
+      if (seq !== _confSeq) return;
       tbody.innerHTML = `<tr class="empty-row"><td colspan="14">${alerta('danger', escHtml(msgErro('carregar os lançamentos', e)))}</td></tr>`;
     }
   }
@@ -1838,9 +1862,8 @@
     document.getElementById('sel-mes').addEventListener('change', _atualizaCompGeral);
     document.getElementById('sel-ano').addEventListener('change', _atualizaCompGeral);
     _atualizaCompGeral();
-    document.getElementById('sel-fiscal').addEventListener('change', carregarAvisoOcorrencias);
-    document.getElementById('sel-mes').addEventListener('change', carregarAvisoOcorrencias);
-    document.getElementById('sel-ano').addEventListener('change', carregarAvisoOcorrencias);
+    ['sel-fiscal', 'sel-mes', 'sel-ano'].forEach(id =>
+      document.getElementById(id).addEventListener('change', limparConferencia));
     document.getElementById('btn-carregar').addEventListener('click', carregarAvisoOcorrencias);
     carregarAvisoOcorrencias();
     if (params.get('fiscal')) loadConferencia();
